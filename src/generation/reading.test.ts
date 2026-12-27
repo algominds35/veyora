@@ -97,7 +97,7 @@ describe("associating images", () => {
 describe("generating again", () => {
   const model = (overrides: Partial<PropertyModel>): PropertyModel => ({
     version: 1, method: "rules", areaUnit: "sqm", facts: {}, residences: [], amenities: [], images: [], plans: [],
-    notices: [], dismissed: [], ...overrides,
+    notices: [], dismissed: [], removed: [], ...overrides,
   });
 
   it("keeps confirmed corrections and replaces everything else", () => {

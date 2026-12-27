@@ -14,11 +14,6 @@ export const createProjectSchema = z.object({
   locationLabel: locationLabelSchema.optional().default(""),
 });
 
-export const updateProjectSchema = z.object({
-  name: projectNameSchema.optional(),
-  locationLabel: locationLabelSchema.optional(),
-});
-
 export type OrganizationRecord = {
   id: string;
   name: string;
@@ -51,6 +46,8 @@ export type AssetRecord = {
   /** Set on images and plans extracted from an uploaded document. */
   sourceAssetId: string | null;
   sourcePage: number | null;
+  /** Removed by the customer. Kept because a published version may still show it. */
+  removedAt: string | null;
   createdAt: string;
 };
 
@@ -66,6 +63,10 @@ export type DevelopmentRecord = {
   thumbnailAssetId: string | null;
   showroomConfig: ShowroomConfig | null;
   propertyModel?: PropertyModel | null;
+  /** What buyers see. Draft changes stay private until the next publish. */
+  publishedConfig: ShowroomConfig | null;
+  publishedVersion: number | null;
+  publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -80,7 +81,18 @@ export type ProjectSummary = {
   publicationStatus: DevelopmentRecord["publicationStatus"];
   thumbnailUrl: string | null;
   hasShowroomConfig: boolean;
+  hasUnpublishedChanges: boolean;
+  isDemonstration: boolean;
   updatedAt: string;
+};
+
+export type PublicationRecord = {
+  organizationId: string;
+  developmentId: string;
+  version: number;
+  config: ShowroomConfig;
+  createdBy: string;
+  createdAt: string;
 };
 
 export type ProjectDetail = DevelopmentRecord & {
@@ -95,6 +107,7 @@ export type StoreSnapshot = {
   developments: DevelopmentRecord[];
   assets: AssetRecord[];
   jobs?: GenerationJobRecord[];
+  publications?: PublicationRecord[];
 };
 
 export function emptySnapshot(): StoreSnapshot {
@@ -106,5 +119,6 @@ export function emptySnapshot(): StoreSnapshot {
     developments: [],
     assets: [],
     jobs: [],
+    publications: [],
   };
 }

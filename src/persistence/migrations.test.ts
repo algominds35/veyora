@@ -151,4 +151,20 @@ describe("database migrations", () => {
     await db.exec("update generation_jobs set status = 'failed' where id = 'job-1'");
     await start("job-2");
   });
+
+  it("publishes numbered copies that members, and only members, can read", async () => {
+    const publish = (config: object) =>
+      db.query<{ published_version: number }>("select * from publish_development('org-a', 'dev-a', $1, 'user')", [
+        JSON.stringify(config),
+      ]);
+    assert.equal((await publish({ name: "one" })).rows[0]!.published_version, 1);
+    assert.equal((await publish({ name: "two" })).rows[0]!.published_version, 2);
+    const foreign = await db.query("select * from publish_development('org-b', 'dev-a', '{}', 'user')");
+    assert.equal(foreign.rows.length, 0);
+
+    const versions = "select version from publications where development_id = 'dev-a'";
+    assert.equal((await asUser(OWNER_A, () => db.query(versions))).rows.length, 2);
+    assert.equal((await asUser(OWNER_B, () => db.query(versions))).rows.length, 0);
+    await assert.rejects(asUser(OWNER_A, () => publish({})), /permission denied/);
+  });
 });

@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { requireIdentity } from "@/auth/authorize";
-import { CreateProjectForm } from "./create-project-form";
+import { ProjectWorkspace } from "../workspace/workspace";
+
+export const metadata: Metadata = { title: "New showroom — Veyora", robots: { index: false } };
 
 async function NewProjectContent() {
   try {
@@ -9,18 +12,12 @@ async function NewProjectContent() {
   } catch {
     redirect("/projects");
   }
-  return <CreateProjectForm />;
+  return <ProjectWorkspace initial={null} />;
 }
 
 export default function NewProjectPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-paper text-ink">
-          Loading
-        </div>
-      }
-    >
+    <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
       <NewProjectContent />
     </Suspense>
   );

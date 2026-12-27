@@ -1,25 +1,8 @@
 # Veyora
 
-Experience property before it exists.
+Veyora turns property brochures, renders, photographs and floor plans into interactive showrooms for luxury real estate.
 
-Veyora is an AI-powered showroom generator for luxury real estate. Phase 1 delivered the reusable rendering engine and the fictional Aurelis Residences demonstration. Phase 2 adds customer projects, structured development records, validated uploads, and persistent storage.
-
-Every development is rendered from a structured configuration. There is no per-project source generation.
-
-## What Phase 2 includes
-
-- Projects dashboard with **Create New Showroom** as the main action
-- Independent developments per workspace, using the same data model and renderer
-- Project cards with thumbnail, name, location, residence count, draft or published status, and Edit, Preview, Publish
-- Validated uploads for PDF, JPG, PNG, WebP, CSV, XLSX, GLB, and glTF, with progress and retryable errors
-- Original files stored privately and served only after an authorization check
-- Tenant isolation: one workspace cannot read another workspace's private projects or assets
-- Local disk persistence when Supabase credentials are missing, so projects and files survive refresh
-- Supabase integration boundary, migrations, row-level security, and a private storage bucket
-
-The Aurelis demonstration remains available at `/showroom/aurelis-residences`.
-
-Later phases add AI generation, the four-step wizard, accounts, inventory editing, leads, and subscriptions.
+**Upload → Generate → Review → Publish.** Every showroom is a validated configuration drawn by one shared renderer. There is no per-property code.
 
 ## Run locally
 
@@ -28,14 +11,22 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), then **Open projects**. Choose a workspace:
+Open [http://localhost:3000/projects](http://localhost:3000/projects), choose a workspace, and drop a brochure into **Create New Showroom**. Two samples are in `fixtures/brochures`.
 
-- Harbour Atelier — includes the Aurelis demonstration project
-- Northline Studio — empty workspace used to confirm isolation
+There is no registration or login yet: anyone who can open the app can choose any workspace. Do not put customer material on a public deployment until accounts are in place.
 
-Create a showroom, upload materials, refresh the page, and confirm the draft and files are still there.
+The fictional Aurelis Residences demonstration is at [/showroom/aurelis-residences](http://localhost:3000/showroom/aurelis-residences). Its prices, measurements, plans and images are invented.
 
-Aurelis remains at [http://localhost:3000/showroom/aurelis-residences](http://localhost:3000/showroom/aurelis-residences).
+## How it works
+
+1. **Upload.** PDF, JPG, PNG, WebP, CSV and Excel. Originals are stored privately.
+2. **Generate.** `src/generation` reads text, embedded images, floor plans and inventory, matches them to rooms and residences, and assembles a configuration. One showroom is generated at a time per server process.
+3. **Review.** Missing or uncertain information is listed beside the live showroom and can be fixed in place. Every fact keeps its source page and confidence. Missing facts stay empty; nothing is filled in. Corrections survive regeneration.
+4. **Publish.** The draft is copied to a numbered version at `/showroom/{name}`. Later edits stay private until the next publish. Earlier versions can be made live again. The address never changes after the first publish.
+
+Buyers can load only the images used by the live version. Brochures, inventories and unused images are never public.
+
+Set `OPENAI_API_KEY` to add image understanding and scanned brochures (`OPENAI_MODEL` overrides the default model). AI answers count as supported only when the cited page contains them. Without a key, generation uses document text, captions and file names, and asks the customer about the rest.
 
 ## Checks
 
@@ -44,87 +35,30 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
-```
-
-End-to-end tests need a production build, a running app, and Playwright browsers:
-
-```bash
 npx playwright install chromium
-npm run build
-npm run start
 npm run test:e2e
 ```
 
+The browser tests need a production build. They start their own server on port 3100 with a temporary data directory.
+
 ## Environment
 
-Copy `.env.example` to `.env.local`.
+Copy `.env.example` to `.env.local`. Everything is optional for local use.
 
-Phase 2 runs without Supabase. In that case projects and original uploads are stored under `.data/` on the server. Saves are real disk writes. The app does not report a successful save unless the write completed.
+- `NEXT_PUBLIC_SITE_URL` is the address used in showroom links, QR codes and link previews. Without it, the address of the current request is used.
+- `VEYORA_SESSION_SECRET` signs the workspace cookie. If it is empty, a local secret is created in `.data/session-secret`.
 
-To use Supabase instead, set all of:
+Without Supabase, projects and files are stored under `.data/`. That suits development and a single server process, not several.
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
+To use Supabase, set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` together, then apply every file in `supabase/migrations` in order, followed by `supabase/seed.sql`. `0002_phase2_persistence.sql` drops and recreates every table, so use it only on a new project. If only some of the variables are set, the app refuses to start.
 
-Then apply:
+## Code map
 
-1. `supabase/migrations/0001_core_schema.sql`
-2. `supabase/migrations/0002_phase2_persistence.sql` (drops and recreates every table; for a new project only)
-3. `supabase/migrations/0003_project_scoped_ids_and_access.sql`
-4. `supabase/migrations/0004_generation.sql`
-5. `supabase/seed.sql`
+- `src/engine` — configuration schema, templates and the renderer
+- `src/generation` — reading, matching, assembly, review rules and customer corrections
+- `src/publishing` — what buyers are allowed to receive
+- `src/workspace`, `src/app/projects/workspace` — state and screens of the creation flow
+- `src/persistence` — local and Supabase stores
+- `src/app/api` — authorized endpoints
 
-If only some Supabase variables are set, the app refuses to start the store rather than silently mixing backends.
-
-`VEYORA_SESSION_SECRET` signs the workspace cookie. If it is empty, a local secret is created in `.data/session-secret`.
-
-OpenAI and Stripe remain unused until later phases.
-
-## Architecture
-
-- `src/engine/schema.ts` — Zod contract for every showroom
-- `src/engine/ShowroomRenderer.tsx` — one renderer for every development
-- `src/engine/registry.ts` — public loader; Aurelis stays local, other published slugs come from persistence
-- `src/persistence/` — local or Supabase project repository
-- `src/storage/validate-upload.ts` — type, size, and file-signature checks
-- `src/app/projects/` — dashboard, create, edit, upload, and preview
-- `src/app/api/` — session, projects, uploads, and tenant-scoped asset reads
-- `supabase/migrations/0002_phase2_persistence.sql` — structured tables, RLS, and private storage
-- `supabase/migrations/0003_project_scoped_ids_and_access.sql` — ids scoped to a development, nullable unknown facts, viewer/editor policies
-
-Public showroom routes never return drafts. Private asset routes require the current workspace membership.
-
-## Demonstration limitations
-
-Aurelis Residences is fictional. Prices, measurements, availability, floor plans, and location labels are invented for product demonstration.
-
-Architectural imagery was generated as an original fictional waterfront tower set. Floor plans are original demonstration drawings, not surveyed documents.
-
-A new draft can store uploads, but it cannot be published until it has a complete showroom configuration. Automatic generation is Phase 3. Publish on an incomplete draft returns a clear error and does not change the public site.
-
-Full registration and login arrive in Phase 6. Phase 2 uses isolated local workspaces so authorization can be enforced now.
-
-Viewing requests are validated and then rejected with a clear error because lead storage is not configured yet.
-
-## Deployment
-
-The app is Vercel-compatible. Local disk persistence is for development and single-server previews. Use Supabase for a durable multi-instance deployment. Set the variables from `.env.example`, apply the migrations, then run `npm run build`.
-
-## Checklist
-
-See [CHECKLIST.md](./CHECKLIST.md).
-
-## Showroom generation
-
-`src/generation` turns uploads into a showroom without any per-property code:
-
-1. **Read** PDF text, embedded images and floor-plan drawings, plus CSV and Excel inventory.
-2. **Match** captions, headings and file names to rooms, residences and amenities.
-3. **Assemble** one validated showroom configuration from the property model.
-
-Every fact keeps its source page and confidence. Missing facts stay empty and appear in the review list; customer corrections survive regeneration.
-
-Set `OPENAI_API_KEY` to add image understanding and scanned brochures (`OPENAI_MODEL` overrides the default model). AI answers count as supported only when the cited page contains them. Without a key, generation uses document text, captions and file names, and asks the customer about the rest.
-
-Sample brochures live in `fixtures/brochures`. Rebuild them with `node scripts/build-sample-brochures.mjs`.
+Progress is tracked in [CHECKLIST.md](./CHECKLIST.md).

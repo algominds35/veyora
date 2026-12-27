@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProjectRepository } from "@/persistence";
+import { publicAssetPath } from "@/publishing/public-config";
 
 export async function GET(
   _request: Request,
@@ -17,7 +18,11 @@ export async function GET(
   }
 
   const development = await repository.getProject(asset.organizationId, asset.developmentId);
-  if (!development || development.publicationStatus !== "published") {
+  // Brochures, inventories and unused images stay private even when the project is live.
+  const shown =
+    development?.publicationStatus === "published" &&
+    development.publishedConfig?.assets.some((entry) => entry.src === publicAssetPath(assetId));
+  if (!shown) {
     return NextResponse.json(
       { ok: false, code: "ASSET_NOT_FOUND", message: "This asset is not public." },
       { status: 404 },

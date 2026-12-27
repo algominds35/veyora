@@ -153,7 +153,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
         canvasContext: canvas.getContext("2d") as unknown as CanvasRenderingContext2D,
         viewport,
       }).promise;
-      return canvas.toBuffer("image/png");
+      return canvas.encode("png");
     },
 
     async close() {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { buttonClass } from "@/ui/controls";
 
 export function SwitchWorkspaceButton() {
   const router = useRouter();
@@ -15,7 +16,7 @@ export function SwitchWorkspaceButton() {
     <button
       type="button"
       onClick={switchWorkspace}
-      className="border border-[var(--line)] px-3 py-2 text-xs tracking-[0.16em] uppercase"
+      className={`${buttonClass("secondary", "small")} whitespace-nowrap`}
     >
       Switch workspace
     </button>

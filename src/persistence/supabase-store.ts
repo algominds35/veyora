@@ -6,22 +6,22 @@ import type {
   DevelopmentRecord,
   ProjectDetail,
   ProjectSummary,
+  PublicationRecord,
 } from "@/domain/project";
 import { parseShowroomConfig } from "@/engine/parse";
 import type { ShowroomConfig } from "@/engine/schema";
 import { isImageMime } from "@/storage/validate-upload";
 import { extensionOf } from "@/storage/validate-upload";
-import { newGenerationJob, showroomColumns } from "./showroom-columns";
-import { thumbnailUrl } from "./thumbnail";
+import { newGenerationJob, showroomColumns, toSummary } from "./showroom-columns";
 import { supabaseServiceRoleKey, supabaseUrl } from "./config";
 import {
   GenerationInProgressError,
   type CreateProjectInput,
   type GenerationJobUpdate,
   type ProjectRepository,
+  type PublishProjectInput,
   type SaveAssetInput,
   type SaveShowroomInput,
-  type UpdateProjectInput,
 } from "./repository";
 import { DEMO_ORGANIZATIONS } from "./seed";
 import { slugifyName, uniqueSlug } from "./slug";
@@ -41,6 +41,9 @@ type DevelopmentRow = {
   thumbnail_asset_id: string | null;
   showroom_config: ShowroomConfig | null;
   property_model: PropertyModel | null;
+  published_config: ShowroomConfig | null;
+  published_version: number | null;
+  published_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -58,6 +61,7 @@ type AssetRow = {
   checksum_sha256: string | null;
   source_asset_id: string | null;
   source_page: number | null;
+  removed_at: string | null;
   created_at: string | null;
 };
 
@@ -80,6 +84,9 @@ function mapDevelopment(row: DevelopmentRow): DevelopmentRecord {
     thumbnailAssetId: row.thumbnail_asset_id,
     showroomConfig: row.showroom_config,
     propertyModel: row.property_model,
+    publishedConfig: row.published_config,
+    publishedVersion: row.published_version,
+    publishedAt: row.published_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -99,6 +106,7 @@ function mapAsset(row: AssetRow): AssetRecord {
     alt: row.alt,
     sourceAssetId: row.source_asset_id,
     sourcePage: row.source_page,
+    removedAt: row.removed_at,
     createdAt: row.created_at ?? new Date().toISOString(),
   };
 }
@@ -194,6 +202,9 @@ export class SupabaseProjectRepository implements ProjectRepository {
       template_id: aurelisShowroom.templateId,
       thumbnail_asset_id: "asset-exterior",
       showroom_config: aurelisShowroom,
+      published_config: aurelisShowroom,
+      published_version: 1,
+      published_at: now,
       created_at: now,
       updated_at: now,
     });
@@ -288,21 +299,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
       .order("updated_at", { ascending: false });
     await throwIfError(error, "Could not list developments");
     const assets = await this.assetsForOrganization(organizationId);
-    return (data ?? []).map((row) => {
-      const project = mapDevelopment(row as DevelopmentRow);
-      return {
-        id: project.id,
-        organizationId: project.organizationId,
-        slug: project.slug,
-        name: project.name,
-        locationLabel: project.locationLabel,
-        residenceCount: project.residenceCount,
-        publicationStatus: project.publicationStatus,
-        thumbnailUrl: thumbnailUrl(project, assets),
-        hasShowroomConfig: project.showroomConfig !== null,
-        updatedAt: project.updatedAt,
-      };
-    });
+    return (data ?? []).map((row) => toSummary(mapDevelopment(row as DevelopmentRow), assets));
   }
 
   async getProject(organizationId: string, projectId: string): Promise<ProjectDetail | null> {
@@ -322,7 +319,8 @@ export class SupabaseProjectRepository implements ProjectRepository {
       .from("assets")
       .select("*")
       .eq("organization_id", organizationId)
-      .eq("development_id", projectId);
+      .eq("development_id", projectId)
+      .is("removed_at", null);
     await throwIfError(assetError, "Could not read development assets");
     return { ...project, assets: (assetRows ?? []).map((row) => mapAsset(row as AssetRow)) };
   }
@@ -346,6 +344,9 @@ export class SupabaseProjectRepository implements ProjectRepository {
       templateId: "signature",
       thumbnailAssetId: null,
       showroomConfig: null,
+      publishedConfig: null,
+      publishedVersion: null,
+      publishedAt: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -367,65 +368,81 @@ export class SupabaseProjectRepository implements ProjectRepository {
     return { ...project, assets: [] };
   }
 
-  async updateProject(
-    organizationId: string,
-    projectId: string,
-    input: UpdateProjectInput,
-  ): Promise<ProjectDetail | null> {
-    const current = await this.getProject(organizationId, projectId);
-    if (!current) {
-      return null;
-    }
-    const nextConfig = current.showroomConfig
-      ? {
-          ...current.showroomConfig,
-          branding: input.name
-            ? { ...current.showroomConfig.branding, displayName: input.name }
-            : current.showroomConfig.branding,
-          specs:
-            input.locationLabel !== undefined && input.locationLabel
-              ? { ...current.showroomConfig.specs, locationLabel: input.locationLabel }
-              : current.showroomConfig.specs,
-        }
-      : null;
-    const patch = {
-      name: input.name ?? current.name,
-      location_label: input.locationLabel ?? current.locationLabel,
-      showroom_config: nextConfig,
-      updated_at: new Date().toISOString(),
-    };
-    const { error } = await this.supabase
-      .from("developments")
-      .update(patch)
+  async deleteProject(organizationId: string, projectId: string): Promise<boolean> {
+    const { data: files, error: listError } = await this.supabase
+      .from("assets")
+      .select("storage_path")
       .eq("organization_id", organizationId)
-      .eq("id", projectId);
-    await throwIfError(error, "Could not update development");
-    return this.getProject(organizationId, projectId);
+      .eq("development_id", projectId);
+    await throwIfError(listError, "Could not read the project files");
+    const { data, error } = await this.supabase
+      .from("developments")
+      .delete()
+      .eq("organization_id", organizationId)
+      .eq("id", projectId)
+      .select("id");
+    await throwIfError(error, "Could not delete the project");
+    const stored = (files ?? [])
+      .map((row) => row.storage_path as string)
+      .filter((storagePath) => !storagePath.startsWith("/demo/"));
+    if (stored.length > 0) {
+      const removal = await this.supabase.storage.from(BUCKET).remove(stored);
+      await throwIfError(removal.error, "The project was deleted, but some files could not be removed");
+    }
+    return (data ?? []).length > 0;
   }
 
-  async publishProject(organizationId: string, projectId: string): Promise<DevelopmentRecord> {
-    const current = await this.getProject(organizationId, projectId);
-    if (!current) {
+  async publishProject(input: PublishProjectInput): Promise<DevelopmentRecord> {
+    const { data, error } = await this.supabase
+      .rpc("publish_development", {
+        target_organization_id: input.organizationId,
+        target_development_id: input.projectId,
+        new_config: input.config,
+        publisher_id: input.userId,
+      })
+      .maybeSingle();
+    await throwIfError(error, "Could not publish the showroom");
+    if (!data) {
       throw new Error("PROJECT_NOT_FOUND");
     }
-    if (!current.showroomConfig) {
-      throw new Error("SHOWROOM_INCOMPLETE");
-    }
-    const config = parseShowroomConfig({
-      ...current.showroomConfig,
-      publicationStatus: "published",
-    });
-    const { error } = await this.supabase
+    return mapDevelopment(data as DevelopmentRow);
+  }
+
+  async unpublishProject(organizationId: string, projectId: string): Promise<DevelopmentRecord> {
+    const { data, error } = await this.supabase
       .from("developments")
       .update({
-        publication_status: "published",
-        showroom_config: config,
+        publication_status: "unpublished",
+        published_config: null,
         updated_at: new Date().toISOString(),
       })
       .eq("organization_id", organizationId)
-      .eq("id", projectId);
-    await throwIfError(error, "Could not publish development");
-    return { ...current, publicationStatus: "published", showroomConfig: config };
+      .eq("id", projectId)
+      .select("*")
+      .maybeSingle();
+    await throwIfError(error, "Could not unpublish the showroom");
+    if (!data) {
+      throw new Error("PROJECT_NOT_FOUND");
+    }
+    return mapDevelopment(data as DevelopmentRow);
+  }
+
+  async listPublications(organizationId: string, projectId: string): Promise<PublicationRecord[]> {
+    const { data, error } = await this.supabase
+      .from("publications")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("development_id", projectId)
+      .order("version", { ascending: false });
+    await throwIfError(error, "Could not read published versions");
+    return (data ?? []).map((row) => ({
+      organizationId: row.organization_id,
+      developmentId: row.development_id,
+      version: row.version,
+      config: row.config as ShowroomConfig,
+      createdBy: row.created_by,
+      createdAt: row.created_at,
+    }));
   }
 
   async saveShowroom(
@@ -437,10 +454,16 @@ export class SupabaseProjectRepository implements ProjectRepository {
     if (!current) {
       throw new Error("PROJECT_NOT_FOUND");
     }
-    const columns = showroomColumns(current, input);
+    const { data: others, error: slugError } = await this.supabase
+      .from("developments")
+      .select("slug")
+      .neq("id", projectId);
+    await throwIfError(slugError, "Could not check existing addresses");
+    const columns = showroomColumns(current, input, (others ?? []).map((row) => row.slug as string));
     const { error } = await this.supabase
       .from("developments")
       .update({
+        slug: columns.slug,
         name: columns.name,
         location_label: columns.locationLabel,
         residence_count: columns.residenceCount,
@@ -516,7 +539,18 @@ export class SupabaseProjectRepository implements ProjectRepository {
     if (!project) {
       throw new Error("PROJECT_NOT_FOUND");
     }
-    const duplicate = project.assets.find((asset) => asset.checksumSha256 === input.checksumSha256);
+    const { data: restored, error: duplicateError } = await this.supabase
+      .from("assets")
+      .update({ removed_at: null, created_at: new Date().toISOString() })
+      .eq("development_id", project.id)
+      .eq("checksum_sha256", input.checksumSha256)
+      .not("removed_at", "is", null)
+      .select("*")
+      .maybeSingle();
+    await throwIfError(duplicateError, "Could not restore the existing copy");
+    const duplicate = restored
+      ? mapAsset(restored as AssetRow)
+      : project.assets.find((asset) => asset.checksumSha256 === input.checksumSha256);
     if (duplicate) {
       return duplicate;
     }
@@ -542,6 +576,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
       alt: input.originalFilename,
       sourceAssetId: input.sourceAssetId ?? null,
       sourcePage: input.sourcePage ?? null,
+      removedAt: null,
       createdAt: new Date().toISOString(),
     };
     const insert = await this.supabase.from("assets").insert({
@@ -574,6 +609,20 @@ export class SupabaseProjectRepository implements ProjectRepository {
     }
 
     return asset;
+  }
+
+  async removeAsset(organizationId: string, projectId: string, assetId: string): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from("assets")
+      .update({ removed_at: new Date().toISOString() })
+      .eq("organization_id", organizationId)
+      .eq("development_id", projectId)
+      .eq("id", assetId)
+      .is("source_asset_id", null)
+      .is("removed_at", null)
+      .select("id");
+    await throwIfError(error, "Could not remove the file");
+    return (data ?? []).length > 0;
   }
 
   async getAsset(organizationId: string, assetId: string): Promise<AssetRecord | null> {
@@ -612,20 +661,11 @@ export class SupabaseProjectRepository implements ProjectRepository {
     await this.ensureReady();
     const { data, error } = await this.supabase
       .from("developments")
-      .select("showroom_config, publication_status")
+      .select("published_config")
       .eq("slug", slug)
+      .eq("publication_status", "published")
       .maybeSingle();
     await throwIfError(error, "Could not read published showroom");
-    if (!data || data.publication_status !== "published" || !data.showroom_config) {
-      return null;
-    }
-    return parseShowroomConfig(data.showroom_config);
-  }
-
-  async getDevelopmentBySlug(slug: string): Promise<DevelopmentRecord | null> {
-    await this.ensureReady();
-    const { data, error } = await this.supabase.from("developments").select("*").eq("slug", slug).maybeSingle();
-    await throwIfError(error, "Could not read development");
-    return data ? mapDevelopment(data as DevelopmentRow) : null;
+    return data?.published_config ? parseShowroomConfig(data.published_config) : null;
   }
 }

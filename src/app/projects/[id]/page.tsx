@@ -1,10 +1,16 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthorizationError, requireProject } from "@/auth/authorize";
-import { EditProjectForm } from "./edit-project-form";
+import { isStep } from "@/workspace/state";
+import { loadWorkspace } from "@/workspace/load";
+import { ProjectWorkspace } from "../workspace/workspace";
 
-async function EditProjectContent({ params }: { params: Promise<{ id: string }> }) {
+export const metadata: Metadata = { title: "Showroom — Veyora", robots: { index: false } };
+
+async function ProjectContent({ params, searchParams }: PageProps<"/projects/[id]">) {
   const { id } = await params;
+  const { step } = await searchParams;
   let project;
   try {
     ({ project } = await requireProject(id));
@@ -14,19 +20,19 @@ async function EditProjectContent({ params }: { params: Promise<{ id: string }> 
     }
     notFound();
   }
-  return <EditProjectForm project={project} />;
+  const workspace = await loadWorkspace(project);
+  if (workspace.project.isDemonstration) {
+    redirect(`/projects/${id}/preview`);
+  }
+  return (
+    <ProjectWorkspace key={id} initial={workspace} requestedStep={isStep(step) ? step : undefined} />
+  );
 }
 
-export default function EditProjectPage(props: PageProps<"/projects/[id]">) {
+export default function ProjectPage(props: PageProps<"/projects/[id]">) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-dvh items-center justify-center bg-paper text-ink">
-          Loading project
-        </div>
-      }
-    >
-      <EditProjectContent params={props.params} />
+    <Suspense fallback={<div className="min-h-dvh bg-paper" />}>
+      <ProjectContent {...props} />
     </Suspense>
   );
 }

@@ -51,6 +51,9 @@ export function buildSeedSnapshot(now = new Date().toISOString()): StoreSnapshot
     templateId: aurelisShowroom.templateId,
     thumbnailAssetId: "asset-exterior",
     showroomConfig: aurelisShowroom,
+    publishedConfig: aurelisShowroom,
+    publishedVersion: 1,
+    publishedAt: now,
     createdAt: now,
     updatedAt: now,
   });
@@ -68,6 +71,7 @@ export function buildSeedSnapshot(now = new Date().toISOString()): StoreSnapshot
     alt: asset.alt,
     sourceAssetId: null,
     sourcePage: null,
+    removedAt: null,
     createdAt: now,
   }));
   snapshot.assets.push(...aurelisAssets);

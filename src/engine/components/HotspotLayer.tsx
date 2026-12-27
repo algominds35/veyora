@@ -41,8 +41,8 @@ export function HotspotLayer({
               key={`${hotspot.id}-poly`}
               points={polygonToSvgPoints(hotspot.polygon, box)}
               className="cursor-pointer transition-colors"
-              fill={active ? "color-mix(in srgb, var(--copper-soft) 32%, transparent)" : "color-mix(in srgb, var(--paper) 14%, transparent)"}
-              stroke={active ? "var(--copper-soft)" : "color-mix(in srgb, var(--paper) 78%, transparent)"}
+              fill={active ? "color-mix(in srgb, var(--accent-soft) 32%, transparent)" : "color-mix(in srgb, var(--paper) 14%, transparent)"}
+              stroke={active ? "var(--accent-soft)" : "color-mix(in srgb, var(--paper) 78%, transparent)"}
               strokeWidth={active ? 2.5 : 1.5}
               onClick={() => onSelect(hotspot)}
             />
@@ -73,7 +73,7 @@ export function HotspotLayer({
               left,
               top,
               maxWidth: maxLabelWidth,
-              borderColor: active ? "var(--copper-soft)" : "color-mix(in srgb, var(--paper) 55%, transparent)",
+              borderColor: active ? "var(--accent-soft)" : "color-mix(in srgb, var(--paper) 55%, transparent)",
               background: active ? "color-mix(in srgb, var(--ink) 88%, transparent)" : "color-mix(in srgb, var(--ink) 68%, transparent)",
               color: "var(--paper)",
             }}

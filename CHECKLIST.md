@@ -35,15 +35,17 @@
 
 ## Phase 4 — Creation wizard
 
-- [ ] Upload → Generate → Review → Publish
-- [ ] Review checklist for missing or uncertain information
+- [x] Upload → Generate → Review → Publish
+- [x] Review checklist for missing or uncertain information, with fixes in place
 
 ## Phase 5 — Editing, inventory, leads, publishing
 
-- [ ] Optional advanced editor
+- [x] Optional editing of details, residences, images, plans and style
+- [ ] Advanced editor: hotspot drawing, scene order, undo and redo
 - [ ] Live inventory
 - [ ] Lead capture that reports success only after a confirmed save
-- [ ] Public publication, preview, and unpublishing
+- [x] Versioned publishing, private preview, unpublishing, link, QR code and embed code
+- [ ] Custom domains
 
 ## Phase 6 — Accounts, admin, subscriptions
 

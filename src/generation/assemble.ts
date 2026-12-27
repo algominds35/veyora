@@ -140,7 +140,8 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
   const { facts } = model;
   const name = facts.name?.value ?? identity.fallbackName;
   const templateId = chooseTemplate(model);
-  const hero = heroImage(model.images);
+  const visible = model.images.filter((image) => !image.hidden);
+  const hero = visible.find((image) => image.assetId === model.coverAssetId) ?? heroImage(visible);
   const levels = [...new Set(model.residences.flatMap((residence) => (residence.level === undefined ? [] : [residence.level])))].sort((a, b) => a - b);
   const buildingId = "building-main";
   const hasFloors = levels.length > 0;
@@ -161,7 +162,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
 
   for (const source of model.residences) {
     const plans = model.plans.filter((plan) => plan.residenceIds.includes(source.id));
-    const images = model.images.filter(
+    const images = visible.filter(
       (image) => image.category === "interior" && image.residenceIds.includes(source.id),
     );
     const built = buildRooms(source, plans, images);
@@ -239,9 +240,13 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
     );
   }
 
-  const amenities = model.amenities.map((amenity) => {
-    if (amenity.imageAssetId) {
-      usedAssets.add(amenity.imageAssetId);
+  const visibleIds = new Set(visible.map((image) => image.assetId));
+  const amenities = model.amenities.map((entry) => {
+    const imageAssetId =
+      entry.imageAssetId && visibleIds.has(entry.imageAssetId) ? entry.imageAssetId : undefined;
+    const amenity = { ...entry, imageAssetId };
+    if (imageAssetId) {
+      usedAssets.add(imageAssetId);
     }
     scenes.push(
       scene({
@@ -262,7 +267,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
   });
 
   // Images with no established residence still show, without claiming one.
-  for (const image of model.images) {
+  for (const image of visible) {
     if (usedAssets.has(image.assetId) || ["logo", "unknown", "floor_plan"].includes(image.category)) {
       continue;
     }
@@ -277,7 +282,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
     );
   }
 
-  const logo = model.images.find((image) => image.category === "logo");
+  const logo = visible.find((image) => image.category === "logo");
   if (logo) {
     usedAssets.add(logo.assetId);
   }

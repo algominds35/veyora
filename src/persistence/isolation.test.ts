@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
+import type { DevelopmentRecord } from "@/domain/project";
+import { assembleShowroom } from "@/generation/assemble";
+import { propertyModelSchema } from "@/generation/model";
+import { hasUnpublishedChanges, toPublicConfig } from "@/publishing/public-config";
 import { LocalProjectRepository } from "./local-store";
 
 const jpegBytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
@@ -75,13 +80,71 @@ describe("tenant isolation and persistence", () => {
     assert.equal(persisted?.name, "Upload House");
   });
 
-  it("does not publish a draft without a complete showroom configuration", async () => {
-    const project = await repository.createProject({
-      organizationId: "org-veyora-demo",
-      name: "Incomplete House",
-      locationLabel: "",
+  it("keeps edits private until the next publish, and keeps every version", async () => {
+    const organizationId = "org-veyora-demo";
+    const { id: projectId } = await repository.createProject({ organizationId, name: "Quay", locationLabel: "" });
+    const model = propertyModelSchema.parse({
+      version: 1, method: "rules", facts: {}, residences: [], amenities: [], images: [], plans: [], notices: [],
     });
-    await assert.rejects(() => repository.publishProject("org-veyora-demo", project.id), /SHOWROOM_INCOMPLETE/);
-    assert.equal(await repository.getPublishedShowroomBySlug(project.slug), null);
+    const save = (name: string) =>
+      repository.saveShowroom(organizationId, projectId, {
+        model,
+        config: assembleShowroom(model, { organizationId, developmentId: projectId, slug: "quay", fallbackName: name }),
+      });
+    const publish = async (project: DevelopmentRecord) =>
+      repository.publishProject({
+        organizationId, projectId, userId: "user", config: toPublicConfig(project.showroomConfig!),
+      });
+
+    const draft = await save("First Name");
+    assert.equal(draft.slug, "first-name");
+    assert.equal(await repository.getPublishedShowroomBySlug("first-name"), null);
+
+    await publish(draft);
+    const edited = await save("Second Name");
+    assert.equal(edited.slug, "first-name", "a published address never changes");
+    assert.equal(hasUnpublishedChanges(edited), true);
+    const live = await repository.getPublishedShowroomBySlug("first-name");
+    assert.equal(live?.branding.displayName, "First Name");
+
+    const second = await publish(edited);
+    assert.equal(second.publishedVersion, 2);
+    assert.equal(hasUnpublishedChanges(second), false);
+    const versions = await repository.listPublications(organizationId, projectId);
+    assert.deepEqual(versions.map((entry) => entry.config.branding.displayName), ["Second Name", "First Name"]);
+    assert.deepEqual(await repository.listPublications("org-northline-studio", projectId), []);
+
+    await repository.unpublishProject(organizationId, projectId);
+    assert.equal(await repository.getPublishedShowroomBySlug("first-name"), null);
+  });
+
+  it("keeps every change when separately loaded copies of the store write at once", async () => {
+    const load = createRequire(import.meta.url);
+    delete load.cache[load.resolve("./local-store.ts")];
+    const copy = load("./local-store.ts") as typeof import("./local-store");
+    assert.notEqual(copy.LocalProjectRepository, LocalProjectRepository);
+    const stores = [repository, new copy.LocalProjectRepository()];
+    const created = await Promise.all(
+      Array.from({ length: 12 }, (_, index) =>
+        stores[index % 2]!.createProject({
+          organizationId: "org-veyora-demo", name: `Parallel ${index}`, locationLabel: "",
+        }),
+      ),
+    );
+    const stored = new Set((await repository.listProjects("org-veyora-demo")).map((project) => project.id));
+    assert.ok(created.every((project) => stored.has(project.id)));
+  });
+
+  it("deletes a project with its files only for its own workspace", async () => {
+    const organizationId = "org-veyora-demo";
+    const project = await repository.createProject({ organizationId, name: "Short Stay", locationLabel: "" });
+    const asset = await repository.saveAsset({
+      organizationId, developmentId: project.id, originalFilename: "a.jpg", mimeType: "image/jpeg",
+      byteSize: jpegBytes.byteLength, checksumSha256: "x", kind: "image", bytes: jpegBytes,
+    });
+    assert.equal(await repository.deleteProject("org-northline-studio", project.id), false);
+    assert.equal(await repository.deleteProject(organizationId, project.id), true);
+    assert.equal(await repository.getAssetById(asset.id), null);
+    assert.equal(await repository.readAssetBytes(asset), null);
   });
 });

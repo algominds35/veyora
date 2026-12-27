@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookingPanel } from "../components/BookingPanel";
+import { BookingPanel, hasContact, whatsappUrl } from "../components/BookingPanel";
 import { HotspotLayer } from "../components/HotspotLayer";
 import { SceneStage } from "../components/SceneStage";
 import { formatArea, formatAvailability, formatPrice, residenceFacts } from "../format";
@@ -61,6 +61,7 @@ export function ImageCinematicShowroom({
   const currentRoom = view.kind === "room" ? index.rooms.get(view.roomId) : undefined;
   const currentFloor =
     view.kind === "residences" && view.floorId ? index.floors.get(view.floorId) : undefined;
+  const canBook = hasContact(config);
   const fictional = Boolean(config.specs.fictionalNotice);
   const residenceEntry = residenceEntryView(config);
   const firstAmenityId = config.amenities[0]?.id;
@@ -132,7 +133,7 @@ export function ImageCinematicShowroom({
           },
         ]
       : []),
-    { label: "Book viewing", onSelect: openBooking },
+    ...(canBook ? [{ label: "Book viewing", onSelect: openBooking }] : []),
   ];
 
   const media = mediaForView(view, config, index);
@@ -267,7 +268,7 @@ export function ImageCinematicShowroom({
         {view.kind === "exterior" ? (
           <section className="pointer-events-auto max-w-xl">
             {config.specs.locationLabel ? (
-              <p className="text-xs tracking-[0.22em] text-copper-soft uppercase">
+              <p className="text-xs tracking-[0.22em] text-accent-soft uppercase">
                 {config.specs.locationLabel}
               </p>
             ) : null}
@@ -298,21 +299,23 @@ export function ImageCinematicShowroom({
                 <button
                   type="button"
                   onClick={() => show(residenceEntry)}
-                  className="bg-copper px-5 py-3 text-xs tracking-[0.18em] uppercase"
+                  className="bg-accent px-5 py-3 text-xs tracking-[0.18em] uppercase"
                 >
                   Explore residences
                 </button>
               ) : null}
-              <button
-                type="button"
-                onClick={openBooking}
-                className="border border-paper/40 px-5 py-3 text-xs tracking-[0.18em] uppercase"
-              >
-                Book viewing
-              </button>
+              {canBook ? (
+                <button
+                  type="button"
+                  onClick={openBooking}
+                  className="border border-paper/40 px-5 py-3 text-xs tracking-[0.18em] uppercase"
+                >
+                  Book viewing
+                </button>
+              ) : null}
               {config.contact.whatsapp ? (
                 <a
-                  href={`https://wa.me/${config.contact.whatsapp}`}
+                  href={whatsappUrl(config)}
                   className="border border-paper/40 px-5 py-3 text-xs tracking-[0.18em] uppercase"
                 >
                   WhatsApp
@@ -426,7 +429,7 @@ export function ImageCinematicShowroom({
                 <ArrowLeft size={14} /> Residences
               </button>
               {currentResidence.typeLabel ? (
-                <p className="text-xs tracking-[0.18em] text-copper uppercase">
+                <p className="text-xs tracking-[0.18em] text-accent uppercase">
                   {currentResidence.typeLabel}
                 </p>
               ) : null}
@@ -459,7 +462,7 @@ export function ImageCinematicShowroom({
                         type="button"
                         onClick={() => setView({ kind: "plan", residenceId: currentResidence.id, planId })}
                         className={`border px-3 py-2 text-xs tracking-[0.12em] uppercase ${
-                          view.planId === planId ? "border-copper bg-copper text-paper" : "border-[var(--line)]"
+                          view.planId === planId ? "border-accent bg-accent text-paper" : "border-[var(--line)]"
                         }`}
                       >
                         {plan?.levelLabel}
@@ -489,13 +492,15 @@ export function ImageCinematicShowroom({
                   </li>
                 ))}
               </ul>
-              <button
-                type="button"
-                onClick={openBooking}
-                className="mt-4 w-full bg-copper px-4 py-3 text-xs tracking-[0.16em] text-paper uppercase"
-              >
-                Book viewing
-              </button>
+              {canBook ? (
+                <button
+                  type="button"
+                  onClick={openBooking}
+                  className="mt-4 w-full bg-accent px-4 py-3 text-xs tracking-[0.16em] text-paper uppercase"
+                >
+                  Book viewing
+                </button>
+              ) : null}
               {media && media.hotspots.length > 0 ? (
                 <p className="mt-3 hidden text-xs leading-5 text-muted md:block">
                   Select a room on the plan or from the list.
@@ -516,7 +521,7 @@ export function ImageCinematicShowroom({
                 <ArrowLeft size={14} />{" "}
                 {currentResidence.floorPlanIds.length > 0 ? "Floor plan" : "Residence"}
               </button>
-              <p className="text-xs tracking-[0.18em] text-copper-soft uppercase">
+              <p className="text-xs tracking-[0.18em] text-accent-soft uppercase">
                 {currentResidence.name}
               </p>
               <h2 className="mt-2 font-serif text-4xl md:text-5xl">{currentRoom.name}</h2>
@@ -562,13 +567,15 @@ export function ImageCinematicShowroom({
               >
                 <Expand size={16} />
               </button>
-              <button
-                type="button"
-                onClick={openBooking}
-                className="bg-copper px-4 py-3 text-xs tracking-[0.16em] uppercase"
-              >
-                Book viewing
-              </button>
+              {canBook ? (
+                <button
+                  type="button"
+                  onClick={openBooking}
+                  className="bg-accent px-4 py-3 text-xs tracking-[0.16em] uppercase"
+                >
+                  Book viewing
+                </button>
+              ) : null}
             </div>
           </section>
         ) : null}

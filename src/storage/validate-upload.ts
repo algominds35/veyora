@@ -53,6 +53,8 @@ const SIZE_LIMITS: Record<string, number> = {
   ".gltf": 20 * 1024 * 1024,
 };
 
+export const MAX_UPLOAD_BYTES = Math.max(...Object.values(SIZE_LIMITS));
+
 const MIME_BY_EXTENSION: Record<AcceptedExtension, string> = {
   ".pdf": "application/pdf",
   ".jpg": "image/jpeg",

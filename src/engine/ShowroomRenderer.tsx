@@ -15,8 +15,8 @@ export function ShowroomRenderer({ config }: ShowroomRendererProps) {
   const theme = {
     "--ink": ink,
     "--paper": paper,
-    "--copper": accent,
-    "--copper-soft": `color-mix(in oklab, ${accent} 38%, ${paper})`,
+    "--accent": accent,
+    "--accent-soft": `color-mix(in oklab, ${accent} 38%, ${paper})`,
     "--muted": `color-mix(in oklab, ${ink} 66%, ${paper})`,
     "--line": `color-mix(in srgb, ${ink} 16%, transparent)`,
     "--font-display": `var(${TEMPLATES[config.templateId].displayFont})`,

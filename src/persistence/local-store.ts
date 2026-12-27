@@ -1,10 +1,11 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type {
   AssetRecord,
   DevelopmentRecord,
   ProjectDetail,
   ProjectSummary,
+  PublicationRecord,
   StoreSnapshot,
 } from "@/domain/project";
 import { isActiveJob, type GenerationJobRecord } from "@/domain/generation";
@@ -14,52 +15,65 @@ import type { ShowroomConfig } from "@/engine/schema";
 import { extensionOf } from "@/storage/validate-upload";
 import { localAssetPath, readLocalAsset, writeLocalAsset } from "@/storage/local-files";
 import { isImageMime } from "@/storage/validate-upload";
-import { dataDirectory, storeFilePath } from "./paths";
-import { newGenerationJob, showroomColumns } from "./showroom-columns";
-import { thumbnailUrl } from "./thumbnail";
+import { assetsDirectory, dataDirectory, storeFilePath } from "./paths";
+import { newGenerationJob, showroomColumns, toSummary } from "./showroom-columns";
 import {
   GenerationInProgressError,
   type CreateProjectInput,
   type GenerationJobUpdate,
   type ProjectRepository,
+  type PublishProjectInput,
   type SaveAssetInput,
   type SaveShowroomInput,
-  type UpdateProjectInput,
 } from "./repository";
 import { buildSeedSnapshot, DEMO_ORGANIZATIONS, isSeeded } from "./seed";
 import { slugifyName, uniqueSlug } from "./slug";
 
-let writeQueue: Promise<void> = Promise.resolve();
+/**
+ * Shared by the whole process. Next.js loads this module once per route, and a
+ * queue per copy would let two routes overwrite each other's changes.
+ */
+const shared = globalThis as typeof globalThis & {
+  veyoraWriteQueue?: Promise<void>;
+  veyoraSnapshot?: { file: string; stamp: string; snapshot: StoreSnapshot };
+};
 
 function enqueueWrite<T>(work: () => Promise<T>): Promise<T> {
-  const run = writeQueue.then(work, work);
-  writeQueue = run.then(
+  const run = (shared.veyoraWriteQueue ?? Promise.resolve()).then(work);
+  shared.veyoraWriteQueue = run.then(
     () => undefined,
     () => undefined,
   );
   return run;
 }
 
-function toSummary(project: DevelopmentRecord, assets: AssetRecord[]): ProjectSummary {
-  return {
-    id: project.id,
-    organizationId: project.organizationId,
-    slug: project.slug,
-    name: project.name,
-    locationLabel: project.locationLabel,
-    residenceCount: project.residenceCount,
-    publicationStatus: project.publicationStatus,
-    thumbnailUrl: thumbnailUrl(project, assets),
-    hasShowroomConfig: project.showroomConfig !== null,
-    updatedAt: project.updatedAt,
-  };
-}
-
 function toDetail(project: DevelopmentRecord, assets: AssetRecord[]): ProjectDetail {
   return {
     ...project,
-    assets: assets.filter((asset) => asset.developmentId === project.id),
+    assets: assets.filter((asset) => asset.developmentId === project.id && !asset.removedAt),
   };
+}
+
+/** Fills fields added after a store file was written. */
+function upgrade(snapshot: StoreSnapshot): StoreSnapshot {
+  for (const project of snapshot.developments) {
+    const live = project.publicationStatus === "published";
+    project.publishedConfig ??= live ? project.showroomConfig : null;
+    project.publishedVersion ??= live ? 1 : null;
+    project.publishedAt ??= live ? project.updatedAt : null;
+  }
+  for (const asset of snapshot.assets) {
+    asset.sourceAssetId ??= null;
+    asset.sourcePage ??= null;
+    asset.removedAt ??= null;
+  }
+  return snapshot;
+}
+
+function findProject(snapshot: StoreSnapshot, organizationId: string, projectId: string) {
+  return snapshot.developments.find(
+    (row) => row.id === projectId && row.organizationId === organizationId,
+  );
 }
 
 async function readSnapshot(): Promise<StoreSnapshot> {
@@ -70,7 +84,7 @@ async function readSnapshot(): Promise<StoreSnapshot> {
     if (parsed.version !== 1) {
       throw new Error("The local project store uses an unsupported version.");
     }
-    return parsed;
+    return upgrade(parsed);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return emptySnapshot();
@@ -79,29 +93,48 @@ async function readSnapshot(): Promise<StoreSnapshot> {
   }
 }
 
+async function fileStamp(file: string): Promise<string> {
+  const { mtimeMs, size, ino } = await stat(file);
+  return `${mtimeMs}:${size}:${ino}`;
+}
+
 async function writeSnapshot(snapshot: StoreSnapshot): Promise<void> {
   await mkdir(dataDirectory(), { recursive: true });
   const target = storeFilePath();
-  const temporary = `${target}.${process.pid}.tmp`;
-  await writeFile(temporary, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
+  const temporary = `${target}.${crypto.randomUUID()}.tmp`;
+  await writeFile(temporary, JSON.stringify(snapshot), "utf8");
   await rename(temporary, target);
+  shared.veyoraSnapshot = { file: target, stamp: await fileStamp(target), snapshot };
 }
 
-async function loadReadySnapshot(): Promise<StoreSnapshot> {
+/** A private copy to change and write back. Call only inside enqueueWrite. */
+async function loadForUpdate(): Promise<StoreSnapshot> {
   const snapshot = await readSnapshot();
   if (isSeeded(snapshot)) {
     return snapshot;
   }
-  const seeded = buildSeedSnapshot();
-  await writeSnapshot(seeded);
-  return seeded;
+  await writeSnapshot(buildSeedSnapshot());
+  return readSnapshot();
+}
+
+/** The current data, parsed only when the file changed. Never modify the result. */
+async function loadReadySnapshot(): Promise<StoreSnapshot> {
+  const file = storeFilePath();
+  const cached = shared.veyoraSnapshot;
+  const stamp = await fileStamp(file).catch(() => null);
+  if (stamp && cached?.file === file && cached.stamp === stamp) {
+    return cached.snapshot;
+  }
+  return enqueueWrite(async () => {
+    const snapshot = await loadForUpdate();
+    shared.veyoraSnapshot = { file, stamp: await fileStamp(file), snapshot };
+    return snapshot;
+  });
 }
 
 export class LocalProjectRepository implements ProjectRepository {
   async ensureReady(): Promise<void> {
-    await enqueueWrite(async () => {
-      await loadReadySnapshot();
-    });
+    await loadReadySnapshot();
   }
 
   async listDemoIdentities() {
@@ -152,7 +185,7 @@ export class LocalProjectRepository implements ProjectRepository {
 
   async createProject(input: CreateProjectInput): Promise<ProjectDetail> {
     return enqueueWrite(async () => {
-      const snapshot = await loadReadySnapshot();
+      const snapshot = await loadForUpdate();
       const now = new Date().toISOString();
       const slug = uniqueSlug(
         slugifyName(input.name),
@@ -169,6 +202,9 @@ export class LocalProjectRepository implements ProjectRepository {
         templateId: "signature",
         thumbnailAssetId: null,
         showroomConfig: null,
+        publishedConfig: null,
+        publishedVersion: null,
+        publishedAt: null,
         createdAt: now,
         updatedAt: now,
       };
@@ -178,62 +214,74 @@ export class LocalProjectRepository implements ProjectRepository {
     });
   }
 
-  async updateProject(
-    organizationId: string,
-    projectId: string,
-    input: UpdateProjectInput,
-  ): Promise<ProjectDetail | null> {
+  async deleteProject(organizationId: string, projectId: string): Promise<boolean> {
     return enqueueWrite(async () => {
-      const snapshot = await loadReadySnapshot();
-      const project = snapshot.developments.find(
-        (row) => row.id === projectId && row.organizationId === organizationId,
-      );
-      if (!project) {
-        return null;
+      const snapshot = await loadForUpdate();
+      if (!findProject(snapshot, organizationId, projectId)) {
+        return false;
       }
-      if (input.name) {
-        project.name = input.name;
-        if (project.showroomConfig) {
-          project.showroomConfig = {
-            ...project.showroomConfig,
-            branding: { ...project.showroomConfig.branding, displayName: input.name },
-          };
-        }
-      }
-      if (input.locationLabel !== undefined) {
-        project.locationLabel = input.locationLabel;
-        if (project.showroomConfig) {
-          project.showroomConfig = {
-            ...project.showroomConfig,
-            specs: { ...project.showroomConfig.specs, locationLabel: input.locationLabel || project.showroomConfig.specs.locationLabel },
-          };
-        }
-      }
-      project.updatedAt = new Date().toISOString();
+      snapshot.developments = snapshot.developments.filter((row) => row.id !== projectId);
+      snapshot.assets = snapshot.assets.filter((row) => row.developmentId !== projectId);
+      snapshot.jobs = snapshot.jobs?.filter((row) => row.developmentId !== projectId);
+      snapshot.publications = snapshot.publications?.filter((row) => row.developmentId !== projectId);
       await writeSnapshot(snapshot);
-      return toDetail(project, snapshot.assets);
+      await rm(path.join(assetsDirectory(), organizationId, projectId), { recursive: true, force: true });
+      return true;
     });
   }
 
-  async publishProject(organizationId: string, projectId: string): Promise<DevelopmentRecord> {
+  async publishProject(input: PublishProjectInput): Promise<DevelopmentRecord> {
     return enqueueWrite(async () => {
-      const snapshot = await loadReadySnapshot();
-      const project = snapshot.developments.find(
-        (row) => row.id === projectId && row.organizationId === organizationId,
-      );
+      const snapshot = await loadForUpdate();
+      const project = findProject(snapshot, input.organizationId, input.projectId);
       if (!project) {
         throw new Error("PROJECT_NOT_FOUND");
       }
-      if (!project.showroomConfig) {
-        throw new Error("SHOWROOM_INCOMPLETE");
+      const now = new Date().toISOString();
+      const version = (project.publishedVersion ?? 0) + 1;
+      Object.assign(project, {
+        publicationStatus: "published",
+        publishedConfig: input.config,
+        publishedVersion: version,
+        publishedAt: now,
+        updatedAt: now,
+      } satisfies Partial<DevelopmentRecord>);
+      snapshot.publications = [
+        ...(snapshot.publications ?? []),
+        {
+          organizationId: input.organizationId,
+          developmentId: project.id,
+          version,
+          config: input.config,
+          createdBy: input.userId,
+          createdAt: now,
+        },
+      ];
+      await writeSnapshot(snapshot);
+      return project;
+    });
+  }
+
+  async unpublishProject(organizationId: string, projectId: string): Promise<DevelopmentRecord> {
+    return enqueueWrite(async () => {
+      const snapshot = await loadForUpdate();
+      const project = findProject(snapshot, organizationId, projectId);
+      if (!project) {
+        throw new Error("PROJECT_NOT_FOUND");
       }
-      parseShowroomConfig(project.showroomConfig);
-      project.publicationStatus = "published";
-      project.showroomConfig = { ...project.showroomConfig, publicationStatus: "published" };
+      project.publicationStatus = "unpublished";
+      project.publishedConfig = null;
       project.updatedAt = new Date().toISOString();
       await writeSnapshot(snapshot);
       return project;
     });
+  }
+
+  async listPublications(organizationId: string, projectId: string): Promise<PublicationRecord[]> {
+    const snapshot = await loadReadySnapshot();
+    return (snapshot.publications ?? [])
+      .filter((row) => row.developmentId === projectId && row.organizationId === organizationId)
+      .sort((a, b) => b.version - a.version);
   }
 
   async saveShowroom(
@@ -242,14 +290,15 @@ export class LocalProjectRepository implements ProjectRepository {
     input: SaveShowroomInput,
   ): Promise<DevelopmentRecord> {
     return enqueueWrite(async () => {
-      const snapshot = await loadReadySnapshot();
+      const snapshot = await loadForUpdate();
       const project = snapshot.developments.find(
         (row) => row.id === projectId && row.organizationId === organizationId,
       );
       if (!project) {
         throw new Error("PROJECT_NOT_FOUND");
       }
-      Object.assign(project, showroomColumns(project, input), { updatedAt: new Date().toISOString() });
+      const takenSlugs = snapshot.developments.filter((row) => row !== project).map((row) => row.slug);
+      Object.assign(project, showroomColumns(project, input, takenSlugs), { updatedAt: new Date().toISOString() });
       await writeSnapshot(snapshot);
       return project;
     });
@@ -257,7 +306,7 @@ export class LocalProjectRepository implements ProjectRepository {
 
   async startGenerationJob(organizationId: string, projectId: string): Promise<GenerationJobRecord> {
     return enqueueWrite(async () => {
-      const snapshot = await loadReadySnapshot();
+      const snapshot = await loadForUpdate();
       const jobs = snapshot.jobs ?? [];
       if (jobs.some((job) => job.developmentId === projectId && isActiveJob(job))) {
         throw new GenerationInProgressError();
@@ -272,7 +321,7 @@ export class LocalProjectRepository implements ProjectRepository {
 
   async updateGenerationJob(jobId: string, update: GenerationJobUpdate): Promise<void> {
     await enqueueWrite(async () => {
-      const snapshot = await loadReadySnapshot();
+      const snapshot = await loadForUpdate();
       const job = snapshot.jobs?.find((row) => row.id === jobId);
       if (job) {
         Object.assign(job, update, { updatedAt: new Date().toISOString() });
@@ -292,7 +341,7 @@ export class LocalProjectRepository implements ProjectRepository {
 
   async saveAsset(input: SaveAssetInput): Promise<AssetRecord> {
     return enqueueWrite(async () => {
-      const snapshot = await loadReadySnapshot();
+      const snapshot = await loadForUpdate();
       const project = snapshot.developments.find(
         (row) => row.id === input.developmentId && row.organizationId === input.organizationId,
       );
@@ -303,6 +352,11 @@ export class LocalProjectRepository implements ProjectRepository {
         (row) => row.developmentId === project.id && row.checksumSha256 === input.checksumSha256,
       );
       if (duplicate) {
+        if (duplicate.removedAt) {
+          duplicate.removedAt = null;
+          duplicate.createdAt = new Date().toISOString();
+          await writeSnapshot(snapshot);
+        }
         return duplicate;
       }
 
@@ -329,6 +383,7 @@ export class LocalProjectRepository implements ProjectRepository {
         alt: input.originalFilename,
         sourceAssetId: input.sourceAssetId ?? null,
         sourcePage: input.sourcePage ?? null,
+        removedAt: null,
         createdAt: new Date().toISOString(),
       };
       snapshot.assets.push(asset);
@@ -338,6 +393,30 @@ export class LocalProjectRepository implements ProjectRepository {
       project.updatedAt = asset.createdAt;
       await writeSnapshot(snapshot);
       return asset;
+    });
+  }
+
+  async removeAsset(organizationId: string, projectId: string, assetId: string): Promise<boolean> {
+    return enqueueWrite(async () => {
+      const snapshot = await loadForUpdate();
+      const asset = snapshot.assets.find(
+        (row) =>
+          row.id === assetId &&
+          row.developmentId === projectId &&
+          row.organizationId === organizationId &&
+          row.sourceAssetId === null &&
+          !row.removedAt,
+      );
+      if (!asset) {
+        return false;
+      }
+      asset.removedAt = new Date().toISOString();
+      const project = findProject(snapshot, organizationId, projectId);
+      if (project?.thumbnailAssetId === assetId && !project.showroomConfig) {
+        project.thumbnailAssetId = null;
+      }
+      await writeSnapshot(snapshot);
+      return true;
     });
   }
 
@@ -365,13 +444,8 @@ export class LocalProjectRepository implements ProjectRepository {
   async getPublishedShowroomBySlug(slug: string): Promise<ShowroomConfig | null> {
     const snapshot = await loadReadySnapshot();
     const project = snapshot.developments.find(
-      (row) => row.slug === slug && row.publicationStatus === "published" && row.showroomConfig,
+      (row) => row.slug === slug && row.publicationStatus === "published",
     );
-    return project?.showroomConfig ? parseShowroomConfig(project.showroomConfig) : null;
-  }
-
-  async getDevelopmentBySlug(slug: string): Promise<DevelopmentRecord | null> {
-    const snapshot = await loadReadySnapshot();
-    return snapshot.developments.find((row) => row.slug === slug) ?? null;
+    return project?.publishedConfig ? parseShowroomConfig(project.publishedConfig) : null;
   }
 }

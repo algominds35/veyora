@@ -5,6 +5,7 @@ import type {
   OrganizationRecord,
   ProjectDetail,
   ProjectSummary,
+  PublicationRecord,
   UserRecord,
 } from "@/domain/project";
 import type { GenerationJobRecord } from "@/domain/generation";
@@ -15,11 +16,6 @@ export type CreateProjectInput = {
   organizationId: string;
   name: string;
   locationLabel: string;
-};
-
-export type UpdateProjectInput = {
-  name?: string;
-  locationLabel?: string;
 };
 
 export type SaveAssetInput = {
@@ -38,6 +34,13 @@ export type SaveAssetInput = {
 export type SaveShowroomInput = {
   model: PropertyModel;
   config: ShowroomConfig;
+};
+
+export type PublishProjectInput = {
+  organizationId: string;
+  projectId: string;
+  config: ShowroomConfig;
+  userId: string;
 };
 
 export type GenerationJobUpdate = Partial<
@@ -68,12 +71,12 @@ export interface ProjectRepository {
   listProjects(organizationId: string): Promise<ProjectSummary[]>;
   getProject(organizationId: string, projectId: string): Promise<ProjectDetail | null>;
   createProject(input: CreateProjectInput): Promise<ProjectDetail>;
-  updateProject(
-    organizationId: string,
-    projectId: string,
-    input: UpdateProjectInput,
-  ): Promise<ProjectDetail | null>;
-  publishProject(organizationId: string, projectId: string): Promise<DevelopmentRecord>;
+  deleteProject(organizationId: string, projectId: string): Promise<boolean>;
+  /** Makes this configuration live and records it as the next version. */
+  publishProject(input: PublishProjectInput): Promise<DevelopmentRecord>;
+  unpublishProject(organizationId: string, projectId: string): Promise<DevelopmentRecord>;
+  /** Newest first. */
+  listPublications(organizationId: string, projectId: string): Promise<PublicationRecord[]>;
   /** Replaces the draft showroom with one assembled from the property model. */
   saveShowroom(
     organizationId: string,
@@ -86,9 +89,10 @@ export interface ProjectRepository {
   getLatestGenerationJob(organizationId: string, projectId: string): Promise<GenerationJobRecord | null>;
   /** Storing the same file twice in a project returns the existing asset. */
   saveAsset(input: SaveAssetInput): Promise<AssetRecord>;
+  /** Hides an uploaded file from the project; returns false when it is not found. */
+  removeAsset(organizationId: string, projectId: string, assetId: string): Promise<boolean>;
   getAsset(organizationId: string, assetId: string): Promise<AssetRecord | null>;
   getAssetById(assetId: string): Promise<AssetRecord | null>;
   readAssetBytes(asset: AssetRecord): Promise<Uint8Array | null>;
   getPublishedShowroomBySlug(slug: string): Promise<ShowroomConfig | null>;
-  getDevelopmentBySlug(slug: string): Promise<DevelopmentRecord | null>;
 }
