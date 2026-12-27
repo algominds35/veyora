@@ -1,4 +1,5 @@
 import { aurelisShowroom } from "@/data/aurelis";
+import { getProjectRepository } from "@/persistence";
 import { parseShowroomConfig } from "./parse";
 import type { ShowroomConfig } from "./schema";
 
@@ -13,9 +14,21 @@ export function getLocalShowroomBySlug(slug: string): ShowroomConfig | null {
 }
 
 /**
- * Phase 1 loader. Later phases replace this with a tenant-scoped database read
- * while keeping the same ShowroomConfig contract and renderer.
+ * Public loader. The Aurelis demonstration stays available from the local registry.
+ * Other published developments are loaded from tenant-scoped persistence.
+ * Drafts are never returned on the public route.
  */
 export async function loadShowroomBySlug(slug: string): Promise<ShowroomConfig | null> {
-  return getLocalShowroomBySlug(slug);
+  const local = getLocalShowroomBySlug(slug);
+  if (local) {
+    return local;
+  }
+
+  try {
+    const repository = getProjectRepository();
+    await repository.ensureReady();
+    return repository.getPublishedShowroomBySlug(slug);
+  } catch {
+    return null;
+  }
 }

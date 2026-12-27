@@ -17,9 +17,16 @@
 
 ## Phase 2 — Projects, uploads, persistence
 
-- [ ] Customer projects and structured development records
-- [ ] Asset uploads and persistent storage
-- [ ] Tenant-scoped reads and writes
+- [x] Customer projects and structured development records
+- [x] Multiple independent developments per workspace
+- [x] Projects dashboard with Create New Showroom
+- [x] Project cards with thumbnail, name, location, residence count, status, Edit, Preview, Publish
+- [x] Validated uploads with progress and recoverable errors
+- [x] Original files stored privately
+- [x] Local persistence when Supabase credentials are missing
+- [x] Supabase integration boundary, migrations, and seed data
+- [x] Tenant-scoped reads and writes
+- [x] Drafts hidden from public showroom routes
 
 ## Phase 3 — AI processing
 

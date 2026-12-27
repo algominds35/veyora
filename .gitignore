@@ -37,6 +37,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# local persistence for projects and original uploads
+/.data/
+
 # vercel
 .vercel
 
