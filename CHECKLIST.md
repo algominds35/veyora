@@ -30,8 +30,8 @@
 
 ## Phase 3 — AI processing
 
-- [ ] PDF extraction and image classification
-- [ ] Automatic showroom generation with validation and review flags
+- [x] PDF extraction and image classification (visual classification needs an OpenAI key; not yet run against the live API)
+- [x] Automatic showroom generation with validation and review flags
 
 ## Phase 4 — Creation wizard
 
