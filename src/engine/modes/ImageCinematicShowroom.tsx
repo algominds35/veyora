@@ -13,18 +13,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BookingPanel } from "../components/BookingPanel";
 import { HotspotLayer } from "../components/HotspotLayer";
 import { SceneStage } from "../components/SceneStage";
-import { formatArea, formatAvailability, formatPrice } from "../format";
+import { formatArea, formatAvailability, formatPrice, residenceFacts } from "../format";
 import { indexShowroom } from "../index-config";
-import type { Hotspot, Point, Residence, Room, ShowroomConfig } from "../schema";
+import {
+  hasUnplacedResidences,
+  hotspotView,
+  mediaForView,
+  residenceEntryView,
+  residencesForView,
+  residenceView,
+  type View,
+} from "../navigation";
+import type { Hotspot, Residence, Room, ShowroomConfig } from "../schema";
 import type { ModeSelection } from "../visualization-mode";
-
-type View =
-  | { kind: "exterior" }
-  | { kind: "floors"; floorId?: string }
-  | { kind: "residences"; floorId: string }
-  | { kind: "plan"; residenceId: string; planId: string }
-  | { kind: "room"; residenceId: string; roomId: string }
-  | { kind: "amenities"; amenityId: string };
 
 type ImageCinematicShowroomProps = {
   config: ShowroomConfig;
@@ -57,11 +58,10 @@ export function ImageCinematicShowroom({
       : undefined;
   const currentRoom = view.kind === "room" ? index.rooms.get(view.roomId) : undefined;
   const currentFloor =
-    view.kind === "residences"
-      ? index.floors.get(view.floorId)
-      : view.kind === "floors" && view.floorId
-        ? index.floors.get(view.floorId)
-        : undefined;
+    view.kind === "residences" && view.floorId ? index.floors.get(view.floorId) : undefined;
+  const fictional = Boolean(config.specs.fictionalNotice);
+  const residenceEntry = residenceEntryView(config);
+  const firstAmenityId = config.amenities[0]?.id;
 
   useEffect(() => {
     const node = stageRef.current;
@@ -75,48 +75,53 @@ export function ImageCinematicShowroom({
     );
   }, [view]);
 
-  function goExterior() {
-    setView({ kind: "exterior" });
+  function show(next: View) {
+    setView(next);
     setMenuOpen(false);
   }
 
-  function openFloor(floorId: string) {
-    setView({ kind: "residences", floorId });
+  function goExterior() {
+    show({ kind: "exterior" });
+  }
+
+  function openBooking() {
+    setBookingOpen(true);
     setMenuOpen(false);
   }
 
   function openResidence(residence: Residence) {
-    const planId = residence.floorPlanIds[0];
-    if (!planId) {
-      return;
-    }
-    setView({ kind: "plan", residenceId: residence.id, planId });
-    setMenuOpen(false);
+    show(residenceView(residence));
   }
 
   function openRoom(room: Room) {
-    setView({ kind: "room", residenceId: room.residenceId, roomId: room.id });
+    show({ kind: "room", residenceId: room.residenceId, roomId: room.id });
   }
 
   function handleHotspot(hotspot: Hotspot) {
     setActiveHotspotId(hotspot.id);
-    if (hotspot.target.floorId) {
-      openFloor(hotspot.target.floorId);
-      return;
-    }
-    if (hotspot.target.roomId) {
-      const room = index.rooms.get(hotspot.target.roomId);
-      if (room) {
-        openRoom(room);
-      }
-      return;
-    }
-    if (hotspot.target.sceneId === "scene-floors") {
-      setView({ kind: "floors" });
+    const next = hotspotView(hotspot, config, index);
+    if (next) {
+      show(next);
     }
   }
 
-  const media = resolveMedia(view, index, config);
+  const navigation = [
+    { label: "Overview", onSelect: goExterior },
+    ...(residenceEntry
+      ? [{ label: "Residences", onSelect: () => show(residenceEntry) }]
+      : []),
+    ...(firstAmenityId
+      ? [
+          {
+            label: "Amenities",
+            onSelect: () => show({ kind: "amenities", amenityId: firstAmenityId }),
+          },
+        ]
+      : []),
+    { label: "Book viewing", onSelect: openBooking },
+  ];
+
+  const media = mediaForView(view, config, index);
   const roomsForResidence = currentResidence
     ? currentResidence.roomIds
         .map((id) => index.rooms.get(id))
@@ -172,7 +177,11 @@ export function ImageCinematicShowroom({
           </SceneStage>
         ) : (
           <div className="flex h-full items-center justify-center bg-paper text-ink">
-            Scene media is unavailable.
+            <p className="max-w-xs px-6 text-center text-sm leading-6 text-muted">
+              {planView
+                ? "No floor plan has been supplied for this residence."
+                : "No image has been supplied for this view."}
+            </p>
           </div>
         )}
         {planView ? null : (
@@ -186,26 +195,18 @@ export function ImageCinematicShowroom({
       <header className={`relative z-20 flex items-start justify-between gap-4 px-4 py-4 md:px-8 md:py-6 ${planView || explorerView ? "order-first" : ""} ${planView ? "bg-paper/90" : explorerView ? "bg-ink/80 lg:bg-transparent" : ""}`}>
         <div>
           <p className="text-[11px] tracking-[0.28em] uppercase">{config.branding.wordmark}</p>
-          <p className={`mt-1 text-xs ${planView ? "text-muted" : "text-paper/70"}`}>{config.specs.fictionalNotice}</p>
+          {config.specs.fictionalNotice ? (
+            <p className={`mt-1 text-xs ${planView ? "text-muted" : "text-paper/70"}`}>
+              {config.specs.fictionalNotice}
+            </p>
+          ) : null}
         </div>
         <nav className="hidden items-center gap-6 text-xs tracking-[0.18em] uppercase md:flex">
-          <button type="button" onClick={goExterior}>
-            Residence
-          </button>
-          <button type="button" onClick={() => setView({ kind: "floors" })}>
-            Floors
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setView({ kind: "amenities", amenityId: config.amenities[0]?.id ?? "" })
-            }
-          >
-            Amenities
-          </button>
-          <button type="button" onClick={() => setBookingOpen(true)}>
-            Book viewing
-          </button>
+          {navigation.map((item) => (
+            <button key={item.label} type="button" onClick={item.onSelect}>
+              {item.label}
+            </button>
+          ))}
         </nav>
         <button
           type="button"
@@ -225,24 +226,11 @@ export function ImageCinematicShowroom({
             exit={{ opacity: 0, y: -8 }}
             className="absolute top-16 right-4 z-30 grid min-w-48 gap-3 border border-white/15 bg-[rgba(22,18,14,0.94)] p-4 text-sm tracking-[0.14em] text-paper uppercase md:hidden"
           >
-            <button type="button" onClick={goExterior}>
-              Residence
-            </button>
-            <button type="button" onClick={() => { setView({ kind: "floors" }); setMenuOpen(false); }}>
-              Floors
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setView({ kind: "amenities", amenityId: config.amenities[0]?.id ?? "" });
-                setMenuOpen(false);
-              }}
-            >
-              Amenities
-            </button>
-            <button type="button" onClick={() => { setBookingOpen(true); setMenuOpen(false); }}>
-              Book viewing
-            </button>
+            {navigation.map((item) => (
+              <button key={item.label} type="button" onClick={item.onSelect}>
+                {item.label}
+              </button>
+            ))}
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -256,40 +244,46 @@ export function ImageCinematicShowroom({
       }`}>
         {view.kind === "exterior" ? (
           <section className="pointer-events-auto max-w-xl">
-            <p className="text-xs tracking-[0.22em] text-copper-soft uppercase">
-              {config.specs.locationLabel}
-            </p>
+            {config.specs.locationLabel ? (
+              <p className="text-xs tracking-[0.22em] text-copper-soft uppercase">
+                {config.specs.locationLabel}
+              </p>
+            ) : null}
             <h1 className="mt-3 font-serif text-5xl leading-[0.95] md:text-7xl">
               {config.branding.displayName}
             </h1>
-            <p className="mt-4 max-w-md text-sm leading-7 text-paper/90 md:text-base">
-              {config.description}
-            </p>
+            {config.description ? (
+              <p className="mt-4 max-w-md text-sm leading-7 text-paper/90 md:text-base">
+                {config.description}
+              </p>
+            ) : null}
             <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-xs tracking-[0.12em] uppercase">
-              <div className="min-w-[7.5rem]">
-                <dt className="text-paper/55">Residences</dt>
-                <dd className="mt-1">{config.specs.residenceCount}</dd>
-              </div>
-              <div className="min-w-[7.5rem]">
-                <dt className="text-paper/55">Building</dt>
-                <dd className="mt-1">{config.specs.buildingCount}</dd>
-              </div>
-              <div className="min-w-[7.5rem]">
-                <dt className="text-paper/55">Status</dt>
-                <dd className="mt-1">{config.specs.completionLabel}</dd>
-              </div>
+              {[
+                { label: "Residences", value: config.specs.residenceCount },
+                { label: "Buildings", value: config.specs.buildingCount },
+                { label: "Completion", value: config.specs.completionLabel },
+              ]
+                .filter((spec) => spec.value !== undefined)
+                .map((spec) => (
+                  <div key={spec.label} className="min-w-[7.5rem]">
+                    <dt className="text-paper/55">{spec.label}</dt>
+                    <dd className="mt-1">{spec.value}</dd>
+                  </div>
+                ))}
             </dl>
             <div className="mt-6 flex flex-wrap gap-3">
+              {residenceEntry ? (
+                <button
+                  type="button"
+                  onClick={() => show(residenceEntry)}
+                  className="bg-copper px-5 py-3 text-xs tracking-[0.18em] uppercase"
+                >
+                  Explore residences
+                </button>
+              ) : null}
               <button
                 type="button"
-                onClick={() => setView({ kind: "floors" })}
-                className="bg-copper px-5 py-3 text-xs tracking-[0.18em] uppercase"
-              >
-                Explore residences
-              </button>
-              <button
-                type="button"
-                onClick={() => setBookingOpen(true)}
+                onClick={openBooking}
                 className="border border-paper/40 px-5 py-3 text-xs tracking-[0.18em] uppercase"
               >
                 Book viewing
@@ -317,16 +311,17 @@ export function ImageCinematicShowroom({
                 <ArrowLeft size={14} /> Exterior
               </button>
               <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl">
-                {view.kind === "floors" ? "Choose a floor" : currentFloor?.label}
+                {view.kind === "floors" ? "Choose a floor" : (currentFloor?.label ?? "All residences")}
               </h2>
               {view.kind === "floors" ? (
                 <p className="mt-3 text-sm leading-6 text-paper/75">
-                  Floor plates on this facade are flagged for review and are not selectable here.
-                  Choose a floor from the list.
+                  {media && media.hotspots.length > 0
+                    ? "Select a floor on the building, or choose one from the list."
+                    : "Choose a floor from the list to see its residences."}
                 </p>
               ) : (
                 <p className="mt-3 text-sm leading-6 text-paper/75">
-                  Select a residence to open its floor plan.
+                  Select a residence to see its details.
                 </p>
               )}
             </div>
@@ -340,7 +335,7 @@ export function ImageCinematicShowroom({
                       <li key={floor.id}>
                         <button
                           type="button"
-                          onClick={() => openFloor(floor.id)}
+                          onClick={() => show({ kind: "residences", floorId: floor.id })}
                           className="flex w-full items-center justify-between border border-white/10 px-3 py-3 text-left text-sm"
                         >
                           <span>{floor.label}</span>
@@ -351,14 +346,25 @@ export function ImageCinematicShowroom({
                         </button>
                       </li>
                     ))}
+                  {hasUnplacedResidences(config) ? (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => show({ kind: "residences" })}
+                        className="w-full border border-white/10 px-3 py-3 text-left text-sm"
+                      >
+                        All residences
+                      </button>
+                    </li>
+                  ) : null}
                 </ul>
               ) : (
                 <ul className="grid gap-2">
-                  {(currentFloor?.residenceIds ?? []).map((residenceId) => {
-                    const residence = index.residences.get(residenceId);
-                    if (!residence) {
-                      return null;
-                    }
+                  {residencesForView(config, index, view.floorId).map((residence) => {
+                    const details = [
+                      ...residenceFacts(residence),
+                      ...(formatPrice(residence) ? [formatPrice(residence)] : []),
+                    ];
                     return (
                       <li key={residence.id}>
                         <button
@@ -368,14 +374,15 @@ export function ImageCinematicShowroom({
                         >
                           <div className="flex items-center justify-between gap-3">
                             <span className="font-serif text-xl">{residence.unitNumber}</span>
-                            <span className="text-[11px] tracking-[0.14em] uppercase">
-                              {formatAvailability(residence.availability)}
-                            </span>
+                            {residence.availability ? (
+                              <span className="text-[11px] tracking-[0.14em] uppercase">
+                                {formatAvailability(residence.availability)}
+                              </span>
+                            ) : null}
                           </div>
-                          <p className="mt-1 text-xs text-paper/70">
-                            {residence.bedrooms} bedrooms · {formatArea(residence.interiorSqm)}
-                            {formatPrice(residence) ? ` · ${formatPrice(residence)}` : ""}
-                          </p>
+                          {details.length > 0 ? (
+                            <p className="mt-1 text-xs text-paper/70">{details.join(" · ")}</p>
+                          ) : null}
                         </button>
                       </li>
                     );
@@ -396,15 +403,22 @@ export function ImageCinematicShowroom({
               >
                 <ArrowLeft size={14} /> Residences
               </button>
-              <p className="text-xs tracking-[0.18em] text-copper uppercase">{currentResidence.typeLabel}</p>
+              {currentResidence.typeLabel ? (
+                <p className="text-xs tracking-[0.18em] text-copper uppercase">
+                  {currentResidence.typeLabel}
+                </p>
+              ) : null}
               <h2 className="mt-2 font-serif text-2xl md:text-3xl">{currentResidence.name}</h2>
-              <p className="mt-2 text-sm text-muted">
-                {currentResidence.bedrooms} bedrooms · {currentResidence.bathrooms} bathrooms ·{" "}
-                {formatArea(currentResidence.interiorSqm)}
-              </p>
-              <p className="mt-1 text-sm">{formatAvailability(currentResidence.availability)}</p>
+              {residenceFacts(currentResidence).length > 0 ? (
+                <p className="mt-2 text-sm text-muted">
+                  {residenceFacts(currentResidence).join(" · ")}
+                </p>
+              ) : null}
+              {currentResidence.availability ? (
+                <p className="mt-1 text-sm">{formatAvailability(currentResidence.availability)}</p>
+              ) : null}
               {formatPrice(currentResidence) ? (
-                <p className="mt-1 text-sm">{formatPrice(currentResidence)} fictional asking price</p>
+                <p className="mt-1 text-sm">{formatPrice(currentResidence)} {fictional ? "fictional asking price" : "asking price"}</p>
               ) : null}
               {currentResidence.floorPlanIds.length > 1 ? (
                 <div className="mt-4 flex gap-2">
@@ -440,14 +454,16 @@ export function ImageCinematicShowroom({
               </ul>
               <button
                 type="button"
-                onClick={() => setBookingOpen(true)}
+                onClick={openBooking}
                 className="mt-4 w-full bg-copper px-4 py-3 text-xs tracking-[0.16em] text-paper uppercase"
               >
                 Book viewing
               </button>
-              <p className="mt-3 hidden text-[11px] leading-5 tracking-[0.12em] text-muted uppercase md:block">
-                Select a room on the plan. Hotspots stay aligned when the viewport changes.
-              </p>
+              {media && media.hotspots.length > 0 ? (
+                <p className="mt-3 hidden text-xs leading-5 text-muted md:block">
+                  Select a room on the plan or from the list.
+                </p>
+              ) : null}
             </aside>
           </section>
         ) : null}
@@ -457,23 +473,18 @@ export function ImageCinematicShowroom({
             <div>
               <button
                 type="button"
-                onClick={() =>
-                  setView({
-                    kind: "plan",
-                    residenceId: currentResidence.id,
-                    planId: currentResidence.floorPlanIds[0] ?? "",
-                  })
-                }
+                onClick={() => openResidence(currentResidence)}
                 className="mb-3 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase"
               >
-                <ArrowLeft size={14} /> Floor plan
+                <ArrowLeft size={14} />{" "}
+                {currentResidence.floorPlanIds.length > 0 ? "Floor plan" : "Residence"}
               </button>
               <p className="text-xs tracking-[0.18em] text-copper-soft uppercase">
                 {currentResidence.unitNumber}
               </p>
               <h2 className="mt-2 font-serif text-4xl md:text-5xl">{currentRoom.name}</h2>
               {currentRoom.areaSqm ? (
-                <p className="mt-2 text-sm text-paper/75">{formatArea(currentRoom.areaSqm)} fictional area</p>
+                <p className="mt-2 text-sm text-paper/75">{formatArea(currentRoom.areaSqm)}{fictional ? " fictional area" : ""}</p>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -516,7 +527,7 @@ export function ImageCinematicShowroom({
               </button>
               <button
                 type="button"
-                onClick={() => setBookingOpen(true)}
+                onClick={openBooking}
                 className="bg-copper px-4 py-3 text-xs tracking-[0.16em] uppercase"
               >
                 Book viewing
@@ -571,51 +582,4 @@ export function ImageCinematicShowroom({
       ) : null}
     </div>
   );
-}
-
-function resolveMedia(
-  view: View,
-  index: ReturnType<typeof indexShowroom>,
-  config: ShowroomConfig,
-): { src: string; alt: string; hotspots: Hotspot[]; focalPoint?: Point } | null {
-  if (view.kind === "exterior") {
-    const scene = index.scenes.get(config.entrySceneId);
-    const asset = scene?.mediaAssetId ? index.assets.get(scene.mediaAssetId) : undefined;
-    return asset
-      ? { src: asset.src, alt: asset.alt, hotspots: scene?.hotspots ?? [], focalPoint: asset.focalPoint }
-      : null;
-  }
-
-  if (view.kind === "floors" || view.kind === "residences") {
-    const scene = index.scenes.get("scene-floors");
-    const asset = scene?.mediaAssetId ? index.assets.get(scene.mediaAssetId) : undefined;
-    return asset
-      ? {
-          src: asset.src,
-          alt: asset.alt,
-          hotspots: view.kind === "floors" ? (scene?.hotspots ?? []) : [],
-          focalPoint: asset.focalPoint,
-        }
-      : null;
-  }
-
-  if (view.kind === "plan") {
-    const plan = index.floorPlans.get(view.planId);
-    const scene = plan ? index.scenes.get(plan.sceneId) : undefined;
-    const asset = plan ? index.assets.get(plan.assetId) : undefined;
-    return asset
-      ? { src: asset.src, alt: asset.alt, hotspots: scene?.hotspots ?? [], focalPoint: asset.focalPoint }
-      : null;
-  }
-
-  if (view.kind === "room") {
-    const room = index.rooms.get(view.roomId);
-    const scene = room ? index.scenes.get(room.sceneId) : undefined;
-    const asset = scene?.mediaAssetId ? index.assets.get(scene.mediaAssetId) : undefined;
-    return asset ? { src: asset.src, alt: asset.alt, hotspots: [], focalPoint: asset.focalPoint } : null;
-  }
-
-  const amenity = index.amenities.get(view.amenityId);
-  const asset = amenity ? index.assets.get(amenity.assetId) : undefined;
-  return asset ? { src: asset.src, alt: asset.alt, hotspots: [], focalPoint: asset.focalPoint } : null;
 }

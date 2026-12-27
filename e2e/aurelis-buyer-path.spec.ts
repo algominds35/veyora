@@ -11,7 +11,7 @@ test("buyer can walk the Aurelis demonstration path", async ({ page }) => {
 
   await page.getByRole("button", { name: "Explore residences" }).click();
   await expect(page.getByRole("heading", { name: "Choose a floor" })).toBeVisible();
-  await expect(page.getByText("Floor plates on this facade are flagged for review")).toBeVisible();
+  await expect(page.getByText("Choose a floor from the list")).toBeVisible();
   await expect(page.getByRole("button", { name: "Level 10 2 residences" })).toBeVisible();
   await expect(page.locator("polygon")).toHaveCount(0);
 

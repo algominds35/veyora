@@ -46,10 +46,10 @@ export function writeDevelopmentStructure(
     id: residence.id,
     organizationId,
     developmentId,
-    buildingId: residence.buildingId,
-    floorId: residence.floorId,
+    buildingId: residence.buildingId ?? null,
+    floorId: residence.floorId ?? null,
     unitNumber: residence.unitNumber,
-    availability: residence.availability,
+    availability: residence.availability ?? null,
     price: residence.price ?? null,
     currency: residence.currency ?? null,
   }));

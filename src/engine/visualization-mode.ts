@@ -7,73 +7,46 @@ export type ModeSelection = {
   genuinePanoramaAvailable: boolean;
 };
 
+/**
+ * Modes with a working viewer. A mode is added here in the same change as its
+ * viewer, so supplying a model or panorama can never take a showroom offline.
+ */
+const RENDERABLE_MODES: ReadonlySet<VisualizationMode> = new Set(["image_cinematic"]);
+
 export function selectVisualizationMode(
   config: Pick<ShowroomConfig, "assets" | "preferredMode">,
+  renderable: ReadonlySet<VisualizationMode> = RENDERABLE_MODES,
 ): ModeSelection {
   const genuine3dAvailable = hasGenuine3dAsset(config.assets);
   const genuinePanoramaAvailable = hasGenuinePanorama(config.assets);
-
-  if (config.preferredMode === "realtime_3d") {
-    if (genuine3dAvailable) {
-      return {
-        mode: "realtime_3d",
-        reason: "A GLB or glTF model is present, so real-time 3D can be used.",
-        genuine3dAvailable,
-        genuinePanoramaAvailable,
-      };
-    }
-    return {
-      mode: "image_cinematic",
-      reason:
-        "Real-time 3D was requested, but no genuine architectural model is available. Photographs and floor plans are not treated as a navigable 3D building.",
-      genuine3dAvailable,
-      genuinePanoramaAvailable,
-    };
-  }
-
-  if (config.preferredMode === "panorama") {
-    if (genuinePanoramaAvailable) {
-      return {
-        mode: "panorama",
-        reason: "Genuine panoramic imagery is present.",
-        genuine3dAvailable,
-        genuinePanoramaAvailable,
-      };
-    }
-    return {
-      mode: "image_cinematic",
-      reason:
-        "Panorama mode was requested, but no genuine panoramic images are available.",
-      genuine3dAvailable,
-      genuinePanoramaAvailable,
-    };
-  }
-
-  if (genuine3dAvailable) {
-    return {
-      mode: "realtime_3d",
-      reason: "A genuine architectural model is available.",
-      genuine3dAvailable,
-      genuinePanoramaAvailable,
-    };
-  }
-
-  if (genuinePanoramaAvailable) {
-    return {
-      mode: "panorama",
-      reason: "Genuine panoramic imagery is available.",
-      genuine3dAvailable,
-      genuinePanoramaAvailable,
-    };
-  }
-
-  return {
-    mode: "image_cinematic",
-    reason:
-      "Ordinary architectural images and floor plans are available, so the cinematic image-based showroom is used.",
+  const select = (mode: VisualizationMode, reason: string): ModeSelection => ({
+    mode,
+    reason,
     genuine3dAvailable,
     genuinePanoramaAvailable,
+  });
+
+  const supported: Record<VisualizationMode, boolean> = {
+    realtime_3d: genuine3dAvailable && renderable.has("realtime_3d"),
+    panorama: genuinePanoramaAvailable && renderable.has("panorama"),
+    image_cinematic: true,
   };
+
+  if (config.preferredMode && supported[config.preferredMode]) {
+    return select(config.preferredMode, "The preferred mode is supported by the supplied assets.");
+  }
+  if (!config.preferredMode && supported.realtime_3d) {
+    return select("realtime_3d", "A genuine architectural model is available.");
+  }
+  if (!config.preferredMode && supported.panorama) {
+    return select("panorama", "Genuine panoramic imagery is available.");
+  }
+  return select(
+    "image_cinematic",
+    genuine3dAvailable || genuinePanoramaAvailable
+      ? "The supplied model or panorama is stored, and the image-based showroom is used."
+      : "The image-based showroom is used. Photographs and floor plans are never treated as a 3D building.",
+  );
 }
 
 export function hasGenuine3dAsset(assets: MediaAsset[]): boolean {

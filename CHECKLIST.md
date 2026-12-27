@@ -6,7 +6,7 @@
 - [x] Zod development and showroom configuration model
 - [x] Data-driven renderer shared by every showroom
 - [x] Mode A cinematic image-based showroom
-- [x] Mode B and Mode C selection boundaries without fake 3D
+- [x] Panorama and 3D assets are recognised, never faked; image exploration is used until each viewer exists
 - [x] Fictional Aurelis Residences demonstration on the same engine
 - [x] Buyer path: exterior → floor → apartment → floor plan → room → interior → book viewing
 - [x] Normalized hotspots aligned on resize
