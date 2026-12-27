@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { GENERATION_STALE_MS, type GenerationJobRecord } from "@/domain/generation";
+import type { PropertyModel } from "@/generation/model";
 import type {
   AssetRecord,
   DevelopmentRecord,
@@ -9,13 +11,17 @@ import { parseShowroomConfig } from "@/engine/parse";
 import type { ShowroomConfig } from "@/engine/schema";
 import { isImageMime } from "@/storage/validate-upload";
 import { extensionOf } from "@/storage/validate-upload";
+import { newGenerationJob, showroomColumns } from "./showroom-columns";
 import { thumbnailUrl } from "./thumbnail";
 import { supabaseServiceRoleKey, supabaseUrl } from "./config";
-import type {
-  CreateProjectInput,
-  ProjectRepository,
-  SaveAssetInput,
-  UpdateProjectInput,
+import {
+  GenerationInProgressError,
+  type CreateProjectInput,
+  type GenerationJobUpdate,
+  type ProjectRepository,
+  type SaveAssetInput,
+  type SaveShowroomInput,
+  type UpdateProjectInput,
 } from "./repository";
 import { DEMO_ORGANIZATIONS } from "./seed";
 import { slugifyName, uniqueSlug } from "./slug";
@@ -34,6 +40,7 @@ type DevelopmentRow = {
   template_id: string;
   thumbnail_asset_id: string | null;
   showroom_config: ShowroomConfig | null;
+  property_model: PropertyModel | null;
   created_at: string;
   updated_at: string;
 };
@@ -49,6 +56,8 @@ type AssetRow = {
   mime_type: string | null;
   byte_size: number | null;
   checksum_sha256: string | null;
+  source_asset_id: string | null;
+  source_page: number | null;
   created_at: string | null;
 };
 
@@ -70,6 +79,7 @@ function mapDevelopment(row: DevelopmentRow): DevelopmentRecord {
     templateId: row.template_id,
     thumbnailAssetId: row.thumbnail_asset_id,
     showroomConfig: row.showroom_config,
+    propertyModel: row.property_model,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -87,7 +97,41 @@ function mapAsset(row: AssetRow): AssetRecord {
     checksumSha256: row.checksum_sha256 ?? "",
     storagePath: row.storage_path,
     alt: row.alt,
+    sourceAssetId: row.source_asset_id,
+    sourcePage: row.source_page,
     createdAt: row.created_at ?? new Date().toISOString(),
+  };
+}
+
+type JobRow = {
+  id: string;
+  organization_id: string;
+  development_id: string;
+  status: GenerationJobRecord["status"];
+  stage: GenerationJobRecord["stage"];
+  detail: string;
+  method: GenerationJobRecord["method"];
+  error: string | null;
+  usage: GenerationJobRecord["usage"];
+  created_at: string;
+  updated_at: string;
+  finished_at: string | null;
+};
+
+function mapJob(row: JobRow): GenerationJobRecord {
+  return {
+    id: row.id,
+    organizationId: row.organization_id,
+    developmentId: row.development_id,
+    status: row.status,
+    stage: row.stage,
+    detail: row.detail,
+    method: row.method,
+    error: row.error,
+    usage: row.usage,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    finishedAt: row.finished_at,
   };
 }
 
@@ -170,120 +214,6 @@ export class SupabaseProjectRepository implements ProjectRepository {
     }));
     const assetsInsert = await this.supabase.from("assets").insert(assetRows);
     await throwIfError(assetsInsert.error, "Could not seed Aurelis assets");
-
-    const organizationId = aurelisShowroom.organizationId;
-    const developmentId = aurelisShowroom.developmentId;
-    await throwIfError(
-      (
-        await this.supabase.from("buildings").insert(
-          aurelisShowroom.buildings.map((building) => ({
-            id: building.id,
-            organization_id: organizationId,
-            development_id: developmentId,
-            name: building.name,
-          })),
-        )
-      ).error,
-      "Could not seed buildings",
-    );
-    await throwIfError(
-      (
-        await this.supabase.from("floors").insert(
-          aurelisShowroom.floors.map((floor) => ({
-            id: floor.id,
-            organization_id: organizationId,
-            development_id: developmentId,
-            building_id: floor.buildingId,
-            level: floor.level,
-            label: floor.label,
-          })),
-        )
-      ).error,
-      "Could not seed floors",
-    );
-    await throwIfError(
-      (
-        await this.supabase.from("residences").insert(
-          aurelisShowroom.residences.map((residence) => ({
-            id: residence.id,
-            organization_id: organizationId,
-            development_id: developmentId,
-            building_id: residence.buildingId,
-            floor_id: residence.floorId,
-            unit_number: residence.unitNumber,
-            availability: residence.availability,
-            price: residence.price ?? null,
-            currency: residence.currency ?? null,
-          })),
-        )
-      ).error,
-      "Could not seed residences",
-    );
-    await throwIfError(
-      (
-        await this.supabase.from("rooms").insert(
-          aurelisShowroom.rooms.map((room) => ({
-            id: room.id,
-            organization_id: organizationId,
-            development_id: developmentId,
-            residence_id: room.residenceId,
-            name: room.name,
-            kind: room.kind,
-          })),
-        )
-      ).error,
-      "Could not seed rooms",
-    );
-    await throwIfError(
-      (
-        await this.supabase.from("floor_plans").insert(
-          aurelisShowroom.floorPlans.map((plan) => ({
-            id: plan.id,
-            organization_id: organizationId,
-            development_id: developmentId,
-            residence_id: plan.residenceId,
-            asset_id: plan.assetId,
-            level_label: plan.levelLabel,
-          })),
-        )
-      ).error,
-      "Could not seed floor plans",
-    );
-    await throwIfError(
-      (
-        await this.supabase.from("scenes").insert(
-          aurelisShowroom.scenes.map((scene) => ({
-            id: scene.id,
-            organization_id: organizationId,
-            development_id: developmentId,
-            scene_type: scene.type,
-            visualization_mode: scene.visualizationMode,
-            media_asset_id: scene.mediaAssetId ?? null,
-            payload: { title: scene.title },
-          })),
-        )
-      ).error,
-      "Could not seed scenes",
-    );
-    const hotspotRows = aurelisShowroom.scenes.flatMap((scene) =>
-      scene.hotspots.map((hotspot) => ({
-        id: hotspot.id,
-        organization_id: organizationId,
-        development_id: developmentId,
-        scene_id: scene.id,
-        label: hotspot.label,
-        x: hotspot.position.x,
-        y: hotspot.position.y,
-        polygon: hotspot.polygon ?? null,
-        target: hotspot.target,
-      })),
-    );
-    if (hotspotRows.length > 0) {
-      await throwIfError(
-        (await this.supabase.from("hotspots").insert(hotspotRows)).error,
-        "Could not seed hotspots",
-      );
-    }
   }
 
   async listDemoIdentities() {
@@ -498,10 +428,97 @@ export class SupabaseProjectRepository implements ProjectRepository {
     return { ...current, publicationStatus: "published", showroomConfig: config };
   }
 
+  async saveShowroom(
+    organizationId: string,
+    projectId: string,
+    input: SaveShowroomInput,
+  ): Promise<DevelopmentRecord> {
+    const current = await this.getProject(organizationId, projectId);
+    if (!current) {
+      throw new Error("PROJECT_NOT_FOUND");
+    }
+    const columns = showroomColumns(current, input);
+    const { error } = await this.supabase
+      .from("developments")
+      .update({
+        name: columns.name,
+        location_label: columns.locationLabel,
+        residence_count: columns.residenceCount,
+        template_id: columns.templateId,
+        thumbnail_asset_id: columns.thumbnailAssetId,
+        property_model: columns.propertyModel,
+        showroom_config: columns.showroomConfig,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("organization_id", organizationId)
+      .eq("id", projectId);
+    await throwIfError(error, "Could not save the showroom");
+    return { ...current, ...columns };
+  }
+
+  async startGenerationJob(organizationId: string, projectId: string): Promise<GenerationJobRecord> {
+    const job = newGenerationJob(organizationId, projectId);
+    const stale = await this.supabase
+      .from("generation_jobs")
+      .update({ status: "failed", error: "Interrupted", finished_at: job.createdAt })
+      .eq("development_id", projectId)
+      .eq("status", "running")
+      .lt("updated_at", new Date(Date.now() - GENERATION_STALE_MS).toISOString());
+    await throwIfError(stale.error, "Could not check earlier generation runs");
+    const { error } = await this.supabase.from("generation_jobs").insert({
+      id: job.id,
+      organization_id: organizationId,
+      development_id: projectId,
+      status: job.status,
+      stage: job.stage,
+      detail: job.detail,
+      method: job.method,
+      created_at: job.createdAt,
+      updated_at: job.updatedAt,
+    });
+    // A partial unique index allows one running job per project.
+    if (error?.code === "23505") {
+      throw new GenerationInProgressError();
+    }
+    await throwIfError(error, "Could not start generation");
+    return job;
+  }
+
+  async updateGenerationJob(jobId: string, update: GenerationJobUpdate): Promise<void> {
+    const { finishedAt, ...columns } = update;
+    const { error } = await this.supabase
+      .from("generation_jobs")
+      .update({
+        ...columns,
+        ...(finishedAt === undefined ? {} : { finished_at: finishedAt }),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", jobId);
+    await throwIfError(error, "Could not update generation progress");
+  }
+
+  async getLatestGenerationJob(organizationId: string, projectId: string) {
+    await this.ensureReady();
+    const { data, error } = await this.supabase
+      .from("generation_jobs")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("development_id", projectId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    await throwIfError(error, "Could not read generation progress");
+    return data ? mapJob(data as JobRow) : null;
+  }
+
   async saveAsset(input: SaveAssetInput): Promise<AssetRecord> {
     const project = await this.getProject(input.organizationId, input.developmentId);
     if (!project) {
       throw new Error("PROJECT_NOT_FOUND");
+    }
+    const duplicate = project.assets.find((asset) => asset.checksumSha256 === input.checksumSha256);
+    if (duplicate) {
+      return duplicate;
     }
     const assetId = `asset-${crypto.randomUUID()}`;
     const extension = extensionOf(input.originalFilename);
@@ -523,6 +540,8 @@ export class SupabaseProjectRepository implements ProjectRepository {
       checksumSha256: input.checksumSha256,
       storagePath,
       alt: input.originalFilename,
+      sourceAssetId: input.sourceAssetId ?? null,
+      sourcePage: input.sourcePage ?? null,
       createdAt: new Date().toISOString(),
     };
     const insert = await this.supabase.from("assets").insert({
@@ -536,6 +555,8 @@ export class SupabaseProjectRepository implements ProjectRepository {
       mime_type: asset.mimeType,
       byte_size: asset.byteSize,
       checksum_sha256: asset.checksumSha256,
+      source_asset_id: asset.sourceAssetId,
+      source_page: asset.sourcePage,
       created_at: asset.createdAt,
     });
     if (insert.error) {

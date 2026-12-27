@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>brochure_final_v4</title>
+<style>
+  @page { size: 210mm 297mm; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Liberation Serif", serif; color: #3a2f25; }
+  section { width: 210mm; height: 297mm; position: relative; overflow: hidden; break-after: page; padding: 20mm; background: #fbf6ec; }
+  h1 { font-weight: 400; font-size: 46pt; letter-spacing: 0.02em; margin: 0; text-align: center; }
+  h2 { font-weight: 400; font-size: 24pt; margin: 0 0 7mm; }
+  h3 { font-weight: 700; font-size: 14pt; margin: 0 0 2mm; }
+  p { font-size: 12pt; line-height: 1.55; margin: 0 0 4mm; }
+  img { display: block; width: 100%; }
+  .caption { font-size: 10pt; font-style: italic; margin: 2mm 0 9mm; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm 14mm; }
+  .cards p { margin: 0; font-size: 11pt; }
+</style>
+</head>
+<body>
+<section style="padding:0">
+  <div style="padding:26mm 20mm 14mm;text-align:center"><h1>Casa Miralta</h1><p style="margin-top:4mm">Cala Serena, Costa Blanca, Spain</p></div>
+  <img src="images/miralta-exterior.jpg" style="height:178mm;object-fit:cover" alt="" />
+  <p style="text-align:center;font-size:9pt;margin-top:8mm">Fictional sample brochure for software testing.</p>
+</section>
+<section>
+  <h2>A hillside above the bay</h2>
+  <p>Four private villas step down a dry limestone hillside towards Cala Serena. Each one is built in lime plaster and local stone, with deep shade in the afternoon and an uninterrupted view of the water.</p>
+  <p>Location: Camino del Faro, Cala Serena</p>
+  <img src="images/miralta-pool-terrace.jpg" alt="" /><p class="caption">Villa 1, pool terrace</p>
+</section>
+<section>
+  <h2>The villas</h2>
+  <div class="cards">
+    <div><h3>Villa 1</h3><p>4 bedrooms</p><p>4 bathrooms</p><p>Interior 286 m²</p><p>Terrace 120 m²</p><p>€2,450,000</p><p>Available</p></div>
+    <div><h3>Villa 2</h3><p>3 bedrooms</p><p>3 bathrooms</p><p>Interior 231 m²</p><p>Terrace 94 m²</p><p>€1,980,000</p><p>Reserved</p></div>
+    <div><h3>Villa 3</h3><p>3 bedrooms</p><p>3 bathrooms</p><p>Interior 231 m²</p><p>Terrace 88 m²</p><p>Price on request</p></div>
+    <div><h3>Villa 4</h3><p>4 bedrooms</p><p>Interior 304 m²</p><p>€2,700,000</p><p>Coming soon</p></div>
+  </div>
+  <div style="margin-top:14mm"><img src="images/miralta-living.jpg" alt="" /><p class="caption">Villa 1, living room</p></div>
+</section>
+<section>
+  <h2>Villa 1, ground floor</h2>
+  <svg viewBox="0 0 500 620" width="165mm" fill="none" stroke="#3a2f25" stroke-width="4">
+    <path d="M20 20H480V450H20Z M20 250H480 M270 250V450 M300 20V250" />
+    <path d="M20 450V600H480V450" stroke-dasharray="10 7" stroke-width="2.5" />
+    <g fill="#3a2f25" stroke="none" font-size="16" text-anchor="middle">
+      <text x="145" y="350">Living room</text><text x="145" y="372" font-size="12">52 m²</text>
+      <text x="375" y="350">Kitchen</text><text x="375" y="372" font-size="12">31 m²</text>
+      <text x="160" y="130">Main bedroom</text><text x="160" y="152" font-size="12">27 m²</text>
+      <text x="390" y="130">Bathroom</text>
+      <text x="250" y="530">Pool terrace</text>
+    </g>
+  </svg>
+</section>
+<section style="break-after:auto">
+  <h2>Inside</h2>
+  <img src="images/miralta-kitchen.jpg" alt="" /><p class="caption">Villa 1, kitchen</p>
+  <img src="images/miralta-bedroom.jpg" alt="" /><p class="caption">Bedroom</p>
+  <p>hola@casamiralta.example<br/>WhatsApp: +34 600 000 000</p>
+</section>
+</body>
+</html>

@@ -16,10 +16,12 @@ import { SceneStage } from "../components/SceneStage";
 import { formatArea, formatAvailability, formatPrice, residenceFacts } from "../format";
 import { indexShowroom } from "../index-config";
 import {
+  galleryScenes,
   hasUnplacedResidences,
   hotspotView,
   mediaForView,
   residenceEntryView,
+  roomHasImage,
   residencesForView,
   residenceView,
   type View,
@@ -62,6 +64,10 @@ export function ImageCinematicShowroom({
   const fictional = Boolean(config.specs.fictionalNotice);
   const residenceEntry = residenceEntryView(config);
   const firstAmenityId = config.amenities[0]?.id;
+  const gallery = useMemo(() => galleryScenes(config), [config]);
+  const galleryIndex =
+    view.kind === "gallery" ? gallery.findIndex((scene) => scene.id === view.sceneId) : -1;
+  const { areaUnit } = config.specs;
 
   useEffect(() => {
     const node = stageRef.current;
@@ -118,6 +124,14 @@ export function ImageCinematicShowroom({
           },
         ]
       : []),
+    ...(gallery[0]
+      ? [
+          {
+            label: "Gallery",
+            onSelect: () => show({ kind: "gallery", sceneId: gallery[0]!.id }),
+          },
+        ]
+      : []),
     { label: "Book viewing", onSelect: openBooking },
   ];
 
@@ -127,9 +141,8 @@ export function ImageCinematicShowroom({
         .map((id) => index.rooms.get(id))
         .filter((room): room is Room => Boolean(room))
     : [];
-  const roomIndex = currentRoom
-    ? roomsForResidence.findIndex((room) => room.id === currentRoom.id)
-    : -1;
+  const pictured = roomsForResidence.filter((room) => roomHasImage(room, index));
+  const roomIndex = currentRoom ? pictured.findIndex((room) => room.id === currentRoom.id) : -1;
   const planView = view.kind === "plan";
   const explorerView = view.kind === "floors" || view.kind === "residences";
 
@@ -161,6 +174,7 @@ export function ImageCinematicShowroom({
             fit={view.kind === "plan" ? "contain" : "cover"}
             align={view.kind === "plan" && !widePlan ? "start" : "center"}
             focalPoint={media.focalPoint}
+            blend={planView}
             className={`h-full w-full ${planView ? "bg-paper" : ""}`}
           >
             {(box, container) =>
@@ -186,8 +200,16 @@ export function ImageCinematicShowroom({
         )}
         {planView ? null : (
           <>
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(22,18,14,0.72)] via-[rgba(22,18,14,0.28)] to-transparent" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(22,18,14,0.9)] via-[rgba(22,18,14,0.34)] to-[rgba(22,18,14,0.38)]" />
+            {view.kind === "exterior" || explorerView ? (
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/70 via-ink/20 to-transparent" />
+            ) : null}
+            <div
+              className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${
+                view.kind === "exterior" || explorerView
+                  ? "from-ink/90 via-ink/25 to-ink/35"
+                  : "from-ink/85 via-ink/5 via-45% to-ink/40"
+              }`}
+            />
           </>
         )}
       </div>
@@ -224,7 +246,7 @@ export function ImageCinematicShowroom({
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="absolute top-16 right-4 z-30 grid min-w-48 gap-3 border border-white/15 bg-[rgba(22,18,14,0.94)] p-4 text-sm tracking-[0.14em] text-paper uppercase md:hidden"
+            className="absolute top-16 right-4 z-30 grid min-w-48 gap-3 border border-white/15 bg-ink/94 p-4 text-sm tracking-[0.14em] text-paper uppercase md:hidden"
           >
             {navigation.map((item) => (
               <button key={item.label} type="button" onClick={item.onSelect}>
@@ -325,7 +347,7 @@ export function ImageCinematicShowroom({
                 </p>
               )}
             </div>
-            <aside className="pointer-events-auto border border-white/15 bg-[rgba(22,18,14,0.72)] p-4 backdrop-blur-md">
+            <aside className="pointer-events-auto border border-white/15 bg-ink/72 p-4 backdrop-blur-md">
               {view.kind === "floors" ? (
                 <ul className="grid gap-2">
                   {config.floors
@@ -362,7 +384,7 @@ export function ImageCinematicShowroom({
                 <ul className="grid gap-2">
                   {residencesForView(config, index, view.floorId).map((residence) => {
                     const details = [
-                      ...residenceFacts(residence),
+                      ...residenceFacts(residence, areaUnit),
                       ...(formatPrice(residence) ? [formatPrice(residence)] : []),
                     ];
                     return (
@@ -373,7 +395,7 @@ export function ImageCinematicShowroom({
                           className="w-full border border-white/10 px-3 py-3 text-left"
                         >
                           <div className="flex items-center justify-between gap-3">
-                            <span className="font-serif text-xl">{residence.unitNumber}</span>
+                            <span className="font-serif text-xl">{residence.name}</span>
                             {residence.availability ? (
                               <span className="text-[11px] tracking-[0.14em] uppercase">
                                 {formatAvailability(residence.availability)}
@@ -395,7 +417,7 @@ export function ImageCinematicShowroom({
 
         {view.kind === "plan" && currentResidence ? (
           <section className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-end">
-            <aside className="pointer-events-auto max-h-none overflow-visible border border-[var(--line)] bg-[rgba(243,238,228,0.96)] p-3 text-ink md:max-h-[calc(100dvh-8rem)] md:overflow-y-auto md:p-4">
+            <aside className="pointer-events-auto max-h-none overflow-visible border border-[var(--line)] bg-paper/96 p-3 text-ink md:max-h-[calc(100dvh-8rem)] md:overflow-y-auto md:p-4">
               <button
                 type="button"
                 onClick={() => setView({ kind: "residences", floorId: currentResidence.floorId })}
@@ -409,16 +431,23 @@ export function ImageCinematicShowroom({
                 </p>
               ) : null}
               <h2 className="mt-2 font-serif text-2xl md:text-3xl">{currentResidence.name}</h2>
-              {residenceFacts(currentResidence).length > 0 ? (
+              {residenceFacts(currentResidence, areaUnit).length > 0 ? (
                 <p className="mt-2 text-sm text-muted">
-                  {residenceFacts(currentResidence).join(" · ")}
+                  {residenceFacts(currentResidence, areaUnit).join(" · ")}
                 </p>
               ) : null}
               {currentResidence.availability ? (
                 <p className="mt-1 text-sm">{formatAvailability(currentResidence.availability)}</p>
               ) : null}
               {formatPrice(currentResidence) ? (
-                <p className="mt-1 text-sm">{formatPrice(currentResidence)} {fictional ? "fictional asking price" : "asking price"}</p>
+                <p className="mt-1 text-sm">
+                  {formatPrice(currentResidence)}
+                  {currentResidence.price === undefined
+                    ? ""
+                    : fictional
+                      ? " fictional asking price"
+                      : " asking price"}
+                </p>
               ) : null}
               {currentResidence.floorPlanIds.length > 1 ? (
                 <div className="mt-4 flex gap-2">
@@ -442,13 +471,21 @@ export function ImageCinematicShowroom({
               <ul className="mt-4 grid gap-2 pb-2">
                 {roomsForResidence.map((room) => (
                   <li key={room.id}>
-                    <button
-                      type="button"
-                      onClick={() => openRoom(room)}
-                      className="w-full border border-[var(--line)] px-3 py-2 text-left text-sm"
-                    >
-                      {room.name}
-                    </button>
+                    {roomHasImage(room, index) ? (
+                      <button
+                        type="button"
+                        onClick={() => openRoom(room)}
+                        className="flex w-full items-center justify-between gap-3 border border-[var(--line)] px-3 py-2 text-left text-sm"
+                      >
+                        {room.name}
+                        <ArrowRight size={14} aria-hidden />
+                      </button>
+                    ) : (
+                      <p className="flex justify-between gap-3 px-3 py-2 text-sm text-muted">
+                        <span>{room.name}</span>
+                        {room.areaSqm ? <span>{formatArea(room.areaSqm, areaUnit)}</span> : null}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -480,11 +517,11 @@ export function ImageCinematicShowroom({
                 {currentResidence.floorPlanIds.length > 0 ? "Floor plan" : "Residence"}
               </button>
               <p className="text-xs tracking-[0.18em] text-copper-soft uppercase">
-                {currentResidence.unitNumber}
+                {currentResidence.name}
               </p>
               <h2 className="mt-2 font-serif text-4xl md:text-5xl">{currentRoom.name}</h2>
               {currentRoom.areaSqm ? (
-                <p className="mt-2 text-sm text-paper/75">{formatArea(currentRoom.areaSqm)}{fictional ? " fictional area" : ""}</p>
+                <p className="mt-2 text-sm text-paper/75">{formatArea(currentRoom.areaSqm, areaUnit)}{fictional ? " fictional area" : ""}</p>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -492,7 +529,7 @@ export function ImageCinematicShowroom({
                 type="button"
                 disabled={roomIndex <= 0}
                 onClick={() => {
-                  const previous = roomsForResidence[roomIndex - 1];
+                  const previous = pictured[roomIndex - 1];
                   if (previous) openRoom(previous);
                 }}
                 className="border border-paper/30 p-3 disabled:opacity-40"
@@ -501,13 +538,13 @@ export function ImageCinematicShowroom({
                 <ArrowLeft size={16} />
               </button>
               <span className="px-2 text-xs tracking-[0.16em] uppercase">
-                {roomIndex + 1} / {roomsForResidence.length}
+                {roomIndex + 1} / {pictured.length}
               </span>
               <button
                 type="button"
-                disabled={roomIndex >= roomsForResidence.length - 1}
+                disabled={roomIndex >= pictured.length - 1}
                 onClick={() => {
-                  const next = roomsForResidence[roomIndex + 1];
+                  const next = pictured[roomIndex + 1];
                   if (next) openRoom(next);
                 }}
                 className="border border-paper/30 p-3 disabled:opacity-40"
@@ -553,7 +590,7 @@ export function ImageCinematicShowroom({
                 {index.amenities.get(view.amenityId)?.summary}
               </p>
             </div>
-            <aside className="pointer-events-auto border border-white/15 bg-[rgba(22,18,14,0.72)] p-4 backdrop-blur-md">
+            <aside className="pointer-events-auto border border-white/15 bg-ink/72 p-4 backdrop-blur-md">
               <ul className="grid gap-2">
                 {config.amenities.map((amenity) => (
                   <li key={amenity.id}>
@@ -571,6 +608,43 @@ export function ImageCinematicShowroom({
           </section>
         ) : null}
 
+        {view.kind === "gallery" && galleryIndex >= 0 ? (
+          <section className="pointer-events-auto flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <button
+                type="button"
+                onClick={goExterior}
+                className="mb-3 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase"
+              >
+                <ArrowLeft size={14} /> Exterior
+              </button>
+              <h2 className="font-serif text-4xl md:text-5xl">{gallery[galleryIndex]!.title}</h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={galleryIndex === 0}
+                onClick={() => show({ kind: "gallery", sceneId: gallery[galleryIndex - 1]!.id })}
+                className="border border-paper/30 p-3 disabled:opacity-40"
+                aria-label="Previous image"
+              >
+                <ArrowLeft size={16} />
+              </button>
+              <span className="px-2 text-xs tracking-[0.16em] uppercase">
+                {galleryIndex + 1} / {gallery.length}
+              </span>
+              <button
+                type="button"
+                disabled={galleryIndex === gallery.length - 1}
+                onClick={() => show({ kind: "gallery", sceneId: gallery[galleryIndex + 1]!.id })}
+                className="border border-paper/30 p-3 disabled:opacity-40"
+                aria-label="Next image"
+              >
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          </section>
+        ) : null}
       </main>
 
       {bookingOpen ? (

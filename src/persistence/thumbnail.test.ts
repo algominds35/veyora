@@ -31,6 +31,8 @@ describe("project thumbnails", () => {
       checksumSha256: "abc",
       storagePath: "/agent/repos/veyora/.data/assets/org-1/dev-1/asset-1/original.jpg",
       alt: "exterior.jpg",
+      sourceAssetId: null,
+      sourcePage: null,
       createdAt: "2026-01-01T00:00:00.000Z",
     };
     assert.equal(thumbnailUrl(project, [asset]), "/api/assets/asset-1");
@@ -48,6 +50,8 @@ describe("project thumbnails", () => {
       checksumSha256: "",
       storagePath: "/demo/aurelis/exterior-hero.jpg",
       alt: "Exterior",
+      sourceAssetId: null,
+      sourcePage: null,
       createdAt: "2026-01-01T00:00:00.000Z",
     };
     assert.equal(thumbnailUrl(project, [asset]), "/demo/aurelis/exterior-hero.jpg");

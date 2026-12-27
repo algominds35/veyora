@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --font-display: var(--font-fraunces);
   --ink: #1d1914;
   --paper: #f3eee4;
   --paper-strong: #faf7f1;
@@ -21,7 +22,7 @@
   --color-copper: var(--copper);
   --color-copper-soft: var(--copper-soft);
   --font-sans: var(--font-figtree);
-  --font-serif: var(--font-fraunces);
+  --font-serif: var(--font-display);
 }
 
 * {

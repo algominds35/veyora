@@ -1,7 +1,6 @@
 import { aurelisShowroom } from "@/data/aurelis";
 import type { AssetRecord, StoreSnapshot } from "@/domain/project";
 import { emptySnapshot } from "@/domain/project";
-import { writeDevelopmentStructure } from "./structure";
 
 export const DEMO_ORGANIZATIONS = [
   {
@@ -67,15 +66,11 @@ export function buildSeedSnapshot(now = new Date().toISOString()): StoreSnapshot
     checksumSha256: "",
     storagePath: asset.src,
     alt: asset.alt,
+    sourceAssetId: null,
+    sourcePage: null,
     createdAt: now,
   }));
   snapshot.assets.push(...aurelisAssets);
-  writeDevelopmentStructure(
-    snapshot,
-    aurelisShowroom.organizationId,
-    aurelisShowroom.developmentId,
-    aurelisShowroom,
-  );
 
   return snapshot;
 }
