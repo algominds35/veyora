@@ -9,6 +9,10 @@ import type { Workspace } from "./use-workspace";
 
 const subscribe = () => () => undefined;
 
+function siteOrigin(): string {
+  return process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || window.location.origin;
+}
+
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   async function copy() {
@@ -56,7 +60,7 @@ export function PublishStep({
   workspace: WorkspaceState;
   onOpen: (step: Step) => void;
 }) {
-  const origin = useSyncExternalStore(subscribe, () => window.location.origin, () => "");
+  const origin = useSyncExternalStore(subscribe, siteOrigin, () => "");
   const [confirming, setConfirming] = useState(false);
   const { project, review, versions } = workspace;
   const url = `${origin}/showroom/${project.slug}`;

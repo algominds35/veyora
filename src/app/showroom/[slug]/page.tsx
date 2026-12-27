@@ -11,8 +11,8 @@ export function generateStaticParams() {
 }
 
 async function siteOrigin(): Promise<URL> {
-  if (process.env.SITE_URL) {
-    return new URL(process.env.SITE_URL);
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL);
   }
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost";

@@ -16,7 +16,7 @@ export function SwitchWorkspaceButton() {
     <button
       type="button"
       onClick={switchWorkspace}
-      className={buttonClass("secondary", "small")}
+      className={`${buttonClass("secondary", "small")} whitespace-nowrap`}
     >
       Switch workspace
     </button>

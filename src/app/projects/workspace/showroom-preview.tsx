@@ -18,7 +18,7 @@ export function ShowroomPreview({ projectId, config }: { projectId: string; conf
   const paneRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [pane, setPane] = useState({ width: 0, height: 0 });
-  const [device, setDevice] = useState<Device>("desktop");
+  const [chosen, setDevice] = useState<Device | null>(null);
   const latest = useRef(config);
 
   useEffect(() => {
@@ -50,6 +50,7 @@ export function ShowroomPreview({ projectId, config }: { projectId: string; conf
     return () => window.removeEventListener("message", onMessage);
   }, [config]);
 
+  const device = chosen ?? (pane.width > 0 && pane.width < 600 ? "mobile" : "desktop");
   const { width } = DEVICES[device];
   const scale = Math.min(1, pane.width / width);
 
