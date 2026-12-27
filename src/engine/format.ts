@@ -15,7 +15,7 @@ export function formatAvailability(status: Availability): string {
 
 export function formatPrice(residence: Residence): string | null {
   if (residence.price === undefined || !residence.currency) {
-    return null;
+    return residence.priceOnRequest ? "Price on request" : null;
   }
   return new Intl.NumberFormat("en-GB", {
     style: "currency",
@@ -24,8 +24,13 @@ export function formatPrice(residence: Residence): string | null {
   }).format(residence.price);
 }
 
-export function formatArea(value: number): string {
-  return `${value} m²`;
+export type AreaUnit = "sqm" | "sqft";
+
+const SQFT_PER_SQM = 10.763910416709722;
+
+export function formatArea(sqm: number, unit: AreaUnit = "sqm"): string {
+  const value = unit === "sqft" ? Math.round(sqm * SQFT_PER_SQM) : Math.round(sqm * 10) / 10;
+  return `${value.toLocaleString("en-GB")} ${unit === "sqft" ? "sq ft" : "m²"}`;
 }
 
 function formatCount(value: number, singular: string): string {
@@ -33,7 +38,7 @@ function formatCount(value: number, singular: string): string {
 }
 
 /** Only facts that were supplied; an unknown value is left out, not shown as zero. */
-export function residenceFacts(residence: Residence): string[] {
+export function residenceFacts(residence: Residence, unit?: AreaUnit): string[] {
   const facts: string[] = [];
   if (residence.bedrooms !== undefined) {
     facts.push(residence.bedrooms === 0 ? "Studio" : formatCount(residence.bedrooms, "bedroom"));
@@ -42,7 +47,7 @@ export function residenceFacts(residence: Residence): string[] {
     facts.push(formatCount(residence.bathrooms, "bathroom"));
   }
   if (residence.interiorSqm !== undefined) {
-    facts.push(formatArea(residence.interiorSqm));
+    facts.push(formatArea(residence.interiorSqm, unit));
   }
   return facts;
 }

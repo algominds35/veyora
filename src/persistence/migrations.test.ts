@@ -3,6 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import { aurelisShowroom } from "@/data/aurelis";
 
 const MIGRATIONS = path.join(process.cwd(), "supabase/migrations");
 
@@ -116,5 +117,38 @@ describe("database migrations", () => {
       ),
       /row-level security/,
     );
+  });
+
+  it("rebuilds the structured tables from the showroom configuration", async () => {
+    await db.exec(`
+      insert into developments (id, organization_id, slug, name) values ('dev-c', 'org-b', 'c', 'C');
+    `);
+    const count = async (table: string) =>
+      (await db.query<{ total: number }>(
+        `select count(*)::int as total from ${table} where development_id = 'dev-c'`,
+      )).rows[0]!.total;
+    const save = (config: unknown) =>
+      db.query("update developments set showroom_config = $1 where id = 'dev-c'", [JSON.stringify(config)]);
+
+    await save(aurelisShowroom);
+    assert.equal(await count("residences"), aurelisShowroom.residences.length);
+    assert.equal(await count("scenes"), aurelisShowroom.scenes.length);
+    assert.ok((await count("hotspots")) > 0);
+
+    await save({ ...aurelisShowroom, residences: [], rooms: [], floorPlans: [] });
+    assert.equal(await count("residences"), 0);
+    assert.equal(await count("floors"), aurelisShowroom.floors.length);
+  });
+
+  it("allows one running generation per development", async () => {
+    const start = (id: string) =>
+      db.query(
+        "insert into generation_jobs (id, organization_id, development_id, status, stage) values ($1, 'org-a', 'dev-a', 'running', 'reading')",
+        [id],
+      );
+    await start("job-1");
+    await assert.rejects(start("job-2"), /generation_jobs_one_running_idx/);
+    await db.exec("update generation_jobs set status = 'failed' where id = 'job-1'");
+    await start("job-2");
   });
 });

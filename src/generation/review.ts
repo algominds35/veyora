@@ -1,0 +1,215 @@
+import type { ModelResidence, PropertyFacts, PropertyModel, Source } from "./model";
+
+export type ReviewTarget =
+  | { type: "fact"; field: keyof PropertyFacts }
+  | { type: "residences"; ids: string[] }
+  | { type: "image"; assetId: string }
+  | { type: "plan"; assetId: string }
+  | { type: "none" };
+
+/**
+ * required: blocks publishing.
+ * confirm: shown to buyers only after, or subject to, the customer's check.
+ * suggestion: optional improvement.
+ */
+export type ReviewItem = {
+  id: string;
+  level: "required" | "confirm" | "suggestion";
+  area: "details" | "residences" | "images" | "plans";
+  title: string;
+  detail: string;
+  source?: Source;
+  target: ReviewTarget;
+};
+
+function unitList(residences: ModelResidence[]): string {
+  const names = residences.map((residence) => residence.name);
+  return names.length > 6 ? `${names.slice(0, 6).join(", ")} and ${names.length - 6} more` : names.join(", ");
+}
+
+const FACT_LABELS: Partial<Record<keyof PropertyFacts, string>> = {
+  name: "development name",
+  location: "location",
+  completion: "completion date",
+  residenceCount: "number of residences",
+  buildingCount: "number of buildings",
+  developer: "developer",
+  description: "description",
+  address: "address",
+  email: "email address",
+  phone: "phone number",
+  whatsapp: "WhatsApp number",
+};
+
+/** Derived from the model every time, so an item disappears once its cause is fixed. */
+export function reviewModel(model: PropertyModel): ReviewItem[] {
+  const items: ReviewItem[] = [];
+  const { facts, residences, images, plans } = model;
+
+  if (!images.some((image) => !["logo", "unknown", "floor_plan"].includes(image.category))) {
+    items.push({
+      id: "images-none",
+      level: "required",
+      area: "images",
+      title: "Add at least one property image",
+      detail: "The showroom needs an exterior or interior image to open with.",
+      target: { type: "none" },
+    });
+  }
+
+  for (const [key, fact] of Object.entries(facts) as Array<[keyof PropertyFacts, NonNullable<PropertyFacts[keyof PropertyFacts]>]>) {
+    if (fact.confidence === "uncertain") {
+      items.push({
+        id: `fact-${key}`,
+        level: "confirm",
+        area: "details",
+        title: `Check the ${FACT_LABELS[key] ?? key}`,
+        detail: `We read “${fact.value}”.`,
+        source: fact.source,
+        target: { type: "fact", field: key },
+      });
+    }
+  }
+  const missingFact = (field: keyof PropertyFacts, title: string, detail: string) => {
+    if (!facts[field]) {
+      items.push({ id: `missing-${field}`, level: "suggestion", area: "details", title, detail, target: { type: "fact", field } });
+    }
+  };
+  missingFact("location", "Add the location", "No location was found in your files.");
+  missingFact("description", "Add a short description", "No description was found in your files.");
+  if (!facts.email && !facts.phone && !facts.whatsapp) {
+    missingFact("email", "Add a contact", "Buyers have no email, phone or WhatsApp to reach you on.");
+  }
+
+  if (residences.length === 0) {
+    items.push({
+      id: "residences-none",
+      level: "confirm",
+      area: "residences",
+      title: "No residences were found",
+      detail: "Add a price list or a CSV or Excel inventory to let buyers explore individual homes.",
+      target: { type: "none" },
+    });
+  } else if (facts.residenceCount && facts.residenceCount.value !== residences.length) {
+    items.push({
+      id: "residences-count",
+      level: "confirm",
+      area: "residences",
+      title: "The number of residences does not match",
+      detail: `Your files mention ${facts.residenceCount.value} residences, but details were found for ${residences.length}.`,
+      source: facts.residenceCount.source,
+      target: { type: "fact", field: "residenceCount" },
+    });
+  }
+
+  const group = (
+    id: string,
+    level: ReviewItem["level"],
+    title: string,
+    detail: (names: string) => string,
+    predicate: (residence: ModelResidence) => boolean,
+  ) => {
+    const affected = residences.filter(predicate);
+    if (affected.length > 0) {
+      items.push({
+        id,
+        level,
+        area: "residences",
+        title,
+        detail: detail(unitList(affected)),
+        source: affected[0]!.source,
+        target: { type: "residences", ids: affected.map((residence) => residence.id) },
+      });
+    }
+  };
+  group("residences-uncertain", "confirm", "Check these residences", (names) => `Some values could not be read with certainty: ${names}.`, (residence) => residence.confidence === "uncertain");
+  group("residences-availability", "confirm", "Availability is missing", (names) => `Buyers will not see a status for ${names}.`, (residence) => !residence.availability);
+  group("residences-price", "suggestion", "Prices are missing", (names) => `No price was found for ${names}.`, (residence) => residence.price === undefined && !residence.priceOnRequest);
+  group("residences-bedrooms", "suggestion", "Bedroom counts are missing", (names) => `Not found for ${names}.`, (residence) => residence.bedrooms === undefined);
+  group("residences-bathrooms", "suggestion", "Bathroom counts are missing", (names) => `Not found for ${names}.`, (residence) => residence.bathrooms === undefined);
+  group("residences-area", "suggestion", "Interior areas are missing", (names) => `Not found for ${names}.`, (residence) => residence.interiorSqm === undefined);
+  const planned = new Set(plans.flatMap((plan) => plan.residenceIds));
+  if (plans.length > 0) {
+    group("residences-plan", "suggestion", "Floor plans are missing", (names) => `No plan was found for ${names}.`, (residence) => !planned.has(residence.id));
+  }
+
+  for (const image of images) {
+    const name = image.label ?? "An image without a caption";
+    if (image.category === "unknown") {
+      items.push({
+        id: `image-${image.assetId}`,
+        level: "confirm",
+        area: "images",
+        title: "What does this image show?",
+        detail: `${name} is left out of the showroom until you choose.`,
+        source: image.source,
+        target: { type: "image", assetId: image.assetId },
+      });
+    } else if (image.category === "interior" && image.residenceIds.length === 0 && residences.length > 0) {
+      items.push({
+        id: `image-${image.assetId}`,
+        level: "confirm",
+        area: "images",
+        title: `Which residences does “${name}” show?`,
+        detail: "It appears in the general gallery until you choose.",
+        source: image.source,
+        target: { type: "image", assetId: image.assetId },
+      });
+    } else if (image.confidence === "uncertain") {
+      items.push({
+        id: `image-${image.assetId}`,
+        level: "confirm",
+        area: "images",
+        title: `Is this the ${image.category.replace("_", " ")}?`,
+        detail: `${name} was placed from its position in your files, not from a caption.`,
+        source: image.source,
+        target: { type: "image", assetId: image.assetId },
+      });
+    }
+  }
+
+  for (const plan of plans) {
+    const name = plan.label ?? "A floor plan";
+    if (plan.residenceIds.length === 0) {
+      items.push({
+        id: `plan-${plan.assetId}`,
+        level: "confirm",
+        area: "plans",
+        title: `Which residences use “${name}”?`,
+        detail: "The plan is not shown to buyers until you choose.",
+        source: plan.source,
+        target: { type: "plan", assetId: plan.assetId },
+      });
+    } else if (plan.rooms.some((room) => room.confidence === "uncertain")) {
+      items.push({
+        id: `plan-${plan.assetId}`,
+        level: "confirm",
+        area: "plans",
+        title: `Check the room markers on “${name}”`,
+        detail: "Their positions were suggested by image analysis.",
+        source: plan.source,
+        target: { type: "plan", assetId: plan.assetId },
+      });
+    } else if (plan.rooms.length === 0) {
+      items.push({
+        id: `plan-${plan.assetId}`,
+        level: "suggestion",
+        area: "plans",
+        title: `“${name}” has no room markers`,
+        detail: "No readable room names were found on the plan. Buyers use the room list instead.",
+        source: plan.source,
+        target: { type: "plan", assetId: plan.assetId },
+      });
+    }
+  }
+
+  for (const notice of model.notices) {
+    items.push({ ...notice, level: "suggestion", area: "details", target: { type: "none" } });
+  }
+
+  const dismissed = new Set(model.dismissed);
+  const order = { required: 0, confirm: 1, suggestion: 2 };
+  return items
+    .filter((item) => item.level === "required" || !dismissed.has(item.id))
+    .sort((a, b) => order[a.level] - order[b.level]);
+}

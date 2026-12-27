@@ -17,6 +17,8 @@ type SceneStageProps = {
   align?: ImageAlign;
   focalPoint?: Point;
   className?: string;
+  /** Lets a drawing on white sit directly on the page colour. */
+  blend?: boolean;
   children?: (box: FittedImageBox, container: Size) => ReactNode;
 };
 
@@ -34,6 +36,7 @@ export function SceneStage({
   align = "center",
   focalPoint,
   className,
+  blend = false,
   children,
 }: SceneStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -78,7 +81,7 @@ export function SceneStage({
             setImage(measured);
           }
         }}
-        className="absolute max-w-none select-none"
+        className={`absolute max-w-none select-none ${blend ? "mix-blend-multiply" : ""}`}
         style={{
           left: box.offsetX,
           top: box.offsetY,

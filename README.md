@@ -72,7 +72,8 @@ Then apply:
 1. `supabase/migrations/0001_core_schema.sql`
 2. `supabase/migrations/0002_phase2_persistence.sql` (drops and recreates every table; for a new project only)
 3. `supabase/migrations/0003_project_scoped_ids_and_access.sql`
-4. `supabase/seed.sql`
+4. `supabase/migrations/0004_generation.sql`
+5. `supabase/seed.sql`
 
 If only some Supabase variables are set, the app refuses to start the store rather than silently mixing backends.
 
@@ -113,3 +114,17 @@ The app is Vercel-compatible. Local disk persistence is for development and sing
 ## Checklist
 
 See [CHECKLIST.md](./CHECKLIST.md).
+
+## Showroom generation
+
+`src/generation` turns uploads into a showroom without any per-property code:
+
+1. **Read** PDF text, embedded images and floor-plan drawings, plus CSV and Excel inventory.
+2. **Match** captions, headings and file names to rooms, residences and amenities.
+3. **Assemble** one validated showroom configuration from the property model.
+
+Every fact keeps its source page and confidence. Missing facts stay empty and appear in the review list; customer corrections survive regeneration.
+
+Set `OPENAI_API_KEY` to add image understanding and scanned brochures (`OPENAI_MODEL` overrides the default model). AI answers count as supported only when the cited page contains them. Without a key, generation uses document text, captions and file names, and asks the customer about the rest.
+
+Sample brochures live in `fixtures/brochures`. Rebuild them with `node scripts/build-sample-brochures.mjs`.

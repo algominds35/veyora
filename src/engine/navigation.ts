@@ -1,5 +1,5 @@
 import type { ShowroomIndex } from "./index-config";
-import type { Hotspot, MediaAsset, Point, Residence, Scene, ShowroomConfig } from "./schema";
+import type { Hotspot, MediaAsset, Point, Residence, Room, Scene, ShowroomConfig } from "./schema";
 
 export type View =
   | { kind: "exterior" }
@@ -7,7 +7,8 @@ export type View =
   | { kind: "residences"; floorId?: string }
   | { kind: "plan"; residenceId: string; planId?: string }
   | { kind: "room"; residenceId: string; roomId: string }
-  | { kind: "amenities"; amenityId: string };
+  | { kind: "amenities"; amenityId: string }
+  | { kind: "gallery"; sceneId: string };
 
 export type SceneMedia = {
   src: string;
@@ -77,6 +78,15 @@ export function hotspotView(
   return scene?.type === "exterior" ? { kind: "exterior" } : null;
 }
 
+/** Property images that are not tied to a particular residence or amenity. */
+export function galleryScenes(config: ShowroomConfig): Scene[] {
+  return config.scenes.filter((scene) => scene.type === "gallery" && scene.mediaAssetId);
+}
+
+export function roomHasImage(room: Room, index: ShowroomIndex): boolean {
+  return Boolean(index.scenes.get(room.sceneId)?.mediaAssetId ?? room.galleryAssetIds[0]);
+}
+
 function explorerScene(config: ShowroomConfig): Scene | undefined {
   return config.scenes.find((scene) => scene.type === "floor_explorer");
 }
@@ -119,6 +129,10 @@ export function mediaForView(
       return toMedia(assetOf(scene?.mediaAssetId ?? room?.galleryAssetIds[0]));
     }
     case "amenities":
-      return toMedia(assetOf(index.amenities.get(view.amenityId)?.assetId));
+      return toMedia(
+        assetOf(index.amenities.get(view.amenityId)?.assetId) ?? assetOf(entry?.mediaAssetId),
+      );
+    case "gallery":
+      return toMedia(assetOf(index.scenes.get(view.sceneId)?.mediaAssetId));
   }
 }

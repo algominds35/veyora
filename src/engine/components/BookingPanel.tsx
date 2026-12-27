@@ -55,7 +55,7 @@ export function BookingPanel({ config, residence, onClose }: BookingPanelProps) 
   }
 
   return (
-    <div className="absolute inset-0 z-40 flex items-end justify-center bg-[rgba(22,18,14,0.46)] p-4 md:items-center">
+    <div className="absolute inset-0 z-40 flex items-end justify-center bg-ink/46 p-4 md:items-center">
       <div className="w-full max-w-lg border border-[var(--line)] bg-paper p-6 text-ink shadow-2xl md:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>

@@ -7,7 +7,8 @@ export const pointSchema = z.object({
   y: normalizedCoordinateSchema,
 });
 
-export const currencySchema = z.enum(["USD", "AED", "GBP", "EUR"]);
+/** ISO 4217 code. */
+export const currencySchema = z.string().regex(/^[A-Z]{3}$/);
 
 export const availabilitySchema = z.enum([
   "available",
@@ -178,6 +179,7 @@ export const residenceSchema = z.object({
   exteriorSqm: z.number().nonnegative().optional(),
   price: z.number().nonnegative().optional(),
   currency: currencySchema.optional(),
+  priceOnRequest: z.boolean().optional(),
   availability: availabilitySchema.optional(),
   floorPlanIds: z.array(z.string()).default([]),
   roomIds: z.array(z.string()).default([]),
@@ -215,6 +217,9 @@ export const developmentSpecsSchema = z.object({
   residenceCount: z.number().int().positive().optional(),
   buildingCount: z.number().int().positive().optional(),
   completionLabel: z.string().min(1).optional(),
+  developerName: z.string().min(1).optional(),
+  /** Unit buyers see. Areas are always stored in square metres. */
+  areaUnit: z.enum(["sqm", "sqft"]).optional(),
   /** Present only for invented demonstrations; also labels prices and areas. */
   fictionalNotice: z.string().min(1).optional(),
 });

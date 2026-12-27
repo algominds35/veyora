@@ -7,6 +7,7 @@ import type {
   ProjectSummary,
   StoreSnapshot,
 } from "@/domain/project";
+import { isActiveJob, type GenerationJobRecord } from "@/domain/generation";
 import { emptySnapshot } from "@/domain/project";
 import { parseShowroomConfig } from "@/engine/parse";
 import type { ShowroomConfig } from "@/engine/schema";
@@ -14,12 +15,16 @@ import { extensionOf } from "@/storage/validate-upload";
 import { localAssetPath, readLocalAsset, writeLocalAsset } from "@/storage/local-files";
 import { isImageMime } from "@/storage/validate-upload";
 import { dataDirectory, storeFilePath } from "./paths";
+import { newGenerationJob, showroomColumns } from "./showroom-columns";
 import { thumbnailUrl } from "./thumbnail";
-import type {
-  CreateProjectInput,
-  ProjectRepository,
-  SaveAssetInput,
-  UpdateProjectInput,
+import {
+  GenerationInProgressError,
+  type CreateProjectInput,
+  type GenerationJobUpdate,
+  type ProjectRepository,
+  type SaveAssetInput,
+  type SaveShowroomInput,
+  type UpdateProjectInput,
 } from "./repository";
 import { buildSeedSnapshot, DEMO_ORGANIZATIONS, isSeeded } from "./seed";
 import { slugifyName, uniqueSlug } from "./slug";
@@ -231,6 +236,60 @@ export class LocalProjectRepository implements ProjectRepository {
     });
   }
 
+  async saveShowroom(
+    organizationId: string,
+    projectId: string,
+    input: SaveShowroomInput,
+  ): Promise<DevelopmentRecord> {
+    return enqueueWrite(async () => {
+      const snapshot = await loadReadySnapshot();
+      const project = snapshot.developments.find(
+        (row) => row.id === projectId && row.organizationId === organizationId,
+      );
+      if (!project) {
+        throw new Error("PROJECT_NOT_FOUND");
+      }
+      Object.assign(project, showroomColumns(project, input), { updatedAt: new Date().toISOString() });
+      await writeSnapshot(snapshot);
+      return project;
+    });
+  }
+
+  async startGenerationJob(organizationId: string, projectId: string): Promise<GenerationJobRecord> {
+    return enqueueWrite(async () => {
+      const snapshot = await loadReadySnapshot();
+      const jobs = snapshot.jobs ?? [];
+      if (jobs.some((job) => job.developmentId === projectId && isActiveJob(job))) {
+        throw new GenerationInProgressError();
+      }
+      const job = newGenerationJob(organizationId, projectId);
+      // Only the latest run matters to the customer, so older ones are not kept.
+      snapshot.jobs = [...jobs.filter((row) => row.developmentId !== projectId), job];
+      await writeSnapshot(snapshot);
+      return job;
+    });
+  }
+
+  async updateGenerationJob(jobId: string, update: GenerationJobUpdate): Promise<void> {
+    await enqueueWrite(async () => {
+      const snapshot = await loadReadySnapshot();
+      const job = snapshot.jobs?.find((row) => row.id === jobId);
+      if (job) {
+        Object.assign(job, update, { updatedAt: new Date().toISOString() });
+        await writeSnapshot(snapshot);
+      }
+    });
+  }
+
+  async getLatestGenerationJob(organizationId: string, projectId: string) {
+    const snapshot = await loadReadySnapshot();
+    return (
+      snapshot.jobs?.findLast(
+        (job) => job.developmentId === projectId && job.organizationId === organizationId,
+      ) ?? null
+    );
+  }
+
   async saveAsset(input: SaveAssetInput): Promise<AssetRecord> {
     return enqueueWrite(async () => {
       const snapshot = await loadReadySnapshot();
@@ -239,6 +298,12 @@ export class LocalProjectRepository implements ProjectRepository {
       );
       if (!project) {
         throw new Error("PROJECT_NOT_FOUND");
+      }
+      const duplicate = snapshot.assets.find(
+        (row) => row.developmentId === project.id && row.checksumSha256 === input.checksumSha256,
+      );
+      if (duplicate) {
+        return duplicate;
       }
 
       const assetId = `asset-${crypto.randomUUID()}`;
@@ -262,6 +327,8 @@ export class LocalProjectRepository implements ProjectRepository {
         checksumSha256: input.checksumSha256,
         storagePath,
         alt: input.originalFilename,
+        sourceAssetId: input.sourceAssetId ?? null,
+        sourcePage: input.sourcePage ?? null,
         createdAt: new Date().toISOString(),
       };
       snapshot.assets.push(asset);

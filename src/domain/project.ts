@@ -1,11 +1,16 @@
 import { z } from "zod";
+import type { PropertyModel } from "@/generation/model";
+import type { GenerationJobRecord } from "./generation";
 import { publicationStatusSchema, type ShowroomConfig } from "@/engine/schema";
 
 export const projectNameSchema = z.string().trim().min(2).max(120);
 export const locationLabelSchema = z.string().trim().max(160);
 
+/** Used until the brochure or the customer supplies a name. */
+export const UNTITLED_PROJECT = "Untitled showroom";
+
 export const createProjectSchema = z.object({
-  name: projectNameSchema,
+  name: projectNameSchema.default(UNTITLED_PROJECT),
   locationLabel: locationLabelSchema.optional().default(""),
 });
 
@@ -43,75 +48,10 @@ export type AssetRecord = {
   checksumSha256: string;
   storagePath: string;
   alt: string;
+  /** Set on images and plans extracted from an uploaded document. */
+  sourceAssetId: string | null;
+  sourcePage: number | null;
   createdAt: string;
-};
-
-export type BuildingRecord = {
-  id: string;
-  organizationId: string;
-  developmentId: string;
-  name: string;
-};
-
-export type FloorRecord = {
-  id: string;
-  organizationId: string;
-  developmentId: string;
-  buildingId: string;
-  level: number;
-  label: string;
-};
-
-export type ResidenceRecord = {
-  id: string;
-  organizationId: string;
-  developmentId: string;
-  buildingId: string | null;
-  floorId: string | null;
-  unitNumber: string;
-  availability: string | null;
-  price: number | null;
-  currency: string | null;
-};
-
-export type RoomRecord = {
-  id: string;
-  organizationId: string;
-  developmentId: string;
-  residenceId: string;
-  name: string;
-  kind: string;
-};
-
-export type FloorPlanRecord = {
-  id: string;
-  organizationId: string;
-  developmentId: string;
-  residenceId: string;
-  assetId: string;
-  levelLabel: string;
-};
-
-export type SceneRecord = {
-  id: string;
-  organizationId: string;
-  developmentId: string;
-  sceneType: string;
-  visualizationMode: string;
-  mediaAssetId: string | null;
-  payload: Record<string, unknown>;
-};
-
-export type HotspotRecord = {
-  id: string;
-  organizationId: string;
-  developmentId: string;
-  sceneId: string;
-  label: string;
-  x: number;
-  y: number;
-  polygon: unknown;
-  target: Record<string, unknown>;
 };
 
 export type DevelopmentRecord = {
@@ -125,6 +65,7 @@ export type DevelopmentRecord = {
   templateId: string;
   thumbnailAssetId: string | null;
   showroomConfig: ShowroomConfig | null;
+  propertyModel?: PropertyModel | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -153,13 +94,7 @@ export type StoreSnapshot = {
   memberships: MembershipRecord[];
   developments: DevelopmentRecord[];
   assets: AssetRecord[];
-  buildings: BuildingRecord[];
-  floors: FloorRecord[];
-  residences: ResidenceRecord[];
-  rooms: RoomRecord[];
-  floorPlans: FloorPlanRecord[];
-  scenes: SceneRecord[];
-  hotspots: HotspotRecord[];
+  jobs?: GenerationJobRecord[];
 };
 
 export function emptySnapshot(): StoreSnapshot {
@@ -170,12 +105,6 @@ export function emptySnapshot(): StoreSnapshot {
     memberships: [],
     developments: [],
     assets: [],
-    buildings: [],
-    floors: [],
-    residences: [],
-    rooms: [],
-    floorPlans: [],
-    scenes: [],
-    hotspots: [],
+    jobs: [],
   };
 }
