@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label="Fictional typical residence floor plan">
+  <rect width="1200" height="900" fill="#f3eee4"/>
+  <rect x="70" y="70" width="1060" height="760" fill="#faf7f1" stroke="#2a261f" stroke-width="8"/>
+  <rect x="70" y="70" width="430" height="300" fill="#efe6d6" stroke="#2a261f" stroke-width="4"/>
+  <rect x="500" y="70" width="300" height="300" fill="#e7efe8" stroke="#2a261f" stroke-width="4"/>
+  <rect x="800" y="70" width="330" height="300" fill="#efe6d6" stroke="#2a261f" stroke-width="4"/>
+  <rect x="70" y="370" width="250" height="220" fill="#e8e2d6" stroke="#2a261f" stroke-width="4"/>
+  <rect x="320" y="370" width="180" height="220" fill="#e8e2d6" stroke="#2a261f" stroke-width="4"/>
+  <rect x="500" y="370" width="630" height="220" fill="#f7f1e6" stroke="#2a261f" stroke-width="4"/>
+  <rect x="70" y="590" width="620" height="240" fill="#f4ead8" stroke="#2a261f" stroke-width="4"/>
+  <rect x="690" y="590" width="440" height="240" fill="#d9e4ea" stroke="#2a261f" stroke-width="4"/>
+  <rect x="455" y="300" width="50" height="70" fill="#faf7f1"/>
+  <rect x="455" y="590" width="50" height="40" fill="#faf7f1"/>
+  <text x="92" y="104" font-family="Georgia, serif" font-size="22" fill="#6b6256">Primary bedroom</text>
+  <text x="522" y="104" font-family="Georgia, serif" font-size="22" fill="#6b6256">Bath</text>
+  <text x="822" y="104" font-family="Georgia, serif" font-size="22" fill="#6b6256">Bedroom</text>
+  <text x="92" y="404" font-family="Georgia, serif" font-size="20" fill="#6b6256">Dressing</text>
+  <text x="342" y="404" font-family="Georgia, serif" font-size="20" fill="#6b6256">Bath</text>
+  <text x="522" y="404" font-family="Georgia, serif" font-size="22" fill="#6b6256">Kitchen</text>
+  <text x="92" y="624" font-family="Georgia, serif" font-size="22" fill="#6b6256">Living</text>
+  <text x="712" y="624" font-family="Georgia, serif" font-size="22" fill="#6b6256">Terrace</text>
+  <text x="600" y="50" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#6b6256">Fictional typical residence · not a surveyed drawing</text>
+</svg>

@@ -1,0 +1,55 @@
+# Veyora implementation checklist
+
+## Phase 1 — Showroom engine and flagship demonstration
+
+- [x] Next.js App Router, strict TypeScript, Tailwind CSS
+- [x] Zod development and showroom configuration model
+- [x] Data-driven renderer shared by every showroom
+- [x] Mode A cinematic image-based showroom
+- [x] Mode B and Mode C selection boundaries without fake 3D
+- [x] Fictional Aurelis Residences demonstration on the same engine
+- [x] Buyer path: exterior → floor → apartment → floor plan → room → interior → book viewing
+- [x] Normalized hotspots aligned on resize
+- [x] Desktop, tablet, and mobile layouts
+- [x] Fictional specifications labelled
+- [x] README, environment example, and multi-tenant schema foundation
+
+## Phase 2 — Projects, uploads, persistence
+
+- [ ] Customer projects and structured development records
+- [ ] Asset uploads and persistent storage
+- [ ] Tenant-scoped reads and writes
+
+## Phase 3 — AI processing
+
+- [ ] PDF extraction and image classification
+- [ ] Automatic showroom generation with validation and review flags
+
+## Phase 4 — Creation wizard
+
+- [ ] Upload → Generate → Review → Publish
+- [ ] Review checklist for missing or uncertain information
+
+## Phase 5 — Editing, inventory, leads, publishing
+
+- [ ] Optional advanced editor
+- [ ] Live inventory
+- [ ] Lead capture that reports success only after a confirmed save
+- [ ] Public publication, preview, and unpublishing
+
+## Phase 6 — Accounts, admin, subscriptions
+
+- [ ] Multi-tenant authentication and authorization
+- [ ] Super-admin workspace
+- [ ] Stripe subscriptions and server-side plan limits
+
+## Phase 7 — Analytics and presentation
+
+- [ ] Real analytics events
+- [ ] Agency features
+- [ ] Social presentation mode
+
+## Phase 8 — Hardening
+
+- [ ] End-to-end acceptance tests A–J
+- [ ] Performance, security, and deployment verification

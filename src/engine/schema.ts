@@ -1,0 +1,269 @@
+import { z } from "zod";
+
+export const normalizedCoordinateSchema = z.number().min(0).max(1);
+
+export const pointSchema = z.object({
+  x: normalizedCoordinateSchema,
+  y: normalizedCoordinateSchema,
+});
+
+export const currencySchema = z.enum(["USD", "AED", "GBP", "EUR"]);
+
+export const availabilitySchema = z.enum([
+  "available",
+  "reserved",
+  "sold",
+  "coming_soon",
+]);
+
+export const visualizationModeSchema = z.enum([
+  "image_cinematic",
+  "panorama",
+  "realtime_3d",
+]);
+
+export const templateIdSchema = z.enum([
+  "signature",
+  "modern",
+  "riviera",
+  "metropolitan",
+]);
+
+export const publicationStatusSchema = z.enum([
+  "draft",
+  "preview",
+  "published",
+  "unpublished",
+]);
+
+export const assetKindSchema = z.enum([
+  "exterior",
+  "facade",
+  "aerial",
+  "floor_plan",
+  "interior",
+  "amenity",
+  "panorama",
+  "model_3d",
+  "logo",
+  "other",
+]);
+
+export const sceneTypeSchema = z.enum([
+  "exterior",
+  "floor_explorer",
+  "residence_selector",
+  "floor_plan",
+  "room",
+  "amenity",
+  "gallery",
+  "booking",
+]);
+
+export const hotspotKindSchema = z.enum([
+  "floor",
+  "residence",
+  "room",
+  "amenity",
+  "navigation",
+]);
+
+export const confidenceSchema = z.enum(["verified", "suggested", "unverified"]);
+
+export const mediaAssetSchema = z.object({
+  id: z.string().min(1),
+  kind: assetKindSchema,
+  src: z.string().min(1),
+  alt: z.string().min(1),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  mimeType: z.string().optional(),
+});
+
+export const brandingSchema = z.object({
+  displayName: z.string().min(1),
+  wordmark: z.string().min(1),
+  accent: z.string().min(1),
+  ink: z.string().min(1),
+  paper: z.string().min(1),
+  logoAssetId: z.string().optional(),
+});
+
+export const contactSchema = z.object({
+  email: z.string().email().optional(),
+  phone: z.string().optional(),
+  whatsapp: z.string().optional(),
+  address: z.string().optional(),
+});
+
+export const hotspotTargetSchema = z.object({
+  sceneId: z.string().optional(),
+  floorId: z.string().optional(),
+  residenceId: z.string().optional(),
+  roomId: z.string().optional(),
+  amenityId: z.string().optional(),
+});
+
+export const hotspotSchema = z.object({
+  id: z.string().min(1),
+  label: z.string().min(1),
+  kind: hotspotKindSchema,
+  position: pointSchema,
+  polygon: z.array(pointSchema).min(3).optional(),
+  target: hotspotTargetSchema,
+  confidence: confidenceSchema.default("verified"),
+});
+
+export const transitionSchema = z.object({
+  type: z.enum(["crossfade", "zoom", "cut"]).default("crossfade"),
+  durationMs: z.number().int().positive().default(700),
+});
+
+export const sceneSchema = z.object({
+  id: z.string().min(1),
+  type: sceneTypeSchema,
+  title: z.string().min(1),
+  summary: z.string().optional(),
+  mediaAssetId: z.string().optional(),
+  floorPlanId: z.string().optional(),
+  buildingId: z.string().optional(),
+  floorId: z.string().optional(),
+  residenceId: z.string().optional(),
+  roomId: z.string().optional(),
+  amenityId: z.string().optional(),
+  hotspots: z.array(hotspotSchema).default([]),
+  visualizationMode: visualizationModeSchema,
+  transition: transitionSchema.default({ type: "crossfade", durationMs: 700 }),
+});
+
+export const roomSchema = z.object({
+  id: z.string().min(1),
+  residenceId: z.string().min(1),
+  name: z.string().min(1),
+  kind: z.enum([
+    "living",
+    "kitchen",
+    "dining",
+    "bedroom",
+    "primary_bedroom",
+    "bathroom",
+    "terrace",
+    "gallery",
+    "other",
+  ]),
+  areaSqm: z.number().positive().optional(),
+  sceneId: z.string().min(1),
+  galleryAssetIds: z.array(z.string()).default([]),
+});
+
+export const floorPlanSchema = z.object({
+  id: z.string().min(1),
+  residenceId: z.string().min(1),
+  levelLabel: z.string().min(1),
+  assetId: z.string().min(1),
+  sceneId: z.string().min(1),
+});
+
+export const residenceSchema = z.object({
+  id: z.string().min(1),
+  buildingId: z.string().min(1),
+  floorId: z.string().min(1),
+  unitNumber: z.string().min(1),
+  name: z.string().min(1),
+  typeLabel: z.string().min(1),
+  bedrooms: z.number().int().nonnegative(),
+  bathrooms: z.number().nonnegative(),
+  interiorSqm: z.number().positive(),
+  exteriorSqm: z.number().nonnegative().optional(),
+  price: z.number().nonnegative().optional(),
+  currency: currencySchema.optional(),
+  availability: availabilitySchema,
+  floorPlanIds: z.array(z.string()).min(1),
+  roomIds: z.array(z.string()).min(1),
+  isDuplex: z.boolean().default(false),
+});
+
+export const floorSchema = z.object({
+  id: z.string().min(1),
+  buildingId: z.string().min(1),
+  level: z.number().int(),
+  label: z.string().min(1),
+  residenceIds: z.array(z.string()).default([]),
+});
+
+export const buildingSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  floorIds: z.array(z.string()).min(1),
+});
+
+export const amenitySchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  summary: z.string().min(1),
+  sceneId: z.string().min(1),
+  assetId: z.string().min(1),
+});
+
+export const developmentSpecsSchema = z.object({
+  locationLabel: z.string().min(1),
+  residenceCount: z.number().int().positive(),
+  buildingCount: z.number().int().positive(),
+  completionLabel: z.string().optional(),
+  fictionalNotice: z.string().min(1),
+});
+
+export const showroomConfigSchema = z.object({
+  schemaVersion: z.literal(1),
+  organizationId: z.string().min(1),
+  developmentId: z.string().min(1),
+  slug: z.string().min(1),
+  publicationStatus: publicationStatusSchema,
+  templateId: templateIdSchema,
+  preferredMode: visualizationModeSchema.optional(),
+  branding: brandingSchema,
+  contact: contactSchema,
+  specs: developmentSpecsSchema,
+  description: z.string().min(1),
+  assets: z.array(mediaAssetSchema).min(1),
+  buildings: z.array(buildingSchema).min(1),
+  floors: z.array(floorSchema).min(1),
+  residences: z.array(residenceSchema).min(1),
+  rooms: z.array(roomSchema).min(1),
+  floorPlans: z.array(floorPlanSchema).min(1),
+  amenities: z.array(amenitySchema).default([]),
+  scenes: z.array(sceneSchema).min(1),
+  entrySceneId: z.string().min(1),
+});
+
+export type Point = z.infer<typeof pointSchema>;
+export type Currency = z.infer<typeof currencySchema>;
+export type Availability = z.infer<typeof availabilitySchema>;
+export type VisualizationMode = z.infer<typeof visualizationModeSchema>;
+export type TemplateId = z.infer<typeof templateIdSchema>;
+export type PublicationStatus = z.infer<typeof publicationStatusSchema>;
+export type MediaAsset = z.infer<typeof mediaAssetSchema>;
+export type Branding = z.infer<typeof brandingSchema>;
+export type Contact = z.infer<typeof contactSchema>;
+export type Hotspot = z.infer<typeof hotspotSchema>;
+export type Scene = z.infer<typeof sceneSchema>;
+export type Room = z.infer<typeof roomSchema>;
+export type FloorPlan = z.infer<typeof floorPlanSchema>;
+export type Residence = z.infer<typeof residenceSchema>;
+export type Floor = z.infer<typeof floorSchema>;
+export type Building = z.infer<typeof buildingSchema>;
+export type Amenity = z.infer<typeof amenitySchema>;
+export type ShowroomConfig = z.infer<typeof showroomConfigSchema>;
+
+export const enquiryRequestSchema = z.object({
+  organizationId: z.string().min(1),
+  developmentId: z.string().min(1),
+  residenceId: z.string().optional(),
+  name: z.string().min(2).max(120),
+  email: z.string().email(),
+  phone: z.string().max(40).optional(),
+  message: z.string().max(2000).optional(),
+  intent: z.enum(["book_viewing", "request_information"]),
+});
+
+export type EnquiryRequest = z.infer<typeof enquiryRequestSchema>;

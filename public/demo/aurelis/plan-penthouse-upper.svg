@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label="Fictional duplex penthouse upper floor plan">
+  <rect width="1200" height="900" fill="#f3eee4"/>
+  <rect x="80" y="80" width="1040" height="740" fill="#faf7f1" stroke="#2a261f" stroke-width="8"/>
+  <rect x="80" y="80" width="620" height="420" fill="#efe6d6" stroke="#2a261f" stroke-width="4"/>
+  <rect x="700" y="80" width="420" height="220" fill="#e7efe8" stroke="#2a261f" stroke-width="4"/>
+  <rect x="700" y="300" width="420" height="200" fill="#e8e2d6" stroke="#2a261f" stroke-width="4"/>
+  <rect x="80" y="500" width="1040" height="320" fill="#d9e4ea" stroke="#2a261f" stroke-width="4"/>
+  <text x="102" y="114" font-family="Georgia, serif" font-size="22" fill="#6b6256">Primary bedroom</text>
+  <text x="722" y="114" font-family="Georgia, serif" font-size="22" fill="#6b6256">Bath</text>
+  <text x="722" y="334" font-family="Georgia, serif" font-size="22" fill="#6b6256">Gallery</text>
+  <text x="102" y="534" font-family="Georgia, serif" font-size="22" fill="#6b6256">Upper terrace</text>
+  <text x="600" y="55" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#6b6256">Fictional duplex penthouse · upper level</text>
+</svg>
