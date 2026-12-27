@@ -1,8 +1,7 @@
 import { parseShowroomConfig } from "@/engine/parse";
 import type { Availability, Residence, Room, Scene, ShowroomConfig } from "@/engine/schema";
 
-const FICTIONAL_NOTICE =
-  "Aurelis Residences is a fictional demonstration development. Specifications, prices, availability, and imagery are invented for product demonstration and do not describe a real property.";
+const FICTIONAL_NOTICE = "Fictional demonstration. Invented specifications.";
 
 type UnitSeed = {
   id: string;
@@ -55,10 +54,10 @@ function typicalPlanScene(residenceId: string): Scene {
     visualizationMode: "image_cinematic",
     transition: { type: "crossfade", durationMs: 650 },
     hotspots: [
-      { id: `${residenceId}-hs-living`, label: "Living room", kind: "room", position: { x: 0.32, y: 0.78 }, target: { roomId: `${residenceId}-living`, sceneId: `${residenceId}-scene-living` }, confidence: "verified" },
-      { id: `${residenceId}-hs-kitchen`, label: "Kitchen", kind: "room", position: { x: 0.68, y: 0.52 }, target: { roomId: `${residenceId}-kitchen`, sceneId: `${residenceId}-scene-kitchen` }, confidence: "verified" },
-      { id: `${residenceId}-hs-primary`, label: "Primary bedroom", kind: "room", position: { x: 0.24, y: 0.24 }, target: { roomId: `${residenceId}-primary`, sceneId: `${residenceId}-scene-primary` }, confidence: "verified" },
-      { id: `${residenceId}-hs-terrace`, label: "Terrace", kind: "room", position: { x: 0.76, y: 0.78 }, target: { roomId: `${residenceId}-terrace`, sceneId: `${residenceId}-scene-terrace` }, confidence: "verified" },
+      { id: `${residenceId}-hs-living`, label: "Living room", kind: "room", position: { x: 0.41, y: 0.42 }, target: { roomId: `${residenceId}-living`, sceneId: `${residenceId}-scene-living` }, confidence: "verified" },
+      { id: `${residenceId}-hs-kitchen`, label: "Kitchen", kind: "room", position: { x: 0.42, y: 0.26 }, target: { roomId: `${residenceId}-kitchen`, sceneId: `${residenceId}-scene-kitchen` }, confidence: "verified" },
+      { id: `${residenceId}-hs-primary`, label: "Primary bedroom", kind: "room", position: { x: 0.33, y: 0.66 }, target: { roomId: `${residenceId}-primary`, sceneId: `${residenceId}-scene-primary` }, confidence: "verified" },
+      { id: `${residenceId}-hs-terrace`, label: "Terrace", kind: "room", position: { x: 0.84, y: 0.52 }, target: { roomId: `${residenceId}-terrace`, sceneId: `${residenceId}-scene-terrace` }, confidence: "verified" },
     ],
   };
 }
@@ -119,25 +118,25 @@ const rawAurelis: ShowroomConfig = {
     fictionalNotice: FICTIONAL_NOTICE,
   },
   description:
-    "A fictional limestone residence on a quiet harbour quay. Explore floors, plans, and rooms in this demonstration showroom.",
+    "A fictional contemporary waterfront residential tower on a quiet harbour quay. Explore floors, plans, and rooms in this demonstration showroom.",
   assets: [
-    { id: "asset-exterior", kind: "exterior", src: "/demo/aurelis/exterior-hero.jpg", alt: "Fictional limestone residence on a harbour quay", width: 1376, height: 768 },
-    { id: "asset-facade", kind: "facade", src: "/demo/aurelis/facade-floors.jpg", alt: "Fictional facade with stacked loggias", width: 1376, height: 768 },
-    { id: "asset-living", kind: "interior", src: "/demo/aurelis/living.jpg", alt: "Fictional living room with harbour terrace", width: 1376, height: 768 },
-    { id: "asset-kitchen", kind: "interior", src: "/demo/aurelis/kitchen.jpg", alt: "Fictional kitchen and dining room", width: 1376, height: 768 },
-    { id: "asset-bedroom", kind: "interior", src: "/demo/aurelis/bedroom.jpg", alt: "Fictional primary bedroom", width: 1376, height: 768 },
-    { id: "asset-terrace", kind: "interior", src: "/demo/aurelis/terrace.jpg", alt: "Fictional private terrace", width: 1376, height: 768 },
-    { id: "asset-penthouse-living", kind: "interior", src: "/demo/aurelis/penthouse-living.jpg", alt: "Fictional duplex penthouse living room", width: 1376, height: 768 },
-    { id: "asset-penthouse-gallery", kind: "interior", src: "/demo/aurelis/penthouse-gallery.jpg", alt: "Fictional penthouse upper gallery", width: 1376, height: 768 },
-    { id: "asset-plan-typical", kind: "floor_plan", src: "/demo/aurelis/plan-typical.svg", alt: "Fictional typical residence floor plan", width: 1200, height: 900 },
-    { id: "asset-plan-ph-lower", kind: "floor_plan", src: "/demo/aurelis/plan-penthouse-lower.svg", alt: "Fictional penthouse lower floor plan", width: 1200, height: 900 },
-    { id: "asset-plan-ph-upper", kind: "floor_plan", src: "/demo/aurelis/plan-penthouse-upper.svg", alt: "Fictional penthouse upper floor plan", width: 1200, height: 900 },
-    { id: "asset-pool", kind: "amenity", src: "/demo/aurelis/pool.jpg", alt: "Fictional residents pool", width: 1376, height: 768 },
-    { id: "asset-lounge", kind: "amenity", src: "/demo/aurelis/lounge.jpg", alt: "Fictional residents lounge", width: 1376, height: 768 },
-    { id: "asset-lobby", kind: "amenity", src: "/demo/aurelis/lobby.jpg", alt: "Fictional arrival lobby", width: 1376, height: 768 },
-    { id: "asset-gym", kind: "amenity", src: "/demo/aurelis/gym.jpg", alt: "Fictional residents gym", width: 1376, height: 768 },
-    { id: "asset-spa", kind: "amenity", src: "/demo/aurelis/spa.jpg", alt: "Fictional spa room", width: 1376, height: 768 },
-    { id: "asset-rooftop", kind: "amenity", src: "/demo/aurelis/rooftop.jpg", alt: "Fictional rooftop terrace", width: 1376, height: 768 },
+    { id: "asset-exterior", kind: "exterior", src: "/demo/aurelis/exterior-hero.jpg", alt: "Fictional contemporary waterfront residential tower on a harbour quay", width: 1280, height: 720, focalPoint: { x: 0.58, y: 0.42 } },
+    { id: "asset-facade", kind: "facade", src: "/demo/aurelis/facade-floors.jpg", alt: "Fictional waterfront tower facade", width: 1280, height: 720, focalPoint: { x: 0.57, y: 0.42 } },
+    { id: "asset-living", kind: "interior", src: "/demo/aurelis/living.jpg", alt: "Fictional high-floor living room with harbour view", width: 1280, height: 720 },
+    { id: "asset-kitchen", kind: "interior", src: "/demo/aurelis/kitchen.jpg", alt: "Fictional kitchen and dining room", width: 1280, height: 720 },
+    { id: "asset-bedroom", kind: "interior", src: "/demo/aurelis/bedroom.jpg", alt: "Fictional primary bedroom", width: 1280, height: 720 },
+    { id: "asset-terrace", kind: "interior", src: "/demo/aurelis/terrace.jpg", alt: "Fictional private terrace", width: 1280, height: 720 },
+    { id: "asset-penthouse-living", kind: "interior", src: "/demo/aurelis/penthouse-living.jpg", alt: "Fictional duplex penthouse living room", width: 1280, height: 720 },
+    { id: "asset-penthouse-gallery", kind: "interior", src: "/demo/aurelis/penthouse-gallery.jpg", alt: "Fictional penthouse upper gallery", width: 1280, height: 720 },
+    { id: "asset-plan-typical", kind: "floor_plan", src: "/demo/aurelis/plan-typical.jpg", alt: "Fictional typical residence floor plan", width: 1152, height: 864 },
+    { id: "asset-plan-ph-lower", kind: "floor_plan", src: "/demo/aurelis/plan-penthouse-lower.jpg", alt: "Fictional penthouse lower floor plan", width: 1152, height: 864 },
+    { id: "asset-plan-ph-upper", kind: "floor_plan", src: "/demo/aurelis/plan-penthouse-upper.jpg", alt: "Fictional penthouse upper floor plan", width: 1152, height: 864 },
+    { id: "asset-pool", kind: "amenity", src: "/demo/aurelis/pool.jpg", alt: "Fictional residents pool", width: 1280, height: 720 },
+    { id: "asset-lounge", kind: "amenity", src: "/demo/aurelis/lounge.jpg", alt: "Fictional residents lounge", width: 1280, height: 720 },
+    { id: "asset-lobby", kind: "amenity", src: "/demo/aurelis/lobby.jpg", alt: "Fictional arrival lobby", width: 1280, height: 720 },
+    { id: "asset-gym", kind: "amenity", src: "/demo/aurelis/gym.jpg", alt: "Fictional residents gym", width: 1280, height: 720 },
+    { id: "asset-spa", kind: "amenity", src: "/demo/aurelis/spa.jpg", alt: "Fictional spa room", width: 1280, height: 720 },
+    { id: "asset-rooftop", kind: "amenity", src: "/demo/aurelis/rooftop.jpg", alt: "Fictional rooftop terrace", width: 1280, height: 720 },
   ],
   buildings: [{ id: "bldg-aurelis", name: "Aurelis House", floorIds: ["floor-10", "floor-11", "floor-12", "floor-14"] }],
   floors: [
@@ -198,7 +197,7 @@ const rawAurelis: ShowroomConfig = {
       visualizationMode: "image_cinematic",
       transition: { type: "zoom", durationMs: 900 },
       hotspots: [
-        { id: "hs-explore-floors", label: "Explore floors", kind: "navigation", position: { x: 0.74, y: 0.42 }, target: { sceneId: "scene-floors" }, confidence: "verified" },
+        { id: "hs-explore-floors", label: "Explore floors", kind: "navigation", position: { x: 0.58, y: 0.4 }, target: { sceneId: "scene-floors" }, confidence: "verified" },
       ],
     },
     {
@@ -209,12 +208,7 @@ const rawAurelis: ShowroomConfig = {
       buildingId: "bldg-aurelis",
       visualizationMode: "image_cinematic",
       transition: { type: "crossfade", durationMs: 800 },
-      hotspots: [
-        { id: "hs-floor-14", label: "Penthouse 14–15", kind: "floor", position: { x: 0.58, y: 0.16 }, polygon: [{ x: 0.18, y: 0.02 }, { x: 0.98, y: 0.02 }, { x: 0.98, y: 0.24 }, { x: 0.18, y: 0.24 }], target: { floorId: "floor-14", sceneId: "scene-residences" }, confidence: "suggested" },
-        { id: "hs-floor-12", label: "Level 12", kind: "floor", position: { x: 0.58, y: 0.34 }, polygon: [{ x: 0.18, y: 0.24 }, { x: 0.98, y: 0.24 }, { x: 0.98, y: 0.44 }, { x: 0.18, y: 0.44 }], target: { floorId: "floor-12", sceneId: "scene-residences" }, confidence: "suggested" },
-        { id: "hs-floor-11", label: "Level 11", kind: "floor", position: { x: 0.58, y: 0.54 }, polygon: [{ x: 0.18, y: 0.44 }, { x: 0.98, y: 0.44 }, { x: 0.98, y: 0.64 }, { x: 0.18, y: 0.64 }], target: { floorId: "floor-11", sceneId: "scene-residences" }, confidence: "suggested" },
-        { id: "hs-floor-10", label: "Level 10", kind: "floor", position: { x: 0.58, y: 0.74 }, polygon: [{ x: 0.18, y: 0.64 }, { x: 0.98, y: 0.64 }, { x: 0.98, y: 0.86 }, { x: 0.18, y: 0.86 }], target: { floorId: "floor-10", sceneId: "scene-residences" }, confidence: "suggested" },
-      ],
+      hotspots: [],
     },
     {
       id: "scene-residences",
@@ -236,9 +230,9 @@ const rawAurelis: ShowroomConfig = {
       visualizationMode: "image_cinematic",
       transition: { type: "crossfade", durationMs: 650 },
       hotspots: [
-        { id: "pha-hs-living", label: "Living room", kind: "room", position: { x: 0.27, y: 0.32 }, target: { roomId: "res-pha-living", sceneId: "res-pha-scene-living" }, confidence: "verified" },
-        { id: "pha-hs-kitchen", label: "Kitchen", kind: "room", position: { x: 0.6, y: 0.22 }, target: { roomId: "res-pha-kitchen", sceneId: "res-pha-scene-kitchen" }, confidence: "verified" },
-        { id: "pha-hs-terrace", label: "Terrace", kind: "room", position: { x: 0.65, y: 0.72 }, target: { roomId: "res-pha-terrace", sceneId: "res-pha-scene-terrace" }, confidence: "verified" },
+        { id: "pha-hs-living", label: "Living room", kind: "room", position: { x: 0.4, y: 0.48 }, target: { roomId: "res-pha-living", sceneId: "res-pha-scene-living" }, confidence: "verified" },
+        { id: "pha-hs-kitchen", label: "Kitchen", kind: "room", position: { x: 0.42, y: 0.24 }, target: { roomId: "res-pha-kitchen", sceneId: "res-pha-scene-kitchen" }, confidence: "verified" },
+        { id: "pha-hs-terrace", label: "Terrace", kind: "room", position: { x: 0.84, y: 0.5 }, target: { roomId: "res-pha-terrace", sceneId: "res-pha-scene-terrace" }, confidence: "verified" },
       ],
     },
     {
@@ -251,8 +245,8 @@ const rawAurelis: ShowroomConfig = {
       visualizationMode: "image_cinematic",
       transition: { type: "crossfade", durationMs: 650 },
       hotspots: [
-        { id: "pha-hs-primary", label: "Primary bedroom", kind: "room", position: { x: 0.33, y: 0.32 }, target: { roomId: "res-pha-primary", sceneId: "res-pha-scene-primary" }, confidence: "verified" },
-        { id: "pha-hs-gallery", label: "Upper gallery", kind: "room", position: { x: 0.76, y: 0.44 }, target: { roomId: "res-pha-gallery", sceneId: "res-pha-scene-gallery" }, confidence: "verified" },
+        { id: "pha-hs-primary", label: "Primary bedroom", kind: "room", position: { x: 0.28, y: 0.68 }, target: { roomId: "res-pha-primary", sceneId: "res-pha-scene-primary" }, confidence: "verified" },
+        { id: "pha-hs-gallery", label: "Upper gallery", kind: "room", position: { x: 0.42, y: 0.22 }, target: { roomId: "res-pha-gallery", sceneId: "res-pha-scene-gallery" }, confidence: "verified" },
       ],
     },
     { id: "res-pha-scene-living", type: "room", title: "Living room", mediaAssetId: "asset-penthouse-living", residenceId: "res-pha", roomId: "res-pha-living", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },

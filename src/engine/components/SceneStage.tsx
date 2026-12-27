@@ -8,12 +8,14 @@ import {
   type ImageFit,
   type Size,
 } from "../geometry";
+import type { Point } from "../schema";
 
 type SceneStageProps = {
   src: string;
   alt: string;
   fit?: ImageFit;
   align?: ImageAlign;
+  focalPoint?: Point;
   className?: string;
   children?: (box: FittedImageBox, container: Size) => ReactNode;
 };
@@ -30,6 +32,7 @@ export function SceneStage({
   alt,
   fit = "cover",
   align = "center",
+  focalPoint,
   className,
   children,
 }: SceneStageProps) {
@@ -59,7 +62,7 @@ export function SceneStage({
     setImage(measured ?? { width: 0, height: 0 });
   }, [src]);
 
-  const box = fitImageBox(container, image, fit, align);
+  const box = fitImageBox(container, image, fit, align, focalPoint);
 
   return (
     <div ref={containerRef} className={`relative overflow-hidden bg-ink ${className ?? ""}`}>

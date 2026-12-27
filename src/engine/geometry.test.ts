@@ -22,6 +22,19 @@ describe("hotspot geometry", () => {
     assert.ok(point.y <= box.offsetY + box.renderedHeight);
   });
 
+  it("keeps a focal cover crop on the requested subject", () => {
+    const box = fitImageBox(
+      { width: 390, height: 844 },
+      { width: 1280, height: 720 },
+      "cover",
+      "center",
+      { x: 0.58, y: 0.42 },
+    );
+    const point = projectNormalizedPoint({ x: 0.58, y: 0.42 }, box);
+    assert.ok(point.x >= 0 && point.x <= 390);
+    assert.ok(point.y >= 0 && point.y <= 844);
+  });
+
   it("anchors a contained plan to the top of a tall stage", () => {
     const box = fitImageBox(
       { width: 768, height: 520 },
@@ -41,6 +54,9 @@ describe("showroom configuration", () => {
     assert.equal(parsed.slug, "aurelis-residences");
     assert.equal(parsed.organizationId, "org-veyora-demo");
     assert.ok(parsed.residences.some((residence) => residence.isDuplex));
+    const floors = parsed.scenes.find((scene) => scene.id === "scene-floors");
+    assert.equal(floors?.hotspots.length, 0);
+    assert.match(parsed.specs.fictionalNotice, /Fictional demonstration/);
   });
 
   it("selects cinematic image mode when no genuine 3D or panorama assets exist", () => {

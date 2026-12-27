@@ -16,11 +16,16 @@ export type FittedImageBox = {
   renderedHeight: number;
 };
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
 export function fitImageBox(
   container: Size,
   image: Size,
   fit: ImageFit,
   align: ImageAlign = "center",
+  focal: Point = { x: 0.5, y: 0.5 },
 ): FittedImageBox {
   if (container.width <= 0 || container.height <= 0 || image.width <= 0 || image.height <= 0) {
     return { offsetX: 0, offsetY: 0, renderedWidth: 0, renderedHeight: 0 };
@@ -33,6 +38,19 @@ export function fitImageBox(
 
   const renderedWidth = image.width * scale;
   const renderedHeight = image.height * scale;
+
+  if (fit === "cover") {
+    const overflowX = renderedWidth - container.width;
+    const overflowY = renderedHeight - container.height;
+    const unclampedX = container.width / 2 - focal.x * renderedWidth;
+    const unclampedY = container.height / 2 - focal.y * renderedHeight;
+    return {
+      offsetX: overflowX > 0 ? clamp(unclampedX, -overflowX, 0) : (container.width - renderedWidth) / 2,
+      offsetY: overflowY > 0 ? clamp(unclampedY, -overflowY, 0) : (container.height - renderedHeight) / 2,
+      renderedWidth,
+      renderedHeight,
+    };
+  }
 
   return {
     offsetX: align === "start" ? 0 : (container.width - renderedWidth) / 2,

@@ -12,6 +12,7 @@
 - [x] Normalized hotspots aligned on resize
 - [x] Desktop, tablet, and mobile layouts
 - [x] Fictional specifications labelled
+- [x] Facade floor regions flagged for review; floor list is the selection path
 - [x] README, environment example, and multi-tenant schema foundation
 
 ## Phase 2 — Projects, uploads, persistence

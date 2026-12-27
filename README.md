@@ -37,10 +37,12 @@ npm test
 npm run build
 ```
 
-End-to-end tests need a running app and Playwright browsers:
+End-to-end tests need a production build, a running app, and Playwright browsers:
 
 ```bash
 npx playwright install chromium
+npm run build
+npm run start
 npm run test:e2e
 ```
 
@@ -63,7 +65,9 @@ Public routes currently load preview configurations from the local registry. Dra
 
 Aurelis Residences is fictional. Prices, measurements, availability, floor plans, and location labels are invented for product demonstration.
 
-Architectural imagery was generated as an original fictional set. Floor plans are original demonstration drawings, not surveyed documents.
+Architectural imagery was generated as an original fictional waterfront tower set. Floor plans are original demonstration drawings, not surveyed documents.
+
+Facade floor plates on the demonstration tower cannot be mapped reliably to Levels 10–12 and the penthouse, so floor selection uses the floor list. Facade floor regions are flagged for review and are not drawn as horizontal bands.
 
 Viewing requests are validated and then rejected with a clear error because lead storage is not configured yet.
 

@@ -15,17 +15,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-function hotspotLabel(label: string, compact: boolean): string {
-  if (!compact) {
-    return label;
-  }
-  return label
-    .replace("Penthouse ", "PH ")
-    .replace("Level ", "")
-    .replace("Primary bedroom", "Primary")
-    .replace("Living room", "Living");
-}
-
 export function HotspotLayer({
   hotspots,
   box,
@@ -36,6 +25,8 @@ export function HotspotLayer({
   if (box.renderedWidth <= 0 || box.renderedHeight <= 0) {
     return null;
   }
+
+  const compact = container.width < 640;
 
   return (
     <div className="absolute inset-0 z-10">
@@ -60,32 +51,36 @@ export function HotspotLayer({
         })}
       </svg>
       {hotspots.map((hotspot) => {
-        const compact = container.width < 640;
         if (compact && hotspot.kind === "navigation") {
           return null;
         }
         const point = projectNormalizedPoint(hotspot.position, box);
         const active = hotspot.id === activeId;
-        const text = hotspotLabel(hotspot.label, compact);
-        const halfWidth = Math.min(Math.max(text.length * 4.4 + 18, 28), container.width / 2 - 8);
-        const left = clamp(point.x, halfWidth, Math.max(container.width - halfWidth, halfWidth));
-        const top = clamp(point.y, 24, Math.max(container.height - 24, 24));
+        const maxLabelWidth = compact ? Math.min(148, container.width - 16) : Math.min(220, container.width - 16);
+        const halfWidth = maxLabelWidth / 2;
+        const left = clamp(point.x, halfWidth + 8, Math.max(container.width - halfWidth - 8, halfWidth + 8));
+        const top = clamp(point.y, 22, Math.max(container.height - 22, 22));
         return (
           <button
             key={hotspot.id}
             type="button"
             onClick={() => onSelect(hotspot)}
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-3 py-1.5 text-left text-xs tracking-[0.14em] uppercase shadow-sm backdrop-blur-md transition"
+            className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border text-center shadow-sm backdrop-blur-md transition ${
+              compact
+                ? "max-w-[9.25rem] px-2.5 py-1 text-[11px] leading-4 tracking-normal"
+                : "whitespace-nowrap px-3 py-1.5 text-xs tracking-[0.14em] uppercase"
+            }`}
             style={{
               left,
               top,
+              maxWidth: maxLabelWidth,
               borderColor: active ? "#c4a574" : "rgba(243,238,228,0.55)",
               background: active ? "rgba(29,25,20,0.82)" : "rgba(29,25,20,0.58)",
               color: "#f3eee4",
             }}
             aria-label={hotspot.label}
           >
-            {text}
+            {hotspot.label}
           </button>
         );
       })}

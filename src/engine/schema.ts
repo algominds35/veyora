@@ -78,6 +78,7 @@ export const mediaAssetSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   mimeType: z.string().optional(),
+  focalPoint: pointSchema.optional(),
 });
 
 export const brandingSchema = z.object({

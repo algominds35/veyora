@@ -15,7 +15,7 @@ import { HotspotLayer } from "../components/HotspotLayer";
 import { SceneStage } from "../components/SceneStage";
 import { formatArea, formatAvailability, formatPrice } from "../format";
 import { indexShowroom } from "../index-config";
-import type { Hotspot, Residence, Room, ShowroomConfig } from "../schema";
+import type { Hotspot, Point, Residence, Room, ShowroomConfig } from "../schema";
 import type { ModeSelection } from "../visualization-mode";
 
 type View =
@@ -41,6 +41,15 @@ export function ImageCinematicShowroom({
   const [bookingOpen, setBookingOpen] = useState(false);
   const [activeHotspotId, setActiveHotspotId] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const [widePlan, setWidePlan] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setWidePlan(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   const currentResidence =
     view.kind === "plan" || view.kind === "room"
@@ -121,11 +130,12 @@ export function ImageCinematicShowroom({
 
   return (
     <div
+      data-visualization-mode={modeSelection.mode}
       className={`relative min-h-dvh overflow-x-hidden ${
         planView
-          ? "overflow-y-auto bg-paper text-ink"
+          ? "flex flex-col overflow-y-auto bg-paper text-ink md:block md:overflow-hidden"
           : explorerView
-            ? "overflow-y-auto bg-ink text-paper lg:overflow-hidden"
+            ? "flex flex-col overflow-y-auto bg-ink text-paper lg:block lg:overflow-hidden"
             : "bg-ink text-paper"
       }`}
     >
@@ -133,9 +143,9 @@ export function ImageCinematicShowroom({
         ref={stageRef}
         className={
           planView
-            ? "absolute top-16 right-0 left-0 h-[36dvh] md:top-24 md:left-[300px] md:right-4 md:h-auto md:bottom-16"
+            ? "relative h-[34dvh] shrink-0 md:absolute md:top-24 md:right-4 md:bottom-14 md:left-[348px] md:h-auto"
             : explorerView
-              ? "absolute top-16 right-0 left-0 h-[32dvh] md:top-24 md:h-[40dvh] lg:inset-0 lg:top-0 lg:h-auto"
+              ? "relative h-[28dvh] shrink-0 md:h-[34dvh] lg:absolute lg:inset-0 lg:h-auto"
               : "absolute inset-0"
         }
       >
@@ -144,7 +154,8 @@ export function ImageCinematicShowroom({
             src={media.src}
             alt={media.alt}
             fit={view.kind === "plan" ? "contain" : "cover"}
-            align={view.kind === "plan" ? "start" : "center"}
+            align={view.kind === "plan" && !widePlan ? "start" : "center"}
+            focalPoint={media.focalPoint}
             className={`h-full w-full ${planView ? "bg-paper" : ""}`}
           >
             {(box, container) =>
@@ -166,16 +177,16 @@ export function ImageCinematicShowroom({
         )}
         {planView ? null : (
           <>
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(22,18,14,0.62)] via-[rgba(22,18,14,0.18)] to-transparent" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(22,18,14,0.78)] via-transparent to-[rgba(22,18,14,0.34)]" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[rgba(22,18,14,0.72)] via-[rgba(22,18,14,0.28)] to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(22,18,14,0.9)] via-[rgba(22,18,14,0.34)] to-[rgba(22,18,14,0.38)]" />
           </>
         )}
       </div>
 
-      <header className={`relative z-20 flex items-start justify-between gap-4 px-4 py-4 md:px-8 md:py-6 ${planView ? "bg-paper/90" : explorerView ? "bg-ink/80 lg:bg-transparent" : ""}`}>
+      <header className={`relative z-20 flex items-start justify-between gap-4 px-4 py-4 md:px-8 md:py-6 ${planView || explorerView ? "order-first" : ""} ${planView ? "bg-paper/90" : explorerView ? "bg-ink/80 lg:bg-transparent" : ""}`}>
         <div>
           <p className="text-[11px] tracking-[0.28em] uppercase">{config.branding.wordmark}</p>
-          <p className={`mt-1 text-xs ${planView ? "text-muted" : "text-paper/70"}`}>Fictional demonstration</p>
+          <p className={`mt-1 text-xs ${planView ? "text-muted" : "text-paper/70"}`}>{config.specs.fictionalNotice}</p>
         </div>
         <nav className="hidden items-center gap-6 text-xs tracking-[0.18em] uppercase md:flex">
           <button type="button" onClick={goExterior}>
@@ -238,9 +249,9 @@ export function ImageCinematicShowroom({
 
       <main className={`pointer-events-none relative z-10 flex flex-col px-4 pb-5 md:px-8 md:pb-8 ${
         planView
-          ? "min-h-dvh justify-end pt-[calc(36dvh+4.5rem)] md:min-h-[calc(100dvh-5.5rem)] md:pt-0"
+          ? "min-h-0 flex-1 justify-start overflow-y-auto pt-3 md:min-h-[calc(100dvh-5.5rem)] md:justify-start md:overflow-visible md:pt-6 lg:justify-end lg:pt-0"
           : explorerView
-            ? "min-h-dvh justify-end pt-[calc(32dvh+4.5rem)] md:pt-[calc(40dvh+6.5rem)] lg:min-h-[calc(100dvh-5.5rem)] lg:pt-0"
+            ? "min-h-0 flex-1 justify-start overflow-y-auto pt-4 lg:min-h-[calc(100dvh-5.5rem)] lg:justify-end lg:overflow-visible lg:pt-0"
             : "min-h-[calc(100dvh-5.5rem)] justify-end"
       }`}>
         {view.kind === "exterior" ? (
@@ -251,7 +262,7 @@ export function ImageCinematicShowroom({
             <h1 className="mt-3 font-serif text-5xl leading-[0.95] md:text-7xl">
               {config.branding.displayName}
             </h1>
-            <p className="mt-4 max-w-md text-sm leading-7 text-paper/80 md:text-base">
+            <p className="mt-4 max-w-md text-sm leading-7 text-paper/90 md:text-base">
               {config.description}
             </p>
             <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-xs tracking-[0.12em] uppercase">
@@ -305,13 +316,19 @@ export function ImageCinematicShowroom({
               >
                 <ArrowLeft size={14} /> Exterior
               </button>
-              <h2 className="font-serif text-4xl md:text-5xl">
+              <h2 className="font-serif text-3xl md:text-4xl lg:text-5xl">
                 {view.kind === "floors" ? "Choose a floor" : currentFloor?.label}
               </h2>
-              <p className="mt-3 text-sm leading-6 text-paper/75">
-                Floor regions on the facade are suggested overlays for this demonstration.
-                Use the list if a region is unclear.
-              </p>
+              {view.kind === "floors" ? (
+                <p className="mt-3 text-sm leading-6 text-paper/75">
+                  Floor plates on this facade are flagged for review and are not selectable here.
+                  Choose a floor from the list.
+                </p>
+              ) : (
+                <p className="mt-3 text-sm leading-6 text-paper/75">
+                  Select a residence to open its floor plan.
+                </p>
+              )}
             </div>
             <aside className="pointer-events-auto border border-white/15 bg-[rgba(22,18,14,0.72)] p-4 backdrop-blur-md">
               {view.kind === "floors" ? (
@@ -371,7 +388,7 @@ export function ImageCinematicShowroom({
 
         {view.kind === "plan" && currentResidence ? (
           <section className="grid gap-4 md:grid-cols-[280px_minmax(0,1fr)] md:items-end">
-            <aside className="pointer-events-auto border border-[var(--line)] bg-[rgba(243,238,228,0.96)] p-4 text-ink">
+            <aside className="pointer-events-auto max-h-none overflow-visible border border-[var(--line)] bg-[rgba(243,238,228,0.96)] p-3 text-ink md:max-h-[calc(100dvh-8rem)] md:overflow-y-auto md:p-4">
               <button
                 type="button"
                 onClick={() => setView({ kind: "residences", floorId: currentResidence.floorId })}
@@ -380,7 +397,7 @@ export function ImageCinematicShowroom({
                 <ArrowLeft size={14} /> Residences
               </button>
               <p className="text-xs tracking-[0.18em] text-copper uppercase">{currentResidence.typeLabel}</p>
-              <h2 className="mt-2 font-serif text-3xl">{currentResidence.name}</h2>
+              <h2 className="mt-2 font-serif text-2xl md:text-3xl">{currentResidence.name}</h2>
               <p className="mt-2 text-sm text-muted">
                 {currentResidence.bedrooms} bedrooms · {currentResidence.bathrooms} bathrooms ·{" "}
                 {formatArea(currentResidence.interiorSqm)}
@@ -408,7 +425,7 @@ export function ImageCinematicShowroom({
                   })}
                 </div>
               ) : null}
-              <ul className="mt-4 grid gap-2">
+              <ul className="mt-4 grid gap-2 pb-2">
                 {roomsForResidence.map((room) => (
                   <li key={room.id}>
                     <button
@@ -428,7 +445,7 @@ export function ImageCinematicShowroom({
               >
                 Book viewing
               </button>
-              <p className="mt-3 text-[11px] leading-5 tracking-[0.12em] text-muted uppercase">
+              <p className="mt-3 hidden text-[11px] leading-5 tracking-[0.12em] text-muted uppercase md:block">
                 Select a room on the plan. Hotspots stay aligned when the viewport changes.
               </p>
             </aside>
@@ -543,9 +560,6 @@ export function ImageCinematicShowroom({
           </section>
         ) : null}
 
-        <p className={`mt-5 max-w-3xl text-[11px] leading-5 ${planView ? "text-muted" : "text-paper/60"}`}>
-          {config.specs.fictionalNotice} Visualization: {modeSelection.reason}
-        </p>
       </main>
 
       {bookingOpen ? (
@@ -563,11 +577,13 @@ function resolveMedia(
   view: View,
   index: ReturnType<typeof indexShowroom>,
   config: ShowroomConfig,
-): { src: string; alt: string; hotspots: Hotspot[] } | null {
+): { src: string; alt: string; hotspots: Hotspot[]; focalPoint?: Point } | null {
   if (view.kind === "exterior") {
     const scene = index.scenes.get(config.entrySceneId);
     const asset = scene?.mediaAssetId ? index.assets.get(scene.mediaAssetId) : undefined;
-    return asset ? { src: asset.src, alt: asset.alt, hotspots: scene?.hotspots ?? [] } : null;
+    return asset
+      ? { src: asset.src, alt: asset.alt, hotspots: scene?.hotspots ?? [], focalPoint: asset.focalPoint }
+      : null;
   }
 
   if (view.kind === "floors" || view.kind === "residences") {
@@ -578,6 +594,7 @@ function resolveMedia(
           src: asset.src,
           alt: asset.alt,
           hotspots: view.kind === "floors" ? (scene?.hotspots ?? []) : [],
+          focalPoint: asset.focalPoint,
         }
       : null;
   }
@@ -586,17 +603,19 @@ function resolveMedia(
     const plan = index.floorPlans.get(view.planId);
     const scene = plan ? index.scenes.get(plan.sceneId) : undefined;
     const asset = plan ? index.assets.get(plan.assetId) : undefined;
-    return asset ? { src: asset.src, alt: asset.alt, hotspots: scene?.hotspots ?? [] } : null;
+    return asset
+      ? { src: asset.src, alt: asset.alt, hotspots: scene?.hotspots ?? [], focalPoint: asset.focalPoint }
+      : null;
   }
 
   if (view.kind === "room") {
     const room = index.rooms.get(view.roomId);
     const scene = room ? index.scenes.get(room.sceneId) : undefined;
     const asset = scene?.mediaAssetId ? index.assets.get(scene.mediaAssetId) : undefined;
-    return asset ? { src: asset.src, alt: asset.alt, hotspots: [] } : null;
+    return asset ? { src: asset.src, alt: asset.alt, hotspots: [], focalPoint: asset.focalPoint } : null;
   }
 
   const amenity = index.amenities.get(view.amenityId);
   const asset = amenity ? index.assets.get(amenity.assetId) : undefined;
-  return asset ? { src: asset.src, alt: asset.alt, hotspots: [] } : null;
+  return asset ? { src: asset.src, alt: asset.alt, hotspots: [], focalPoint: asset.focalPoint } : null;
 }
