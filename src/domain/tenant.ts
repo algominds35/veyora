@@ -1,7 +1,7 @@
 /**
  * Multi-tenant identity carried by every development.
- * Phase 1 loads published configs from a local registry.
- * Later phases resolve the same identifiers through Supabase with RLS.
+ * Phase 2 resolves these identifiers through the project repository and
+ * rejects reads that do not belong to the current workspace.
  */
 export type TenantScope = {
   organizationId: string;
