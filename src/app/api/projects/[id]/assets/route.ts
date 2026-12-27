@@ -1,54 +1,45 @@
-import { NextResponse } from "next/server";
-import { AuthorizationError, requireProject } from "@/auth/authorize";
+import { requireProject } from "@/auth/authorize";
 import { getProjectRepository } from "@/persistence";
-import { UploadValidationError, validateUpload } from "@/storage/validate-upload";
+import { RequestError, respond } from "@/server/respond";
+import { MAX_UPLOAD_BYTES, UploadValidationError, validateUpload } from "@/storage/validate-upload";
 
+const UPLOADS_PER_MINUTE = 120;
+const MULTIPART_OVERHEAD = 1024 * 1024;
 const uploadWindows = new Map<string, number[]>();
 
 function allowUpload(organizationId: string): boolean {
   const now = Date.now();
-  const windowStart = now - 60_000;
-  const recent = (uploadWindows.get(organizationId) ?? []).filter((stamp) => stamp > windowStart);
-  if (recent.length >= 40) {
-    uploadWindows.set(organizationId, recent);
-    return false;
-  }
-  recent.push(now);
-  uploadWindows.set(organizationId, recent);
-  return true;
+  const recent = (uploadWindows.get(organizationId) ?? []).filter((stamp) => stamp > now - 60_000);
+  const allowed = recent.length < UPLOADS_PER_MINUTE;
+  uploadWindows.set(organizationId, allowed ? [...recent, now] : recent);
+  return allowed;
 }
 
-export async function POST(
-  request: Request,
-  context: { params: Promise<{ id: string }> },
-) {
-  try {
-    const { id } = await context.params;
-    const { identity, project } = await requireProject(id);
-
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  return respond(async () => {
+    const { identity, project } = await requireProject((await context.params).id);
     if (!allowUpload(identity.organizationId)) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "RATE_LIMITED",
-          message: "Too many uploads in a short time. Wait a moment and try again.",
-        },
-        { status: 429 },
-      );
+      throw new RequestError(429, "RATE_LIMITED", "Too many uploads in a short time. Wait a moment and try again.");
+    }
+    if (Number(request.headers.get("content-length")) > MAX_UPLOAD_BYTES + MULTIPART_OVERHEAD) {
+      throw new RequestError(413, "FILE_TOO_LARGE", "This file is too large.");
     }
 
-    const formData = await request.formData();
-    const file = formData.get("file");
+    const file = (await request.formData()).get("file");
     if (!(file instanceof File)) {
-      return NextResponse.json(
-        { ok: false, code: "MISSING_FILE", message: "Choose a file to upload." },
-        { status: 400 },
-      );
+      throw new RequestError(400, "MISSING_FILE", "Choose a file to upload.");
     }
-
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const validated = await validateUpload(file.name, bytes);
-    const asset = await getProjectRepository().saveAsset({
+    let validated;
+    try {
+      validated = await validateUpload(file.name, bytes);
+    } catch (error) {
+      if (error instanceof UploadValidationError) {
+        throw new RequestError(400, error.code, error.message);
+      }
+      throw error;
+    }
+    const { id, originalFilename, mimeType, byteSize } = await getProjectRepository().saveAsset({
       organizationId: identity.organizationId,
       developmentId: project.id,
       originalFilename: validated.originalFilename,
@@ -58,29 +49,6 @@ export async function POST(
       kind: validated.kind,
       bytes,
     });
-
-    return NextResponse.json({ ok: true, asset }, { status: 201 });
-  } catch (error) {
-    if (error instanceof AuthorizationError) {
-      return NextResponse.json(
-        { ok: false, code: error.code, message: error.message },
-        { status: error.status },
-      );
-    }
-    if (error instanceof UploadValidationError) {
-      return NextResponse.json(
-        { ok: false, code: error.code, message: error.message },
-        { status: 400 },
-      );
-    }
-    const message = error instanceof Error ? error.message : "The file could not be saved.";
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "UPLOAD_FAILED",
-        message: `${message} The original file was not stored.`,
-      },
-      { status: 500 },
-    );
-  }
+    return { file: { id, originalFilename, mimeType, byteSize } };
+  }, 201);
 }

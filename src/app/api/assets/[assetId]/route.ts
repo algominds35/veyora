@@ -1,31 +1,37 @@
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { AuthorizationError, requireIdentity } from "@/auth/authorize";
 import { getProjectRepository } from "@/persistence";
+import { isImageMime } from "@/storage/validate-upload";
 
-export async function GET(
-  _request: Request,
-  context: { params: Promise<{ assetId: string }> },
-) {
+const THUMBNAIL_WIDTH = 640;
+
+export async function GET(request: Request, context: { params: Promise<{ assetId: string }> }) {
+  const refuse = (status: number, code: string, message: string) =>
+    NextResponse.json({ ok: false, code, message }, { status });
   try {
     const identity = await requireIdentity();
     const { assetId } = await context.params;
     const repository = getProjectRepository();
     const asset = await repository.getAsset(identity.organizationId, assetId);
     if (!asset) {
-      return NextResponse.json(
-        { ok: false, code: "ASSET_NOT_FOUND", message: "This asset is not available in the current workspace." },
-        { status: 404 },
-      );
+      return refuse(404, "ASSET_NOT_FOUND", "This asset is not available in the current workspace.");
     }
-
     const bytes = await repository.readAssetBytes(asset);
     if (!bytes) {
-      return NextResponse.json(
-        { ok: false, code: "ASSET_MISSING", message: "The stored original could not be read." },
-        { status: 404 },
-      );
+      return refuse(404, "ASSET_MISSING", "The stored original could not be read.");
     }
 
+    if (new URL(request.url).searchParams.get("size") === "thumbnail" && isImageMime(asset.mimeType)) {
+      const thumbnail = await sharp(bytes)
+        .rotate()
+        .resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
+        .webp({ quality: 78 })
+        .toBuffer();
+      return new NextResponse(new Uint8Array(thumbnail), {
+        headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600" },
+      });
+    }
     return new NextResponse(Buffer.from(bytes), {
       headers: {
         "Content-Type": asset.mimeType,
@@ -36,14 +42,9 @@ export async function GET(
     });
   } catch (error) {
     if (error instanceof AuthorizationError) {
-      return NextResponse.json(
-        { ok: false, code: error.code, message: error.message },
-        { status: error.status },
-      );
+      return refuse(error.status, error.code, error.message);
     }
-    return NextResponse.json(
-      { ok: false, code: "ASSET_ERROR", message: "The asset could not be read." },
-      { status: 500 },
-    );
+    console.error("Asset read failed", error);
+    return refuse(500, "ASSET_ERROR", "The asset could not be read.");
   }
 }

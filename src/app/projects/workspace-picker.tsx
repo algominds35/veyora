@@ -43,9 +43,7 @@ export function WorkspacePicker({ identities }: { identities: Identity[] }) {
         <p className="text-xs tracking-[0.28em] uppercase">Veyora</p>
         <h1 className="mt-5 font-serif text-4xl md:text-5xl">Choose a workspace</h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-muted">
-          Full customer registration arrives in a later phase. These local workspaces keep
-          private projects isolated so one customer cannot open another customer&apos;s drafts
-          or files.
+          Each workspace keeps its own showrooms and files.
         </p>
         <div className="mt-8 grid gap-3">
           {identities.map((identity) => (
@@ -61,7 +59,7 @@ export function WorkspacePicker({ identities }: { identities: Identity[] }) {
             </button>
           ))}
         </div>
-        {error ? <p className="mt-4 text-sm text-copper">{error}</p> : null}
+        {error ? <p className="mt-4 text-sm text-accent">{error}</p> : null}
       </div>
     </main>
   );

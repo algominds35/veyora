@@ -106,38 +106,85 @@ async function dimensions(bytes: Uint8Array): Promise<{ width?: number; height?:
 }
 
 /** Keeps everything the customer approved, whatever the new reading says. */
-export function carryConfirmed(previous: PropertyModel | null, next: PropertyModel): PropertyModel {
+export function carryConfirmed(
+  previous: PropertyModel | null,
+  next: PropertyModel,
+  uploadedAt: (assetId: string) => string | undefined = () => undefined,
+): PropertyModel {
   if (!previous) {
     return next;
   }
-  const facts = { ...next.facts } as Record<string, unknown>;
-  for (const [key, fact] of Object.entries(previous.facts)) {
-    if (fact?.confidence === "confirmed") {
+  const removed = new Set(previous.removed);
+  const facts: Record<string, unknown> = {};
+  for (const [key, fact] of Object.entries({ ...next.facts, ...confirmedFacts(previous.facts) })) {
+    if (!removed.has(`fact:${key}`)) {
       facts[key] = fact;
     }
   }
-  const replace = <T extends { confidence: string }>(current: T[], old: T[], key: (item: T) => string) => {
-    const confirmed = new Map(old.filter((item) => item.confidence === "confirmed").map((item) => [key(item), item]));
-    const merged = current.map((item) => confirmed.get(key(item)) ?? item);
-    const present = new Set(current.map(key));
-    return [...merged, ...[...confirmed].filter(([id]) => !present.has(id)).map(([, item]) => item)];
-  };
-  const residences = replace(next.residences, previous.residences, (item) => unitKey(item.unitNumber));
+
+  const approved = new Map(
+    previous.residences
+      .filter((residence) => residence.confidence === "confirmed")
+      .map((residence) => [unitKey(residence.unitNumber), residence]),
+  );
+  const residences = next.residences.flatMap((residence) => {
+    const key = unitKey(residence.unitNumber);
+    const mine = approved.get(key);
+    approved.delete(key);
+    if (removed.has(`residence:${key}`)) {
+      return [];
+    }
+    if (!mine) {
+      return [residence];
+    }
+    const listed = residence.source.kind === "file" ? uploadedAt(residence.source.assetId) : undefined;
+    // An inventory file uploaded after the edit carries the newer price and status.
+    return listed && mine.confirmedAt && listed > mine.confirmedAt
+      ? [{ ...mine, ...residence, id: mine.id, name: mine.name }]
+      : [mine];
+  });
+  residences.push(...approved.values());
+
   const known = new Set(residences.map((residence) => residence.id));
   const tied = <T extends { residenceIds: string[] }>(item: T): T => ({
     ...item,
     residenceIds: item.residenceIds.filter((id) => known.has(id)),
   });
+  // The customer may have moved a picture between images and plans. Media whose
+  // file has since been removed is not in the new reading and is dropped.
+  const available = new Set([...next.images, ...next.plans].map((item) => item.assetId));
+  const keep = <T extends { assetId: string; confidence: string }>(items: T[]) =>
+    items.filter((item) => item.confidence === "confirmed" && available.has(item.assetId));
+  const images = keep(previous.images);
+  const plans = keep(previous.plans);
+  const settled = new Set([...images, ...plans].map((item) => item.assetId));
+
+  const amenities = uniqueBy(
+    [...previous.amenities.filter((item) => item.confidence === "confirmed"), ...next.amenities],
+    (item) => item.id,
+  ).filter((item) => !removed.has(`amenity:${item.id}`));
+
   return {
     ...next,
     facts: facts as PropertyFacts,
     residences,
-    amenities: replace(next.amenities, previous.amenities, (item) => item.id),
-    images: replace(next.images, previous.images, (item) => item.assetId).map(tied),
-    plans: replace(next.plans, previous.plans, (item) => item.assetId).map(tied),
+    amenities: amenities.map((item) =>
+      item.imageAssetId && !available.has(item.imageAssetId) ? { ...item, imageAssetId: undefined } : item,
+    ),
+    images: [...images, ...next.images.filter((item) => !settled.has(item.assetId))].map(tied),
+    plans: [...plans, ...next.plans.filter((item) => !settled.has(item.assetId))].map(tied),
     templateId: previous.templateId,
+    coverAssetId:
+      previous.coverAssetId && available.has(previous.coverAssetId) ? previous.coverAssetId : undefined,
     dismissed: previous.dismissed,
+    removed: previous.removed,
   };
+}
+
+function confirmedFacts(facts: PropertyFacts): PropertyFacts {
+  return Object.fromEntries(
+    Object.entries(facts).filter(([, fact]) => fact?.confidence === "confirmed"),
+  ) as PropertyFacts;
 }
 
 export async function generateShowroom(deps: GenerationDependencies): Promise<GenerationResult> {
@@ -449,7 +496,8 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
       plans,
       notices: uniqueBy(notices, (notice) => notice.id),
       dismissed: [],
-    });
+      removed: [],
+    }, (assetId) => assets.find((asset) => asset.id === assetId)?.createdAt);
     return { model, config: assembleShowroom(model, deps.identity) };
   } finally {
     await Promise.all(documents.map((document) => document.reader.close().catch(() => undefined)));

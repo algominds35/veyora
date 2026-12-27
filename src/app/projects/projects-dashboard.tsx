@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ProjectSummary } from "@/domain/project";
 import type { WorkspaceIdentity } from "@/domain/session";
-import { persistenceMode } from "@/persistence/config";
+import { buttonClass } from "@/ui/controls";
 import { ProjectCard } from "./project-card";
 import { SwitchWorkspaceButton } from "./switch-workspace-button";
 
@@ -12,58 +12,42 @@ export function ProjectsDashboard({
   identity: WorkspaceIdentity;
   projects: ProjectSummary[];
 }) {
-  const mode = persistenceMode();
-
   return (
-    <main className="min-h-dvh bg-paper text-ink">
-      <div className="mx-auto max-w-6xl px-6 py-8 md:px-10">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs tracking-[0.28em] uppercase">Veyora</p>
-            <p className="mt-2 text-sm text-muted">{identity.organizationName}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link href="/showroom/aurelis-residences" className="text-sm text-muted">
-              Aurelis demonstration
-            </Link>
+    <div className="min-h-dvh bg-paper text-ink">
+      <header className="border-b border-line bg-paper-strong">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-8">
+          <Link href="/projects" className="font-serif text-xl">
+            Veyora
+          </Link>
+          <div className="flex items-center gap-4">
+            <p className="text-sm text-muted">{identity.organizationName}</p>
             <SwitchWorkspaceButton />
           </div>
-        </header>
-
-        <section className="mt-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-xs tracking-[0.22em] text-copper uppercase">Projects</p>
-            <h1 className="mt-3 font-serif text-4xl md:text-5xl">Your developments</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
-              {mode === "local"
-                ? "Projects and original files are stored on this server. They remain after refresh."
-                : "Projects and original files are stored in the configured Supabase workspace."}
-            </p>
-          </div>
-          <Link
-            href="/projects/new"
-            className="bg-copper px-5 py-3 text-center text-xs tracking-[0.18em] text-paper uppercase"
-          >
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-10 md:px-8 md:py-14">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <h1 className="font-serif text-4xl md:text-5xl">Your showrooms</h1>
+          <Link href="/projects/new" className={buttonClass()}>
             Create New Showroom
           </Link>
-        </section>
-
+        </div>
         {projects.length === 0 ? (
-          <section className="mt-12 border border-[var(--line)] px-6 py-12">
-            <h2 className="font-serif text-3xl">No showrooms yet</h2>
-            <p className="mt-3 max-w-lg text-sm leading-6 text-muted">
-              Create a development, then upload brochures, renders, floor plans, and inventory
-              files. Each project stays private to this workspace.
+          <section className="mt-10 rounded-sm border border-line bg-paper-strong px-6 py-14">
+            <h2 className="font-serif text-3xl">Create your first showroom</h2>
+            <p className="mt-3 max-w-lg text-base leading-7 text-muted">
+              Upload a property brochure and Veyora builds an interactive showroom you can review
+              and publish.
             </p>
           </section>
         ) : (
-          <section className="mt-10 grid gap-6 md:grid-cols-2">
+          <section className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
           </section>
         )}
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

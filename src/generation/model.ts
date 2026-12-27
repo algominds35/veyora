@@ -53,6 +53,8 @@ export const modelResidenceSchema = z.object({
   availability: availabilitySchema.optional(),
   source: sourceSchema,
   confidence: confidenceLevelSchema,
+  /** When the customer last edited or approved this home; a newer inventory file wins over it. */
+  confirmedAt: z.string().optional(),
 });
 
 export const modelAmenitySchema = z.object({
@@ -73,6 +75,8 @@ export const modelImageSchema = z.object({
   roomName: z.string().optional(),
   /** Residences this image is known to show. Empty means it is not established. */
   residenceIds: z.array(z.string()),
+  /** Left out of the showroom by the customer. */
+  hidden: z.boolean().optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   source: sourceSchema,
@@ -138,6 +142,9 @@ export const propertyModelSchema = z.object({
   plans: z.array(modelPlanSchema),
   notices: z.array(noticeSchema),
   dismissed: z.array(z.string()).default([]),
+  /** Items the customer deleted, such as "residence:3B", so a new reading does not bring them back. */
+  removed: z.array(z.string()).default([]),
+  coverAssetId: z.string().optional(),
 });
 
 export type Source = z.infer<typeof sourceSchema>;

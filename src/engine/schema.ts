@@ -265,16 +265,3 @@ export type Floor = z.infer<typeof floorSchema>;
 export type Building = z.infer<typeof buildingSchema>;
 export type Amenity = z.infer<typeof amenitySchema>;
 export type ShowroomConfig = z.infer<typeof showroomConfigSchema>;
-
-export const enquiryRequestSchema = z.object({
-  organizationId: z.string().min(1),
-  developmentId: z.string().min(1),
-  residenceId: z.string().optional(),
-  name: z.string().min(2).max(120),
-  email: z.string().email(),
-  phone: z.string().max(40).optional(),
-  message: z.string().max(2000).optional(),
-  intent: z.enum(["book_viewing", "request_information"]),
-});
-
-export type EnquiryRequest = z.infer<typeof enquiryRequestSchema>;

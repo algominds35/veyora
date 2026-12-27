@@ -44,7 +44,8 @@ const FACT_LABELS: Partial<Record<keyof PropertyFacts, string>> = {
 /** Derived from the model every time, so an item disappears once its cause is fixed. */
 export function reviewModel(model: PropertyModel): ReviewItem[] {
   const items: ReviewItem[] = [];
-  const { facts, residences, images, plans } = model;
+  const { facts, residences, plans } = model;
+  const images = model.images.filter((image) => !image.hidden);
 
   if (!images.some((image) => !["logo", "unknown", "floor_plan"].includes(image.category))) {
     items.push({
@@ -112,7 +113,8 @@ export function reviewModel(model: PropertyModel): ReviewItem[] {
     const affected = residences.filter(predicate);
     if (affected.length > 0) {
       items.push({
-        id,
+        // Tied to the homes affected, so dismissing it does not hide new ones.
+        id: `${id}:${affected.map((residence) => residence.id).join(",")}`,
         level,
         area: "residences",
         title,
@@ -123,6 +125,7 @@ export function reviewModel(model: PropertyModel): ReviewItem[] {
     }
   };
   group("residences-uncertain", "confirm", "Check these residences", (names) => `Some values could not be read with certainty: ${names}.`, (residence) => residence.confidence === "uncertain");
+  group("residences-currency", "confirm", "Which currency are these prices in?", (names) => `The price is hidden until you choose, for ${names}.`, (residence) => residence.price !== undefined && !residence.currency);
   group("residences-availability", "confirm", "Availability is missing", (names) => `Buyers will not see a status for ${names}.`, (residence) => !residence.availability);
   group("residences-price", "suggestion", "Prices are missing", (names) => `No price was found for ${names}.`, (residence) => residence.price === undefined && !residence.priceOnRequest);
   group("residences-bedrooms", "suggestion", "Bedroom counts are missing", (names) => `Not found for ${names}.`, (residence) => residence.bedrooms === undefined);

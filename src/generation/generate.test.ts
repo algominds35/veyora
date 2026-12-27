@@ -24,6 +24,7 @@ export function record(filename: string, mimeType: string, kind: string, bytes: 
     alt: filename,
     sourceAssetId: null,
     sourcePage: null,
+    removedAt: null,
     createdAt: "2026-01-01T00:00:00.000Z",
   };
 }
@@ -103,7 +104,7 @@ describe("showroom generation from brochures", () => {
     assert.deepEqual(config.amenities.map((amenity) => amenity.name), ["Residents' library", "Roof garden"]);
     const titles = review.map((item) => item.title);
     assert.ok(titles.includes("Which residences does “Kitchen” show?"), titles.join("; "));
-    assert.ok(review.some((item) => item.id === "residences-availability" && item.detail.includes("5B")));
+    assert.ok(review.some((item) => item.id.startsWith("residences-availability") && item.detail.includes("5B")));
     assert.ok(config.scenes.some((scene) => scene.type === "gallery" && scene.title === "Kitchen"));
     assert.equal(model.method, "rules");
   });

@@ -2,15 +2,16 @@
 
 :root {
   --font-display: var(--font-fraunces);
-  --ink: #1d1914;
-  --paper: #f3eee4;
-  --paper-strong: #faf7f1;
-  --stone: #d8cfc0;
-  --muted: #6f675c;
-  --copper: #8c4a32;
-  --copper-soft: #c4a574;
-  --overlay: rgba(22, 18, 14, 0.52);
-  --line: rgba(29, 25, 20, 0.14);
+  --ink: #1f2421;
+  --paper: #f7f4ec;
+  --paper-strong: #fffdf8;
+  --stone: #e3ddcf;
+  --muted: #626862;
+  --accent: #1f4a38;
+  --accent-soft: #a9bfae;
+  --attention: #8a5716;
+  --danger: #9a3324;
+  --line: rgba(31, 36, 33, 0.14);
 }
 
 @theme inline {
@@ -19,8 +20,11 @@
   --color-paper-strong: var(--paper-strong);
   --color-stone: var(--stone);
   --color-muted: var(--muted);
-  --color-copper: var(--copper);
-  --color-copper-soft: var(--copper-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-attention: var(--attention);
+  --color-danger: var(--danger);
+  --color-line: var(--line);
   --font-sans: var(--font-figtree);
   --font-serif: var(--font-display);
 }
@@ -43,12 +47,22 @@ body {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
 }
 
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 ::selection {
-  background: rgba(140, 74, 50, 0.22);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

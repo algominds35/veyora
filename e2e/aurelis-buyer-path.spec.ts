@@ -32,8 +32,5 @@ test("buyer can walk the Aurelis demonstration path", async ({ page }) => {
 
   await page.getByRole("button", { name: "Book viewing" }).last().click();
   await expect(page.getByRole("heading", { name: "Book a viewing" })).toBeVisible();
-  await page.getByLabel("Name").fill("Demo Buyer");
-  await page.getByLabel("Email").fill("buyer@example.com");
-  await page.getByRole("button", { name: "Request viewing" }).click();
-  await expect(page.getByText("The viewing request was not saved")).toBeVisible();
+  await expect(page.getByText("there is nobody to contact")).toBeVisible();
 });

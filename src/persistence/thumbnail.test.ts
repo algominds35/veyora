@@ -14,6 +14,9 @@ const project: DevelopmentRecord = {
   templateId: "signature",
   thumbnailAssetId: "asset-1",
   showroomConfig: null,
+  publishedConfig: null,
+  publishedVersion: null,
+  publishedAt: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -33,9 +36,10 @@ describe("project thumbnails", () => {
       alt: "exterior.jpg",
       sourceAssetId: null,
       sourcePage: null,
+      removedAt: null,
       createdAt: "2026-01-01T00:00:00.000Z",
     };
-    assert.equal(thumbnailUrl(project, [asset]), "/api/assets/asset-1");
+    assert.equal(thumbnailUrl(project, [asset]), "/api/assets/asset-1?size=thumbnail");
   });
 
   it("keeps demonstration assets on their public demo path", () => {
@@ -52,6 +56,7 @@ describe("project thumbnails", () => {
       alt: "Exterior",
       sourceAssetId: null,
       sourcePage: null,
+      removedAt: null,
       createdAt: "2026-01-01T00:00:00.000Z",
     };
     assert.equal(thumbnailUrl(project, [asset]), "/demo/aurelis/exterior-hero.jpg");

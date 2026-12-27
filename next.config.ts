@@ -6,6 +6,13 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/projects/*/generate": ["./node_modules/pdfjs-dist/{standard_fonts,cmaps,wasm}/**/*", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
   },
+  async headers() {
+    // Published showrooms may be embedded on customer sites; everything else may not.
+    return ["/projects/:path*", "/projects"].map((source) => ({
+      source,
+      headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }],
+    }));
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
