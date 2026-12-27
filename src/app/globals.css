@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #1d1914;
+  --paper: #f3eee4;
+  --paper-strong: #faf7f1;
+  --stone: #d8cfc0;
+  --muted: #6f675c;
+  --copper: #8c4a32;
+  --copper-soft: #c4a574;
+  --overlay: rgba(22, 18, 14, 0.52);
+  --line: rgba(29, 25, 20, 0.14);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-paper-strong: var(--paper-strong);
+  --color-stone: var(--stone);
+  --color-muted: var(--muted);
+  --color-copper: var(--copper);
+  --color-copper-soft: var(--copper-soft);
+  --font-sans: var(--font-figtree);
+  --font-serif: var(--font-fraunces);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-figtree), "Segoe UI", sans-serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: rgba(140, 74, 50, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
