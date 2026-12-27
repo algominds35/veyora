@@ -167,20 +167,20 @@ export const floorPlanSchema = z.object({
 
 export const residenceSchema = z.object({
   id: z.string().min(1),
-  buildingId: z.string().min(1),
-  floorId: z.string().min(1),
+  buildingId: z.string().min(1).optional(),
+  floorId: z.string().min(1).optional(),
   unitNumber: z.string().min(1),
   name: z.string().min(1),
-  typeLabel: z.string().min(1),
-  bedrooms: z.number().int().nonnegative(),
-  bathrooms: z.number().nonnegative(),
-  interiorSqm: z.number().positive(),
+  typeLabel: z.string().min(1).optional(),
+  bedrooms: z.number().int().nonnegative().optional(),
+  bathrooms: z.number().nonnegative().optional(),
+  interiorSqm: z.number().positive().optional(),
   exteriorSqm: z.number().nonnegative().optional(),
   price: z.number().nonnegative().optional(),
   currency: currencySchema.optional(),
-  availability: availabilitySchema,
-  floorPlanIds: z.array(z.string()).min(1),
-  roomIds: z.array(z.string()).min(1),
+  availability: availabilitySchema.optional(),
+  floorPlanIds: z.array(z.string()).default([]),
+  roomIds: z.array(z.string()).default([]),
   isDuplex: z.boolean().default(false),
 });
 
@@ -195,23 +195,28 @@ export const floorSchema = z.object({
 export const buildingSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  floorIds: z.array(z.string()).min(1),
+  floorIds: z.array(z.string()).default([]),
 });
 
 export const amenitySchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  summary: z.string().min(1),
-  sceneId: z.string().min(1),
-  assetId: z.string().min(1),
+  summary: z.string().min(1).optional(),
+  sceneId: z.string().min(1).optional(),
+  assetId: z.string().min(1).optional(),
 });
 
+/**
+ * Every fact is optional because brochures routinely omit them. An absent value
+ * is hidden from buyers and raised for review; it is never defaulted.
+ */
 export const developmentSpecsSchema = z.object({
-  locationLabel: z.string().min(1),
-  residenceCount: z.number().int().positive(),
-  buildingCount: z.number().int().positive(),
-  completionLabel: z.string().optional(),
-  fictionalNotice: z.string().min(1),
+  locationLabel: z.string().min(1).optional(),
+  residenceCount: z.number().int().positive().optional(),
+  buildingCount: z.number().int().positive().optional(),
+  completionLabel: z.string().min(1).optional(),
+  /** Present only for invented demonstrations; also labels prices and areas. */
+  fictionalNotice: z.string().min(1).optional(),
 });
 
 export const showroomConfigSchema = z.object({
@@ -225,13 +230,13 @@ export const showroomConfigSchema = z.object({
   branding: brandingSchema,
   contact: contactSchema,
   specs: developmentSpecsSchema,
-  description: z.string().min(1),
-  assets: z.array(mediaAssetSchema).min(1),
-  buildings: z.array(buildingSchema).min(1),
-  floors: z.array(floorSchema).min(1),
-  residences: z.array(residenceSchema).min(1),
-  rooms: z.array(roomSchema).min(1),
-  floorPlans: z.array(floorPlanSchema).min(1),
+  description: z.string().min(1).optional(),
+  assets: z.array(mediaAssetSchema).default([]),
+  buildings: z.array(buildingSchema).default([]),
+  floors: z.array(floorSchema).default([]),
+  residences: z.array(residenceSchema).default([]),
+  rooms: z.array(roomSchema).default([]),
+  floorPlans: z.array(floorPlanSchema).default([]),
   amenities: z.array(amenitySchema).default([]),
   scenes: z.array(sceneSchema).min(1),
   entrySceneId: z.string().min(1),

@@ -1,4 +1,4 @@
-import type { Availability, Currency, Residence } from "./schema";
+import type { Availability, Residence } from "./schema";
 
 export function formatAvailability(status: Availability): string {
   switch (status) {
@@ -28,6 +28,21 @@ export function formatArea(value: number): string {
   return `${value} m²`;
 }
 
-export function currencyLabel(currency: Currency): string {
-  return currency;
+function formatCount(value: number, singular: string): string {
+  return `${value} ${value === 1 ? singular : `${singular}s`}`;
+}
+
+/** Only facts that were supplied; an unknown value is left out, not shown as zero. */
+export function residenceFacts(residence: Residence): string[] {
+  const facts: string[] = [];
+  if (residence.bedrooms !== undefined) {
+    facts.push(residence.bedrooms === 0 ? "Studio" : formatCount(residence.bedrooms, "bedroom"));
+  }
+  if (residence.bathrooms !== undefined) {
+    facts.push(formatCount(residence.bathrooms, "bathroom"));
+  }
+  if (residence.interiorSqm !== undefined) {
+    facts.push(formatArea(residence.interiorSqm));
+  }
+  return facts;
 }

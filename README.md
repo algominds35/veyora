@@ -70,8 +70,9 @@ To use Supabase instead, set all of:
 Then apply:
 
 1. `supabase/migrations/0001_core_schema.sql`
-2. `supabase/migrations/0002_phase2_persistence.sql`
-3. `supabase/seed.sql`
+2. `supabase/migrations/0002_phase2_persistence.sql` (drops and recreates every table; for a new project only)
+3. `supabase/migrations/0003_project_scoped_ids_and_access.sql`
+4. `supabase/seed.sql`
 
 If only some Supabase variables are set, the app refuses to start the store rather than silently mixing backends.
 
@@ -89,6 +90,7 @@ OpenAI and Stripe remain unused until later phases.
 - `src/app/projects/` — dashboard, create, edit, upload, and preview
 - `src/app/api/` — session, projects, uploads, and tenant-scoped asset reads
 - `supabase/migrations/0002_phase2_persistence.sql` — structured tables, RLS, and private storage
+- `supabase/migrations/0003_project_scoped_ids_and_access.sql` — ids scoped to a development, nullable unknown facts, viewer/editor policies
 
 Public showroom routes never return drafts. Private asset routes require the current workspace membership.
 

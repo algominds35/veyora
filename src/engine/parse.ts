@@ -18,64 +18,101 @@ export function parseShowroomConfig(input: unknown): ShowroomConfig {
     );
   }
 
-  assertReferentialIntegrity(result.data);
-  return result.data;
-}
-
-function assertReferentialIntegrity(config: ShowroomConfig): void {
-  const assetIds = new Set(config.assets.map((asset) => asset.id));
-  const sceneIds = new Set(config.scenes.map((scene) => scene.id));
-  const floorIds = new Set(config.floors.map((floor) => floor.id));
-  const residenceIds = new Set(config.residences.map((residence) => residence.id));
-  const roomIds = new Set(config.rooms.map((room) => room.id));
-  const planIds = new Set(config.floorPlans.map((plan) => plan.id));
-  const amenityIds = new Set(config.amenities.map((amenity) => amenity.id));
-  const issues: string[] = [];
-
-  if (!sceneIds.has(config.entrySceneId)) {
-    issues.push(`entrySceneId ${config.entrySceneId} is missing`);
-  }
-
-  for (const scene of config.scenes) {
-    if (scene.mediaAssetId && !assetIds.has(scene.mediaAssetId)) {
-      issues.push(`scene ${scene.id} references missing asset ${scene.mediaAssetId}`);
-    }
-    if (scene.floorPlanId && !planIds.has(scene.floorPlanId)) {
-      issues.push(`scene ${scene.id} references missing floor plan ${scene.floorPlanId}`);
-    }
-    for (const hotspot of scene.hotspots) {
-      if (hotspot.target.sceneId && !sceneIds.has(hotspot.target.sceneId)) {
-        issues.push(`hotspot ${hotspot.id} references missing scene`);
-      }
-      if (hotspot.target.floorId && !floorIds.has(hotspot.target.floorId)) {
-        issues.push(`hotspot ${hotspot.id} references missing floor`);
-      }
-      if (hotspot.target.residenceId && !residenceIds.has(hotspot.target.residenceId)) {
-        issues.push(`hotspot ${hotspot.id} references missing residence`);
-      }
-      if (hotspot.target.roomId && !roomIds.has(hotspot.target.roomId)) {
-        issues.push(`hotspot ${hotspot.id} references missing room`);
-      }
-      if (hotspot.target.amenityId && !amenityIds.has(hotspot.target.amenityId)) {
-        issues.push(`hotspot ${hotspot.id} references missing amenity`);
-      }
-    }
-  }
-
-  for (const residence of config.residences) {
-    for (const planId of residence.floorPlanIds) {
-      if (!planIds.has(planId)) {
-        issues.push(`residence ${residence.id} references missing floor plan ${planId}`);
-      }
-    }
-    for (const roomId of residence.roomIds) {
-      if (!roomIds.has(roomId)) {
-        issues.push(`residence ${residence.id} references missing room ${roomId}`);
-      }
-    }
-  }
-
+  const issues = findReferenceIssues(result.data);
   if (issues.length > 0) {
     throw new ShowroomConfigError(issues);
   }
+  return result.data;
+}
+
+function findReferenceIssues(config: ShowroomConfig): string[] {
+  const issues: string[] = [];
+
+  const collect = (kind: string, items: Array<{ id: string }>): Set<string> => {
+    const ids = new Set<string>();
+    for (const item of items) {
+      if (ids.has(item.id)) {
+        issues.push(`duplicate ${kind} id ${item.id}`);
+      }
+      ids.add(item.id);
+    }
+    return ids;
+  };
+
+  const ids = {
+    asset: collect("asset", config.assets),
+    building: collect("building", config.buildings),
+    floor: collect("floor", config.floors),
+    residence: collect("residence", config.residences),
+    room: collect("room", config.rooms),
+    "floor plan": collect("floor plan", config.floorPlans),
+    amenity: collect("amenity", config.amenities),
+    scene: collect("scene", config.scenes),
+  };
+
+  const check = (owner: string, kind: keyof typeof ids, id: string | undefined): void => {
+    if (id !== undefined && !ids[kind].has(id)) {
+      issues.push(`${owner} references missing ${kind} ${id}`);
+    }
+  };
+
+  check("showroom entry", "scene", config.entrySceneId);
+  check("branding logo", "asset", config.branding.logoAssetId);
+
+  for (const building of config.buildings) {
+    building.floorIds.forEach((id) => check(`building ${building.id}`, "floor", id));
+  }
+
+  for (const floor of config.floors) {
+    check(`floor ${floor.id}`, "building", floor.buildingId);
+    floor.residenceIds.forEach((id) => check(`floor ${floor.id}`, "residence", id));
+  }
+
+  for (const residence of config.residences) {
+    const owner = `residence ${residence.id}`;
+    check(owner, "building", residence.buildingId);
+    check(owner, "floor", residence.floorId);
+    residence.floorPlanIds.forEach((id) => check(owner, "floor plan", id));
+    residence.roomIds.forEach((id) => check(owner, "room", id));
+  }
+
+  for (const room of config.rooms) {
+    const owner = `room ${room.id}`;
+    check(owner, "residence", room.residenceId);
+    check(owner, "scene", room.sceneId);
+    room.galleryAssetIds.forEach((id) => check(owner, "asset", id));
+  }
+
+  for (const plan of config.floorPlans) {
+    const owner = `floor plan ${plan.id}`;
+    check(owner, "residence", plan.residenceId);
+    check(owner, "asset", plan.assetId);
+    check(owner, "scene", plan.sceneId);
+  }
+
+  for (const amenity of config.amenities) {
+    check(`amenity ${amenity.id}`, "scene", amenity.sceneId);
+    check(`amenity ${amenity.id}`, "asset", amenity.assetId);
+  }
+
+  for (const scene of config.scenes) {
+    const owner = `scene ${scene.id}`;
+    check(owner, "asset", scene.mediaAssetId);
+    check(owner, "floor plan", scene.floorPlanId);
+    check(owner, "building", scene.buildingId);
+    check(owner, "floor", scene.floorId);
+    check(owner, "residence", scene.residenceId);
+    check(owner, "room", scene.roomId);
+    check(owner, "amenity", scene.amenityId);
+    for (const hotspot of scene.hotspots) {
+      const hotspotOwner = `hotspot ${hotspot.id}`;
+      check(hotspotOwner, "scene", hotspot.target.sceneId);
+      check(hotspotOwner, "floor", hotspot.target.floorId);
+      check(hotspotOwner, "residence", hotspot.target.residenceId);
+      check(hotspotOwner, "room", hotspot.target.roomId);
+      check(hotspotOwner, "amenity", hotspot.target.amenityId);
+    }
+  }
+
+  return issues;
 }

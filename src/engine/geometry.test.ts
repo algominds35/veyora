@@ -56,7 +56,7 @@ describe("showroom configuration", () => {
     assert.ok(parsed.residences.some((residence) => residence.isDuplex));
     const floors = parsed.scenes.find((scene) => scene.id === "scene-floors");
     assert.equal(floors?.hotspots.length, 0);
-    assert.match(parsed.specs.fictionalNotice, /Fictional demonstration/);
+    assert.match(parsed.specs.fictionalNotice ?? "", /Fictional demonstration/);
   });
 
   it("selects cinematic image mode when no genuine 3D or panorama assets exist", () => {

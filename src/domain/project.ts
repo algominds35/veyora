@@ -66,10 +66,10 @@ export type ResidenceRecord = {
   id: string;
   organizationId: string;
   developmentId: string;
-  buildingId: string;
-  floorId: string;
+  buildingId: string | null;
+  floorId: string | null;
   unitNumber: string;
-  availability: string;
+  availability: string | null;
   price: number | null;
   currency: string | null;
 };

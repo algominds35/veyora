@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { aurelisShowroom } from "../data/aurelis";
+import { formatPrice, residenceFacts } from "./format";
+import { indexShowroom } from "./index-config";
+import { hotspotView, mediaForView, residenceEntryView, residenceView } from "./navigation";
+import { parseShowroomConfig } from "./parse";
+import type { VisualizationMode } from "./schema";
+import { selectVisualizationMode } from "./visualization-mode";
+
+const sparse = {
+  schemaVersion: 1,
+  organizationId: "org-test",
+  developmentId: "dev-test",
+  slug: "sparse-house",
+  publicationStatus: "draft",
+  templateId: "modern",
+  branding: {
+    displayName: "Sparse House",
+    wordmark: "SPARSE",
+    accent: "#1f3a2e",
+    ink: "#1c1c1a",
+    paper: "#f6f2e9",
+  },
+  contact: {},
+  specs: {},
+  assets: [{ id: "a1", kind: "exterior", src: "/x.jpg", alt: "Exterior" }],
+  scenes: [
+    {
+      id: "opening",
+      type: "exterior",
+      title: "Sparse House",
+      mediaAssetId: "a1",
+      visualizationMode: "image_cinematic",
+    },
+  ],
+  entrySceneId: "opening",
+};
+
+describe("showrooms built from incomplete brochures", () => {
+  it("accepts a property with only a name and one image", () => {
+    const config = parseShowroomConfig(sparse);
+    assert.equal(config.specs.residenceCount, undefined);
+    assert.equal(config.specs.fictionalNotice, undefined);
+    assert.equal(residenceEntryView(config), null);
+  });
+
+  it("lists residences directly when their floors and plans are unknown", () => {
+    const config = parseShowroomConfig({
+      ...sparse,
+      residences: [{ id: "r1", unitNumber: "4B", name: "Residence 4B", bedrooms: 1 }],
+    });
+    const index = indexShowroom(config);
+    const residence = config.residences[0]!;
+    assert.deepEqual(residenceEntryView(config), { kind: "residences" });
+    assert.deepEqual(residenceFacts(residence), ["1 bedroom"]);
+    assert.equal(formatPrice(residence), null);
+    assert.equal(mediaForView(residenceView(residence), config, index), null);
+    assert.equal(mediaForView({ kind: "residences" }, config, index)?.src, "/x.jpg");
+  });
+
+  it("rejects dangling references and duplicate ids", () => {
+    assert.throws(
+      () =>
+        parseShowroomConfig({
+          ...sparse,
+          residences: [
+            { id: "r1", unitNumber: "1", name: "One", floorId: "nowhere" },
+            { id: "r1", unitNumber: "2", name: "Two" },
+          ],
+        }),
+      /duplicate residence id r1.*references missing floor nowhere/,
+    );
+  });
+
+  it("follows hotspots by target rather than by scene id", () => {
+    const index = indexShowroom(aurelisShowroom);
+    const entry = index.scenes.get(aurelisShowroom.entrySceneId)!;
+    assert.deepEqual(hotspotView(entry.hotspots[0]!, aurelisShowroom, index), { kind: "floors" });
+  });
+
+  it("keeps a showroom usable when a 3D model has no viewer", () => {
+    const assets = [
+      ...parseShowroomConfig(sparse).assets,
+      { id: "m1", kind: "model_3d" as const, src: "/tower.glb", alt: "Model" },
+    ];
+    const selection = selectVisualizationMode({ assets, preferredMode: "realtime_3d" });
+    assert.equal(selection.mode, "image_cinematic");
+    assert.equal(selection.genuine3dAvailable, true);
+
+    const withViewer = new Set<VisualizationMode>(["image_cinematic", "realtime_3d"]);
+    assert.equal(selectVisualizationMode({ assets }, withViewer).mode, "realtime_3d");
+  });
+});

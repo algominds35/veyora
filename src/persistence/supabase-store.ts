@@ -145,7 +145,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
       slug: aurelisShowroom.slug,
       name: aurelisShowroom.branding.displayName,
       location_label: aurelisShowroom.specs.locationLabel,
-      residence_count: aurelisShowroom.specs.residenceCount,
+      residence_count: aurelisShowroom.residences.length,
       publication_status: "published",
       template_id: aurelisShowroom.templateId,
       thumbnail_asset_id: "asset-exterior",
