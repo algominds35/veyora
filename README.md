@@ -72,7 +72,7 @@ Then apply:
 1. `supabase/migrations/0001_core_schema.sql`
 2. `supabase/migrations/0002_phase2_persistence.sql` (drops and recreates every table; for a new project only)
 3. `supabase/migrations/0003_project_scoped_ids_and_access.sql`
-3. `supabase/seed.sql`
+4. `supabase/seed.sql`
 
 If only some Supabase variables are set, the app refuses to start the store rather than silently mixing backends.
 
