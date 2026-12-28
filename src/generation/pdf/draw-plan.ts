@@ -6,7 +6,9 @@ import { findDrawing } from "./plan-region";
 import type { PdfReader } from "./read-pdf";
 import { outlineRooms } from "./room-regions";
 
-const PLAN_SIDE = 2200;
+/** The drawing is found on a small copy of the page and then drawn again on its own, which keeps it sharp. */
+const SEARCH_SIDE = 1100;
+const PLAN_SIDE = 2000;
 
 export type PlanDrawing = { bytes: Buffer; width: number; height: number; rooms: PlanRoom[] };
 
@@ -48,8 +50,8 @@ export async function drawPlan(
   area: { x: number; width: number } = { x: 0, width: 1 },
 ): Promise<PlanDrawing | null> {
   const part = area.width < 1 ? halvesOf(page)[area.x > 0 ? 1 : 0]!.page : page;
-  const rendered = await reader.renderPage(page.number, area.width < 1 ? PLAN_SIDE * 1.5 : PLAN_SIDE);
-  const sheet = area.width < 1 ? await crop(rendered, { x: area.x, y: 0, width: area.width, height: 1 }) : rendered;
+  const onPage = (box: Box): Box => ({ ...box, x: area.x + box.x * area.width, width: box.width * area.width });
+  const sheet = await reader.renderPage(page.number, SEARCH_SIDE, onPage({ x: 0, y: 0, width: 1, height: 1 }));
 
   const labels = planLabels(part);
   const points = labels.map((label) => ({ x: label.x / part.width, y: label.y / part.height }));
@@ -70,7 +72,7 @@ export async function drawPlan(
     return null;
   }
 
-  const bytes = await crop(sheet, region);
+  const bytes = await reader.renderPage(page.number, PLAN_SIDE, onPage(region));
   const { width, height } = await sharp(bytes).metadata();
   const rooms = toPlanRooms(labels, part, region);
   const outlines = await outlineRooms(bytes, rooms);

@@ -10,13 +10,15 @@ const MAX_IMAGE_SIDE = 3200;
 const RENDERED_IMAGE_SIDE = 2600;
 /** Pages are measured as if their longest side were at most this many points, whatever they were designed at. */
 const MAX_PAGE_SIDE = 1200;
+const WHOLE: Box = { x: 0, y: 0, width: 1, height: 1 };
 
 export type PdfReader = {
   pageCount: number;
   readPage(pageNumber: number): Promise<PageLayout>;
   /** The embedded picture at its original resolution, or as it is drawn on the page when that is not possible. */
   extractImage(pageNumber: number, image: PagePicture): Promise<Buffer | null>;
-  renderPage(pageNumber: number, longestSide: number): Promise<Buffer>;
+  /** Draws the page, or one part of it given in fractions of the page, as a PNG with this longest side. */
+  renderPage(pageNumber: number, longestSide: number, part?: Box): Promise<Buffer>;
   close(): Promise<void>;
 };
 
@@ -123,12 +125,14 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
     return joinPictures(images, size);
   }
 
-  async function draw(pageNumber: number, longestSide: number, withoutText = false) {
+  async function draw(pageNumber: number, longestSide: number, { withoutText = false, part = WHOLE }: { withoutText?: boolean; part?: Box } = {}) {
     const page = await document.getPage(pageNumber);
     const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: longestSide / Math.max(base.width, base.height) });
+    const [width, height] = [base.width * part.width, base.height * part.height];
+    const scale = longestSide / Math.max(width, height);
+    const viewport = page.getViewport({ scale, offsetX: -part.x * base.width * scale, offsetY: -part.y * base.height * scale });
     const { createCanvas } = await import("@napi-rs/canvas");
-    const canvas = createCanvas(Math.round(viewport.width), Math.round(viewport.height));
+    const canvas = createCanvas(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
     await page.render({
       canvas: canvas as unknown as HTMLCanvasElement,
       canvasContext: canvas.getContext("2d") as unknown as CanvasRenderingContext2D,
@@ -143,7 +147,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
    * and once without its text shows which runs a reader can actually see.
    */
   async function visibleRuns(pageNumber: number, width: number, runs: Segment[]): Promise<Segment[]> {
-    const [withText, without] = [await draw(pageNumber, MAX_PAGE_SIDE), await draw(pageNumber, MAX_PAGE_SIDE, true)];
+    const [withText, without] = [await draw(pageNumber, MAX_PAGE_SIDE), await draw(pageNumber, MAX_PAGE_SIDE, { withoutText: true })];
     const scale = withText.width / width;
     return runs.filter((run) => {
       const x = Math.max(0, Math.floor(run.x * scale));
@@ -213,7 +217,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
       if (encoded) {
         return encoded;
       }
-      const canvas = await draw(pageNumber, RENDERED_IMAGE_SIDE, true);
+      const canvas = await draw(pageNumber, RENDERED_IMAGE_SIDE, { withoutText: true });
       const scale = canvas.width / unitViewport(page).width;
       const left = Math.max(0, Math.round(box.x * scale));
       const top = Math.max(0, Math.round(box.y * scale));
@@ -224,8 +228,8 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
         : sharp(await canvas.encode("png")).extract({ left, top, width, height }).flatten({ background: "#ffffff" }).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
     },
 
-    async renderPage(pageNumber, longestSide) {
-      return (await draw(pageNumber, longestSide)).encode("png");
+    async renderPage(pageNumber, longestSide, part) {
+      return (await draw(pageNumber, longestSide, { part })).encode("png");
     },
 
     async close() {

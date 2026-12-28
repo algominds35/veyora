@@ -1,9 +1,6 @@
-import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import path from "node:path";
 import sharp from "sharp";
 import type { InferenceSession, Tensor } from "onnxruntime-web";
-import { dataDirectory } from "@/persistence/paths";
+import { modelFile } from "./model-files";
 import { likelihoodsOf, recognize, type Recognition } from "./subjects";
 
 export type PictureRecognizer = {
@@ -21,36 +18,11 @@ const SIDE = 224;
 const MEAN = [0.48145466, 0.4578275, 0.40821073];
 const DEVIATION = [0.26862954, 0.26130258, 0.27577711];
 
-const isIntact = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex") === MODEL.sha256;
-
-/** The model is 89 MB, so it is fetched once and kept beside the other data. */
-async function loadModel(): Promise<Uint8Array> {
-  const directory = path.join(dataDirectory(), "models");
-  const file = path.join(directory, MODEL.filename);
-  const stored = await readFile(file).catch(() => null);
-  if (stored && isIntact(stored)) {
-    return stored;
-  }
-  const response = await fetch(MODEL.url, { signal: AbortSignal.timeout(120_000) });
-  if (!response.ok) {
-    throw new Error(`The picture model could not be fetched (${response.status}).`);
-  }
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (!isIntact(bytes)) {
-    throw new Error("The picture model did not match its checksum.");
-  }
-  await mkdir(directory, { recursive: true });
-  const partial = `${file}.${process.pid}`;
-  await writeFile(partial, bytes);
-  await rename(partial, file);
-  return bytes;
-}
-
 async function createRecognizer(): Promise<PictureRecognizer> {
   const ort = await import("onnxruntime-web");
   // More threads were slower than one in measurements, and leave less for everyone else.
   ort.env.wasm.numThreads = 1;
-  const session: InferenceSession = await ort.InferenceSession.create(await loadModel());
+  const session: InferenceSession = await ort.InferenceSession.create(await modelFile(MODEL));
   return {
     async recognize(picture) {
       const pixels = await sharp(picture)

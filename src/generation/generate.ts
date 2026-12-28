@@ -35,10 +35,12 @@ import {
   residencesIn,
   type MediaEvidence,
 } from "./rules/media";
-import { mergeHomeSheets, readHomeSheets, type HomeSheet } from "./rules/home-sheets";
+import { mergeHomeSheets, readHomeSheets, readRoomList, type HomeSheet, type ListedRoom } from "./rules/home-sheets";
+import { roomsInPicture } from "./rules/picture-plan";
 import { readResidences, residenceKey } from "./rules/residences";
 import { addSuggestions } from "./suggestions";
 import type { PictureRecognizer } from "./vision/recognizer";
+import type { TextReader, WrittenText } from "./vision/text-reader";
 import { planLevelLabel, type AreaUnit } from "./vocabulary";
 
 export const LIMITS = {
@@ -65,6 +67,8 @@ export type GenerationDependencies = {
   analyst: PropertyAnalyst | null;
   /** Tells what a picture shows. Without it, captions and file names are all there is. */
   recognizer?: PictureRecognizer | null;
+  /** Reads the names written inside pictures of plans. */
+  textReader?: TextReader | null;
   readAsset(asset: AssetRecord): Promise<Uint8Array | null>;
   saveDerived(asset: DerivedAsset): Promise<AssetRecord>;
   report(stage: GenerationStage, detail: string): Promise<void>;
@@ -354,6 +358,14 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     const pictures = new Map<string, Uint8Array>();
     let imageCount = 0;
 
+    // Reading runs beside the drawing of the next pages, and its results are collected afterwards.
+    const writing = new Map<string, { text: Promise<WrittenText[]>; listed: ListedRoom[] }>();
+    const readWriting = (assetId: string, picture: Uint8Array, listed: ListedRoom[]) => {
+      if (deps.textReader) {
+        writing.set(assetId, { text: deps.textReader.read(picture).catch(() => []), listed });
+      }
+    };
+
     const lookAt = async (bytes: Uint8Array) =>
       deps.recognizer ? await deps.recognizer.recognize(bytes).catch(() => null) : undefined;
 
@@ -380,6 +392,10 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
           source: documentSource(asset, page.number),
           confidence: "supported",
         });
+        if (drawing.rooms.length < 2) {
+          readWriting(saved.id, drawing.bytes, readRoomList(page.segments));
+          pictures.set(saved.id, drawing.bytes);
+        }
         return true;
       };
 
@@ -544,7 +560,25 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     const named = new Set(evidence.filter((item) => describeImage({ ...item, recognition: undefined }, residences).confidence === "supported").map((item) => item.assetId));
     images = mergeImageReadings(images, readings ?? [], (image) => image.confidence === "uncertain" || !named.has(image.assetId));
     plans.push(...images.filter((image) => image.category === "floor_plan").map(toPlan));
-    plans = mergePlanReadings(uniqueBy(plans, (plan) => plan.assetId), readings ?? []);
+    plans = uniqueBy(plans, (plan) => plan.assetId);
+    for (const plan of plans) {
+      const picture = pictures.get(plan.assetId);
+      if (picture && plan.rooms.length === 0 && !writing.has(plan.assetId)) {
+        const homes = residences.filter((residence) => plan.residenceIds.includes(residence.id));
+        readWriting(plan.assetId, picture, (homes[0]?.rooms ?? []).map((room) => ({ ...room, written: [room.name] })));
+      }
+    }
+    if (writing.size > 0) {
+      await report("analysis", `Room names on ${writing.size} ${writing.size === 1 ? "plan" : "plans"}`);
+      plans = await Promise.all(
+        plans.map(async (plan) => {
+          const entry = writing.get(plan.assetId);
+          const rooms = entry ? roomsInPicture(await entry.text, { width: plan.width ?? 1, height: plan.height ?? 1 }, entry.listed) : [];
+          return rooms.length > plan.rooms.length ? { ...plan, rooms } : plan;
+        }),
+      );
+    }
+    plans = mergePlanReadings(plans, readings ?? []);
     images = images.filter((image) => image.category !== "floor_plan");
     plans = await Promise.all(
       plans.map(async (plan) => {

@@ -193,8 +193,11 @@ function readAreas(segments: Segment[]): { interiorSqm?: number; exteriorSqm?: n
   return { unit: null };
 }
 
+/** `written` is each wording of the name on the page, which may use two languages. */
+export type ListedRoom = ResidenceRoom & { written: string[] };
+
 /** A list of rooms with their sizes, for homes whose drawing carries no names. */
-function readRoomList(segments: Segment[]): ResidenceRoom[] {
+export function readRoomList(segments: Segment[]): ListedRoom[] {
   const heading = segments.find(({ text }) => wordings(text).some((part) => /\b(?:usable|net|room)\s+(?:floor\s+)?(?:area|sizes?|schedule)s?$/i.test(part)));
   if (!heading) {
     return [];
@@ -202,10 +205,9 @@ function readRoomList(segments: Segment[]): ResidenceRoom[] {
   return segments
     .filter((segment) => Math.abs(segment.x - heading.x) < 6 && segment.y > heading.y)
     .toSorted((a, b) => a.y - b.y)
-    .flatMap((segment): ResidenceRoom[] => {
-      const room = segment.text
-        .split("/")
-        .map(squash)
+    .flatMap((segment): ListedRoom[] => {
+      const written = segment.text.split(/\s\/\s/).map(squash);
+      const room = written
         .toReversed()
         .map((part) => ({ part, room: roomLabel(part.replace(/-/g, " ")) }))
         .find((entry) => entry.room)?.room;
@@ -213,7 +215,7 @@ function readRoomList(segments: Segment[]): ResidenceRoom[] {
         (other) => other.x > segment.x + segment.width && Math.abs(other.y - segment.y) < segment.height * 0.6 && /^[\d.,]+$/.test(other.text),
       );
       const areaSqm = size ? (parseNumber(size.text) ?? undefined) : undefined;
-      return room && areaSqm ? [{ ...room, areaSqm }] : [];
+      return room && areaSqm ? [{ ...room, areaSqm, written }] : [];
     });
 }
 
@@ -277,7 +279,7 @@ function readSheet(page: PageLayout, sourceFor: (page: number) => Source): Omit<
         bathrooms: baths ? Number(baths[1]) + (baths[2] ? 0.5 : 0) : bathroomsIn(rooms),
         interiorSqm: areas.interiorSqm,
         exteriorSqm: areas.exteriorSqm,
-        rooms: rooms.length > 0 ? rooms : undefined,
+        rooms: rooms.length > 0 ? rooms.map(({ name, kind, areaSqm }) => ({ name, kind, areaSqm })) : undefined,
         source: sourceFor(page.number),
         confidence,
       };

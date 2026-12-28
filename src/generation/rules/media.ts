@@ -1,6 +1,6 @@
 import type { ModelAmenity, ModelImage, ModelResidence, PlanRoom, Source } from "../model";
 import { slugId } from "../model";
-import { columnBelow, headingOf, type Box, type PageLayout } from "../pdf/layout";
+import { columnBelow, headingOf, type Box, type PageLayout, type Segment } from "../pdf/layout";
 import { categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
 import { withoutPanoramaWords } from "../panorama";
 import type { Recognition } from "../vision/subjects";
@@ -165,11 +165,24 @@ export function readAmenityList(page: PageLayout, source: Source): ModelAmenity[
 
 export type PlanLabel = { name: string; kind: PlanRoom["kind"]; areaSqm?: number; x: number; y: number };
 
+/** A schedule beside the drawing names the same rooms, in lines set closely under one another. */
+function isListed(segment: Segment, segments: Segment[]): boolean {
+  const column = segments
+    .filter((other) => Math.abs(other.x - segment.x) < 2 && /^\p{L}{2}/u.test(other.text))
+    .toSorted((a, b) => a.y - b.y);
+  const follows = (index: number) => column[index + 1] !== undefined && column[index + 1]!.y - column[index]!.y < column[index]!.height * 2.6;
+  const at = column.indexOf(segment);
+  let [first, last] = [at, at];
+  while (first > 0 && follows(first - 1)) first -= 1;
+  while (last >= 0 && follows(last)) last += 1;
+  return at >= 0 && last - first >= 3;
+}
+
 /** Room names printed on a drawing, with any measurement written beneath them. Points are page units. */
 export function planLabels(page: PageLayout): PlanLabel[] {
   return page.segments.flatMap((segment) => {
     const room = roomLabel(segment.text);
-    if (!room) {
+    if (!room || isListed(segment, page.segments)) {
       return [];
     }
     const centre = segment.x + segment.width / 2;
