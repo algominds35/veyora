@@ -78,6 +78,25 @@ export function regionBounds(polygon: Point[]): Region {
   return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
 }
 
+/** The centre of the area a polygon covers, which stays on an uneven shape better than the average corner. */
+export function centreOf(polygon: Point[]): Point {
+  let area = 0;
+  let x = 0;
+  let y = 0;
+  polygon.forEach((point, index) => {
+    const next = polygon[(index + 1) % polygon.length]!;
+    const cross = point.x * next.y - next.x * point.y;
+    area += cross;
+    x += (point.x + next.x) * cross;
+    y += (point.y + next.y) * cross;
+  });
+  if (Math.abs(area) < 1e-9) {
+    const bounds = regionBounds(polygon);
+    return { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 };
+  }
+  return { x: clamp(x / (3 * area), 0, 1), y: clamp(y / (3 * area), 0, 1) };
+}
+
 /** Keeps a picture that is larger than its frame from showing an empty edge. */
 export function keepCovered(container: Size, box: FittedImageBox): FittedImageBox {
   const settle = (offset: number, rendered: number, available: number) =>

@@ -61,3 +61,14 @@ export function floorSummary(residences: Residence[]): string {
   const available = residences.filter((residence) => residence.availability === "available").length;
   return `${count}, ${available === 0 ? "none" : available} available`;
 }
+
+/** What a floor is marked with: available as soon as one of its residences is. */
+export function floorAvailability(residences: Residence[]): Availability | undefined {
+  const order: Availability[] = ["available", "coming_soon", "reserved", "sold"];
+  return order.find((status) => residences.some((residence) => residence.availability === status));
+}
+
+/** What a floor is called where there is only room for a character or two. */
+export function floorMarker(level: number): string {
+  return level === 0 ? "G" : String(level);
+}

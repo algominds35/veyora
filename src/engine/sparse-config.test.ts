@@ -3,10 +3,9 @@ import { describe, it } from "node:test";
 import { aurelisShowroom } from "../data/aurelis";
 import { formatPrice, residenceFacts } from "./format";
 import { indexShowroom } from "./index-config";
-import { hotspotView, mediaForView, residenceEntryView, residenceView } from "./navigation";
+import { mediaForView, residenceEntryView, residenceView, targetView } from "./navigation";
 import { parseShowroomConfig } from "./parse";
-import type { VisualizationMode } from "./schema";
-import { selectVisualizationMode } from "./visualization-mode";
+import { modeForMedia, modesForMedia } from "./visualization-mode";
 
 const sparse = {
   schemaVersion: 1,
@@ -76,21 +75,35 @@ describe("showrooms built from incomplete brochures", () => {
   it("follows hotspots by target rather than by scene id", () => {
     const index = indexShowroom(aurelisShowroom);
     const { hotspots } = index.scenes.get("scene-floors")!;
-    const target = (id: string) => hotspotView(hotspots.find((entry) => entry.id === id)!, aurelisShowroom, index);
+    const target = (id: string) => targetView(hotspots.find((entry) => entry.id === id)!.target, aurelisShowroom, index);
     assert.deepEqual(target("hs-floor-3"), { kind: "residences", floorId: "floor-3" });
     assert.deepEqual(target("hs-res-3a"), { kind: "plan", residenceId: "res-3a", planId: "res-3a-plan" });
   });
 
-  it("keeps a showroom usable when a 3D model has no viewer", () => {
-    const assets = [
-      ...parseShowroomConfig(sparse).assets,
-      { id: "m1", kind: "model_3d" as const, src: "/tower.glb", alt: "Model" },
-    ];
-    const selection = selectVisualizationMode({ assets, preferredMode: "realtime_3d" });
-    assert.equal(selection.mode, "image_cinematic");
-    assert.equal(selection.genuine3dAvailable, true);
+  it("offers 360° and 3D only for real files, and only where they can be drawn", () => {
+    const base = parseShowroomConfig(sparse);
+    const config = parseShowroomConfig({
+      ...sparse,
+      assets: [
+        ...base.assets,
+        { id: "m1", kind: "model_3d", src: "/tower.glb", alt: "Model" },
+        { id: "p1", kind: "panorama", src: "/roof.jpg", alt: "Roof" },
+      ],
+      scenes: [
+        { ...sparse.scenes[0], model: { assetId: "m1" } },
+        { id: "roof", type: "gallery", title: "Roof", panoramaAssetId: "p1", visualizationMode: "panorama" },
+      ],
+    });
+    const index = indexShowroom(config);
+    const outside = mediaForView({ kind: "exterior" }, config, index);
+    const roof = mediaForView({ kind: "gallery", sceneId: "roof" }, config, index);
+    assert.deepEqual(modesForMedia(outside, { webgl: true }), ["image_cinematic", "realtime_3d"]);
+    assert.deepEqual(modesForMedia(outside, { webgl: false }), ["image_cinematic"]);
+    assert.deepEqual(modesForMedia(roof, { webgl: true }), ["panorama"]);
+    assert.equal(modeForMedia(outside, { webgl: true }, "realtime_3d"), "realtime_3d");
+    assert.equal(modeForMedia(roof, { webgl: true }, "realtime_3d"), "panorama");
 
-    const withViewer = new Set<VisualizationMode>(["image_cinematic", "realtime_3d"]);
-    assert.equal(selectVisualizationMode({ assets }, withViewer).mode, "realtime_3d");
+    const pictures = mediaForView({ kind: "exterior" }, base, indexShowroom(base));
+    assert.deepEqual(modesForMedia(pictures, { webgl: true }), ["image_cinematic"]);
   });
 });

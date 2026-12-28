@@ -1,20 +1,12 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
 import type { CSSProperties } from "react";
 import { projectNormalizedPoint, regionBounds } from "../geometry";
 import { hoverHandlers } from "../hover";
-import type { Availability, Hotspot, Point } from "../schema";
+import type { Hotspot, Point } from "../schema";
 import { AvailabilityDot } from "./AvailabilityDot";
+import { HotspotPill, type HotspotCaption } from "./HotspotPill";
 import { CAMERA_TRANSITION, type StageFrame } from "./SceneStage";
-
-export type HotspotCaption = {
-  title: string;
-  detail?: string;
-  availability?: Availability;
-  /** Shown on the building before a buyer points at anything. */
-  marker?: string;
-};
 
 type HotspotHandlers = {
   hotspots: Hotspot[];
@@ -34,8 +26,13 @@ export function HotspotRegions({
   onSelect,
   spotlight,
   tone,
-}: HotspotHandlers & { spotlight?: Point[]; tone: "photo" | "plan" }) {
-  const highlight = tone === "plan" ? "var(--accent)" : "var(--paper)";
+  tint,
+}: HotspotHandlers & {
+  spotlight?: Point[];
+  tone: "photo" | "plan";
+  /** A colour that stays on the region, such as its availability. */
+  tint?: (hotspot: Hotspot) => string | undefined;
+}) {
   return (
     <svg
       className="pointer-events-none absolute inset-0 h-full w-full"
@@ -56,6 +53,9 @@ export function HotspotRegions({
           return null;
         }
         const active = hotspot.id === activeId;
+        const colour = tint?.(hotspot);
+        const highlight = colour ?? (tone === "plan" ? "var(--accent)" : "var(--paper)");
+        const idle = colour ? { fill: 0.16, stroke: 0.75 } : { fill: 0, stroke: tone === "plan" ? 0 : 0.28 };
         return (
           <polygon
             key={hotspot.id}
@@ -63,10 +63,10 @@ export function HotspotRegions({
             points={toPoints(hotspot.polygon)}
             className="pointer-events-auto cursor-pointer transition-[fill-opacity,stroke-opacity] duration-300"
             fill={highlight}
-            fillOpacity={active ? (tone === "plan" ? 0.2 : 0.34) : 0}
+            fillOpacity={active ? (colour ? 0.42 : tone === "plan" ? 0.2 : 0.34) : idle.fill}
             stroke={highlight}
-            strokeOpacity={active ? 0.95 : tone === "plan" ? 0 : 0.28}
-            strokeWidth={active ? 2 : 1}
+            strokeOpacity={active ? 0.95 : idle.stroke}
+            strokeWidth={active ? 2.5 : colour ? 1.5 : 1}
             vectorEffect="non-scaling-stroke"
             {...hoverHandlers((over) => onActivate(over ? hotspot.id : null))}
             onClick={() => onSelect(hotspot)}
@@ -130,10 +130,11 @@ export function HotspotLabels({
           {marker ? (
             <span
               aria-hidden
-              className={`pointer-events-none absolute top-0 left-0 rounded-sm px-1.5 py-0.5 text-[11px] leading-4 tabular-nums transition-colors ${active ? "bg-paper text-ink" : "bg-ink/55 text-paper"}`}
+              className={`pointer-events-none absolute top-0 left-0 flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-[11px] leading-4 tabular-nums transition-colors ${active ? "bg-paper text-ink" : "bg-ink/55 text-paper"}`}
               style={place(Math.max(edge.x + 4, 6), edge.y, "translateY(-50%)")}
             >
               {marker}
+              {availability ? <AvailabilityDot availability={availability} /> : null}
             </span>
           ) : null}
           <button
@@ -146,20 +147,6 @@ export function HotspotLabels({
             {detail ? <span className="text-xs text-muted">{detail}</span> : null}
           </button>
         </div>
-      );
-    }
-
-    if (hotspot.kind === "residence") {
-      return (
-        <button
-          key={hotspot.id}
-          {...handlers}
-          className={`absolute top-0 left-0 flex items-center gap-2 rounded-sm px-3 py-2 text-[13px] whitespace-nowrap shadow-lg transition-colors ${active ? "bg-ink text-paper" : "bg-paper text-ink"}`}
-          style={place(point.x, point.y, "translate(-50%, -50%)")}
-        >
-          {availability ? <AvailabilityDot availability={availability} /> : null}
-          {compact ? (marker ?? title) : title}
-        </button>
       );
     }
 
@@ -183,15 +170,18 @@ export function HotspotLabels({
     }
 
     return (
-      <button
+      <HotspotPill
         key={hotspot.id}
-        {...handlers}
-        className={`absolute top-0 left-0 flex items-center gap-1.5 rounded-full py-2 pr-2.5 pl-3.5 text-[13px] leading-4 whitespace-nowrap shadow-lg transition-colors ${active ? "bg-accent text-paper" : "bg-paper/95 text-ink"}`}
+        hotspot={hotspot}
+        caption={{ title, detail, availability, marker }}
+        active={active}
+        compact={compact}
+        onActivate={onActivate}
+        onSelect={onSelect}
+        tabIndex={handlers.tabIndex}
+        className="absolute top-0 left-0"
         style={place(point.x, point.y, "translate(-50%, -50%)")}
-      >
-        {title}
-        <ArrowUpRight size={14} aria-hidden />
-      </button>
+      />
     );
   });
 }

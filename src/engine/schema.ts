@@ -51,6 +51,8 @@ export const assetKindSchema = z.enum([
 ]);
 
 export const sceneTypeSchema = z.enum([
+  /** The whole site: several buildings, gardens and shared places. */
+  "development",
   "exterior",
   "floor_explorer",
   "residence_selector",
@@ -58,15 +60,20 @@ export const sceneTypeSchema = z.enum([
   "room",
   "amenity",
   "gallery",
+  /** A plan of the site, used for the map buyers find their way with. */
+  "site_map",
   "booking",
 ]);
 
 export const hotspotKindSchema = z.enum([
+  "building",
   "floor",
   "residence",
   "room",
   "amenity",
   "navigation",
+  /** Something worth pointing out in a picture, such as a material. It explains and leads nowhere. */
+  "feature",
 ]);
 
 export const confidenceSchema = z.enum(["verified", "suggested", "unverified"]);
@@ -100,6 +107,7 @@ export const contactSchema = z.object({
 
 export const hotspotTargetSchema = z.object({
   sceneId: z.string().optional(),
+  buildingId: z.string().optional(),
   floorId: z.string().optional(),
   residenceId: z.string().optional(),
   roomId: z.string().optional(),
@@ -110,10 +118,18 @@ export const hotspotSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   kind: hotspotKindSchema,
+  detail: z.string().min(1).optional(),
+  /** Share of the width and height of the image it is on. In a panorama that is a direction. */
   position: pointSchema,
   polygon: z.array(pointSchema).min(3).optional(),
   target: hotspotTargetSchema,
   confidence: confidenceSchema.default("verified"),
+});
+
+/** Parts of a 3D model that stand for something buyers can open, by the name they have in the file. */
+export const sceneModelSchema = z.object({
+  assetId: z.string().min(1),
+  nodes: z.array(z.object({ node: z.string().min(1), target: hotspotTargetSchema })).default([]),
 });
 
 export const transitionSchema = z.object({
@@ -127,6 +143,10 @@ export const sceneSchema = z.object({
   title: z.string().min(1),
   summary: z.string().optional(),
   mediaAssetId: z.string().optional(),
+  /** A full equirectangular panorama of the same place, with places marked on that image. */
+  panoramaAssetId: z.string().optional(),
+  panoramaHotspots: z.array(hotspotSchema).optional(),
+  model: sceneModelSchema.optional(),
   floorPlanId: z.string().optional(),
   buildingId: z.string().optional(),
   floorId: z.string().optional(),
@@ -257,6 +277,7 @@ export type MediaAsset = z.infer<typeof mediaAssetSchema>;
 export type Branding = z.infer<typeof brandingSchema>;
 export type Contact = z.infer<typeof contactSchema>;
 export type Hotspot = z.infer<typeof hotspotSchema>;
+export type HotspotTarget = z.infer<typeof hotspotTargetSchema>;
 export type Scene = z.infer<typeof sceneSchema>;
 export type Room = z.infer<typeof roomSchema>;
 export type FloorPlan = z.infer<typeof floorPlanSchema>;

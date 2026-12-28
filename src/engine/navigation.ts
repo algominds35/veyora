@@ -1,22 +1,55 @@
+import { imageUrl } from "./images";
 import type { ShowroomIndex } from "./index-config";
-import type { FloorPlan, Hotspot, MediaAsset, Point, Residence, Room, Scene, ShowroomConfig } from "./schema";
+import type {
+  Building,
+  Floor,
+  FloorPlan,
+  Hotspot,
+  HotspotTarget,
+  MediaAsset,
+  Point,
+  Residence,
+  Room,
+  Scene,
+  ShowroomConfig,
+} from "./schema";
 
 export type View =
   | { kind: "exterior" }
-  | { kind: "floors" }
+  | { kind: "floors"; buildingId?: string }
   | { kind: "residences"; floorId?: string }
   | { kind: "plan"; residenceId: string; planId?: string }
   | { kind: "room"; residenceId: string; roomId: string }
   | { kind: "amenities"; amenityId: string }
   | { kind: "gallery"; sceneId: string };
 
+export type ModelMedia = {
+  src: string;
+  /** Named parts buyers can open from this view. */
+  regions: { node: string; hotspot: Hotspot }[];
+  /** Parts the camera should frame. Empty means the whole model. */
+  focus: string[];
+};
+
 export type SceneMedia = {
+  /** Empty when only a panorama or a model was supplied. */
   src: string;
   alt: string;
   hotspots: Hotspot[];
   focalPoint?: Point;
   /** Part of the picture the camera should move to. */
   focus?: Point[];
+  panorama?: { src: string; start?: Point; hotspots: Hotspot[] };
+  model?: ModelMedia;
+};
+
+/** Where a buyer is, from the whole site down to one room. */
+export type Place = {
+  building?: Building;
+  floor?: Floor;
+  residence?: Residence;
+  room?: Room;
+  amenityId?: string;
 };
 
 /** The first screen of the residence search, or null when no residences were supplied. */
@@ -24,9 +57,8 @@ export function residenceEntryView(config: ShowroomConfig): View | null {
   if (config.residences.length === 0) {
     return null;
   }
-  return config.floors.some((floor) => floor.residenceIds.length > 0)
-    ? { kind: "floors" }
-    : { kind: "residences" };
+  const first = config.floors.find((floor) => floor.residenceIds.length > 0);
+  return first ? { kind: "floors", buildingId: first.buildingId } : { kind: "residences" };
 }
 
 /** Residences on a floor, or every residence when the floor is not known. */
@@ -43,6 +75,15 @@ export function residencesForView(
     .filter((residence): residence is Residence => residence !== undefined);
 }
 
+export function floorsOf(config: ShowroomConfig, buildingId: string | undefined): Floor[] {
+  return buildingId ? config.floors.filter((floor) => floor.buildingId === buildingId) : config.floors;
+}
+
+export function residencesOf(config: ShowroomConfig, buildingId: string): Residence[] {
+  const ids = new Set(floorsOf(config, buildingId).flatMap((floor) => floor.residenceIds));
+  return config.residences.filter((residence) => ids.has(residence.id));
+}
+
 /** Residences whose floor is unknown would otherwise be unreachable from the floor list. */
 export function hasUnplacedResidences(config: ShowroomConfig): boolean {
   const placed = new Set(config.floors.flatMap((floor) => floor.residenceIds));
@@ -53,12 +94,8 @@ export function residenceView(residence: Residence): View {
   return { kind: "plan", residenceId: residence.id, planId: residence.floorPlanIds[0] };
 }
 
-export function hotspotView(
-  hotspot: Hotspot,
-  config: ShowroomConfig,
-  index: ShowroomIndex,
-): View | null {
-  const { floorId, residenceId, roomId, amenityId, sceneId } = hotspot.target;
+export function targetView(target: HotspotTarget, config: ShowroomConfig, index: ShowroomIndex): View | null {
+  const { buildingId, floorId, residenceId, roomId, amenityId, sceneId } = target;
   if (roomId) {
     const room = index.rooms.get(roomId);
     return room ? { kind: "room", residenceId: room.residenceId, roomId } : null;
@@ -70,6 +107,9 @@ export function hotspotView(
   if (floorId) {
     return { kind: "residences", floorId };
   }
+  if (buildingId) {
+    return { kind: "floors", buildingId };
+  }
   if (amenityId) {
     return { kind: "amenities", amenityId };
   }
@@ -77,30 +117,103 @@ export function hotspotView(
   if (scene?.type === "floor_explorer" || scene?.type === "residence_selector") {
     return residenceEntryView(config);
   }
-  return scene?.type === "exterior" ? { kind: "exterior" } : null;
+  return scene?.type === "exterior" || scene?.type === "development" ? { kind: "exterior" } : null;
+}
+
+export function placeOf(view: View, config: ShowroomConfig, index: ShowroomIndex): Place {
+  const above = (floor: Floor | undefined) => ({ floor, building: index.buildings.get(floor?.buildingId ?? "") });
+  switch (view.kind) {
+    case "floors":
+      return { building: index.buildings.get(view.buildingId ?? "") ?? config.buildings[0] };
+    case "residences":
+      return above(index.floors.get(view.floorId ?? ""));
+    case "plan":
+    case "room": {
+      const residence = index.residences.get(view.residenceId);
+      return {
+        ...above(index.floors.get(residence?.floorId ?? "")),
+        residence,
+        room: view.kind === "room" ? index.rooms.get(view.roomId) : undefined,
+      };
+    }
+    case "amenities":
+      return { amenityId: view.amenityId };
+    default:
+      return {};
+  }
+}
+
+/** The hotspot that leads to where the buyer just was, so the camera can pull back from it. */
+export function hotspotToward(hotspots: Hotspot[], place: Place): Hotspot | undefined {
+  const leadsTo = (key: keyof HotspotTarget, id: string | undefined) =>
+    id ? hotspots.find((hotspot) => hotspot.target[key] === id) : undefined;
+  return (
+    leadsTo("roomId", place.room?.id) ??
+    leadsTo("residenceId", place.residence?.id) ??
+    leadsTo("floorId", place.floor?.id) ??
+    leadsTo("buildingId", place.building?.id) ??
+    leadsTo("amenityId", place.amenityId)
+  );
+}
+
+const DEPTH: Record<View["kind"], number> = {
+  exterior: 0,
+  floors: 1,
+  amenities: 1,
+  gallery: 1,
+  residences: 2,
+  plan: 3,
+  room: 4,
+};
+
+export function isStepBack(from: View, to: View): boolean {
+  return DEPTH[to.kind] < DEPTH[from.kind];
 }
 
 /** Property images that are not tied to a particular residence or amenity. */
 export function galleryScenes(config: ShowroomConfig): Scene[] {
-  return config.scenes.filter((scene) => scene.type === "gallery" && scene.mediaAssetId);
+  return config.scenes.filter((scene) => scene.type === "gallery" && (scene.mediaAssetId ?? scene.panoramaAssetId));
+}
+
+/** A drawn site plan, or the picture of the whole development when there is no plan. */
+export function siteMapScene(config: ShowroomConfig): Scene | undefined {
+  const withPicture = config.scenes.filter((scene) => scene.mediaAssetId);
+  return (
+    withPicture.find((scene) => scene.type === "site_map") ?? withPicture.find((scene) => scene.type === "development")
+  );
+}
+
+/** The picture that stands for a room in small sizes. */
+export function roomAsset(room: Room, index: ShowroomIndex): MediaAsset | undefined {
+  const scene = index.scenes.get(room.sceneId);
+  return index.assets.get(scene?.mediaAssetId ?? room.galleryAssetIds[0] ?? scene?.panoramaAssetId ?? "");
 }
 
 export function roomHasImage(room: Room, index: ShowroomIndex): boolean {
-  return Boolean(index.scenes.get(room.sceneId)?.mediaAssetId ?? room.galleryAssetIds[0]);
+  return roomAsset(room, index) !== undefined;
 }
 
 /**
  * A region drawn on a building claims that a floor or residence is really there, so buyers only
  * see the ones a person has verified. Everything else stays reachable from the lists.
  */
-function buildingRegions(config: ShowroomConfig, kind: "floor" | "residence"): Hotspot[] {
-  return (explorerScene(config)?.hotspots ?? []).filter(
-    (hotspot) => hotspot.kind === kind && hotspot.confidence === "verified",
+function verified(hotspots: Hotspot[] | undefined, kind?: Hotspot["kind"]): Hotspot[] {
+  return (hotspots ?? []).filter(
+    (hotspot) => hotspot.confidence === "verified" && (kind === undefined || hotspot.kind === kind),
   );
 }
 
-export function hasFloorRegions(config: ShowroomConfig): boolean {
-  return buildingRegions(config, "floor").length > 0;
+/** The picture of one building, or a picture that is not tied to any building. */
+function buildingScene(config: ShowroomConfig, buildingId: string | undefined): Scene | undefined {
+  const scenes = config.scenes.filter((scene) => scene.type === "floor_explorer");
+  if (!buildingId) {
+    return scenes[0];
+  }
+  return (
+    scenes.find((scene) => scene.buildingId === buildingId) ??
+    scenes.find((scene) => !scene.buildingId) ??
+    (config.buildings.length < 2 ? scenes[0] : undefined)
+  );
 }
 
 /** The plan that shows a room, and where the room is on it. */
@@ -135,14 +248,64 @@ export function roomsOnPlan(
   return rooms.filter((room) => here.has(room.id) || !elsewhere.some((level) => level.has(room.id)));
 }
 
-function explorerScene(config: ShowroomConfig): Scene | undefined {
-  return config.scenes.find((scene) => scene.type === "floor_explorer");
+function describeTarget(target: HotspotTarget, index: ShowroomIndex): Pick<Hotspot, "label" | "kind"> {
+  const { residenceId = "", floorId = "", buildingId = "", amenityId = "" } = target;
+  const residence = index.residences.get(residenceId);
+  if (residence) return { label: residence.name, kind: "residence" };
+  const floor = index.floors.get(floorId);
+  if (floor) return { label: floor.label, kind: "floor" };
+  const building = index.buildings.get(buildingId);
+  if (building) return { label: building.name, kind: "building" };
+  return { label: index.amenities.get(amenityId)?.name ?? "", kind: "amenity" };
 }
 
-function toMedia(asset: MediaAsset | undefined, hotspots: Hotspot[] = []): SceneMedia | null {
-  return asset
-    ? { src: asset.src, alt: asset.alt, focalPoint: asset.focalPoint, hotspots }
-    : null;
+/** A model is one continuous scene: the camera moves through it, and each view opens other parts. */
+function modelForView(view: View, config: ShowroomConfig, index: ShowroomIndex): ModelMedia | undefined {
+  const { building } = placeOf(view, config, index);
+  const scenes = config.scenes.filter((scene) => scene.model);
+  const scene =
+    scenes.find((entry) => entry.buildingId !== undefined && entry.buildingId === building?.id) ??
+    scenes.find((entry) => !entry.buildingId);
+  const asset = index.assets.get(scene?.model?.assetId ?? "");
+  if (!scene?.model || !asset) {
+    return undefined;
+  }
+
+  const parts = (accept: (target: HotspotTarget) => boolean) =>
+    scene.model!.nodes.filter(({ target }) => accept(target));
+  const floors = parts(
+    ({ floorId }) => floorId !== undefined && (!building || index.floors.get(floorId)?.buildingId === building.id),
+  );
+  const places = parts((target) => target.buildingId !== undefined || target.amenityId !== undefined);
+  let open = floors;
+  let focus: typeof floors = [];
+
+  if (view.kind === "exterior") {
+    open = places.some(({ target }) => target.buildingId) ? places : [...places, ...floors];
+  } else if (view.kind === "floors") {
+    focus = places.filter(({ target }) => target.buildingId !== undefined && target.buildingId === building?.id);
+    if (focus.length === 0) focus = floors;
+  } else if (view.kind === "residences") {
+    const homes = new Set(residencesForView(config, index, view.floorId).map((residence) => residence.id));
+    open = parts(({ residenceId }) => residenceId !== undefined && homes.has(residenceId));
+    focus = floors.filter(({ target }) => target.floorId === view.floorId);
+    if (focus.length === 0) focus = open;
+  }
+
+  return {
+    src: asset.src,
+    focus: focus.map(({ node }) => node),
+    regions: open.map(({ node, target }) => ({
+      node,
+      hotspot: {
+        id: `model:${node}`,
+        ...describeTarget(target, index),
+        position: { x: 0.5, y: 0.5 },
+        target,
+        confidence: "verified",
+      },
+    })),
+  };
 }
 
 export function mediaForView(
@@ -152,29 +315,55 @@ export function mediaForView(
 ): SceneMedia | null {
   const assetOf = (id: string | undefined) => (id ? index.assets.get(id) : undefined);
   const entry = index.scenes.get(config.entrySceneId);
+  const toMedia = (
+    asset: MediaAsset | undefined,
+    hotspots: Hotspot[] = [],
+    extra: { scene?: Scene; model?: ModelMedia } = {},
+  ): SceneMedia | null => {
+    const panorama = assetOf(extra.scene?.panoramaAssetId);
+    if (!asset && !panorama && !extra.model) {
+      return null;
+    }
+    return {
+      src: asset?.src ?? "",
+      alt: asset?.alt ?? panorama?.alt ?? config.branding.displayName,
+      focalPoint: asset?.focalPoint,
+      hotspots,
+      panorama: panorama && {
+        src: imageUrl(panorama.src, "panorama"),
+        start: panorama.focalPoint,
+        hotspots: extra.scene?.panoramaHotspots ?? [],
+      },
+      model: extra.model,
+    };
+  };
 
   switch (view.kind) {
     case "exterior": {
-      const own = entry?.hotspots ?? [];
-      const sharesPicture = entry?.mediaAssetId === explorerScene(config)?.mediaAssetId;
+      const explorer = buildingScene(config, undefined);
+      const sharesPicture = entry?.mediaAssetId === explorer?.mediaAssetId;
       return toMedia(
         assetOf(entry?.mediaAssetId),
-        sharesPicture ? [...own, ...buildingRegions(config, "floor")] : own,
+        [...verified(entry?.hotspots), ...(sharesPicture && entry !== explorer ? verified(explorer?.hotspots, "floor") : [])],
+        { scene: entry, model: modelForView(view, config, index) },
       );
     }
-    case "floors":
-      return toMedia(
-        assetOf(explorerScene(config)?.mediaAssetId ?? entry?.mediaAssetId),
-        buildingRegions(config, "floor"),
-      );
+    case "floors": {
+      const scene = buildingScene(config, view.buildingId);
+      return toMedia(assetOf(scene?.mediaAssetId ?? entry?.mediaAssetId), verified(scene?.hotspots, "floor"), {
+        model: modelForView(view, config, index),
+      });
+    }
     case "residences": {
+      const scene = buildingScene(config, index.floors.get(view.floorId ?? "")?.buildingId);
       const media = toMedia(
-        assetOf(explorerScene(config)?.mediaAssetId ?? entry?.mediaAssetId),
-        buildingRegions(config, "residence").filter(
+        assetOf(scene?.mediaAssetId ?? entry?.mediaAssetId),
+        verified(scene?.hotspots, "residence").filter(
           (hotspot) => index.residences.get(hotspot.target.residenceId ?? "")?.floorId === view.floorId,
         ),
+        { model: modelForView(view, config, index) },
       );
-      const floor = buildingRegions(config, "floor").find((hotspot) => hotspot.target.floorId === view.floorId);
+      const floor = verified(scene?.hotspots, "floor").find((hotspot) => hotspot.target.floorId === view.floorId);
       return media && { ...media, focus: floor?.polygon };
     }
     case "plan": {
@@ -187,14 +376,19 @@ export function mediaForView(
     case "room": {
       const room = index.rooms.get(view.roomId);
       const scene = room ? index.scenes.get(room.sceneId) : undefined;
-      return toMedia(assetOf(scene?.mediaAssetId ?? room?.galleryAssetIds[0]), scene?.hotspots);
+      return toMedia(assetOf(scene?.mediaAssetId ?? room?.galleryAssetIds[0]), scene?.hotspots, { scene });
     }
-    case "amenities":
-      return toMedia(
-        assetOf(index.amenities.get(view.amenityId)?.assetId) ?? assetOf(entry?.mediaAssetId),
+    case "amenities": {
+      const amenity = index.amenities.get(view.amenityId);
+      const scene = index.scenes.get(amenity?.sceneId ?? "");
+      return (
+        toMedia(assetOf(amenity?.assetId ?? scene?.mediaAssetId), scene?.hotspots, { scene }) ?? toMedia(assetOf(entry?.mediaAssetId))
       );
-    case "gallery":
-      return toMedia(assetOf(index.scenes.get(view.sceneId)?.mediaAssetId));
+    }
+    case "gallery": {
+      const scene = index.scenes.get(view.sceneId);
+      return toMedia(assetOf(scene?.mediaAssetId), scene?.hotspots, { scene });
+    }
   }
 }
 
@@ -207,9 +401,12 @@ export function upcomingImages(view: View, config: ShowroomConfig, index: Showro
   switch (view.kind) {
     case "exterior":
       next.push(residenceEntryView(config));
+      (index.scenes.get(config.entrySceneId)?.hotspots ?? []).forEach((hotspot) =>
+        next.push(targetView(hotspot.target, config, index)),
+      );
       break;
     case "floors":
-      config.floors.forEach((floor) => add(index.residences.get(floor.residenceIds[0] ?? "")));
+      floorsOf(config, view.buildingId).forEach((floor) => add(index.residences.get(floor.residenceIds[0] ?? "")));
       break;
     case "residences":
       residencesForView(config, index, view.floorId).slice(0, 6).forEach(add);
@@ -231,6 +428,6 @@ export function upcomingImages(view: View, config: ShowroomConfig, index: Showro
       break;
     }
   }
-  const sources = next.flatMap((entry) => (entry ? (mediaForView(entry, config, index)?.src ?? []) : []));
+  const sources = next.flatMap((entry) => (entry ? (mediaForView(entry, config, index)?.src || []) : []));
   return [...new Set(sources)];
 }

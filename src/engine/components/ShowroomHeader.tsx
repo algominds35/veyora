@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Expand, Menu, Shrink, X } from "lucide-react";
+import { Expand, Map as MapIcon, Menu, Shrink, X } from "lucide-react";
 import { useState } from "react";
 
 export type NavigationItem = { label: string; current: boolean; onSelect: () => void };
@@ -11,6 +11,8 @@ type ShowroomHeaderProps = {
   notice?: string;
   items: NavigationItem[];
   onHome: () => void;
+  /** Left out when there is only one place to be. */
+  onMap?: () => void;
   onPaper: boolean;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
@@ -21,6 +23,7 @@ export function ShowroomHeader({
   notice,
   items,
   onHome,
+  onMap,
   onPaper,
   fullscreen,
   onToggleFullscreen,
@@ -52,7 +55,12 @@ export function ShowroomHeader({
           </button>
         ))}
       </nav>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 @3xl:gap-2">
+        {onMap ? (
+          <button type="button" onClick={onMap} aria-label="Map" className="flex size-10 items-center justify-center">
+            <MapIcon size={18} />
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={onToggleFullscreen}
