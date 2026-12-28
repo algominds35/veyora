@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { availabilitySchema, currencySchema, roomSchema, templateIdSchema } from "@/engine/schema";
+import { availabilitySchema, currencySchema, pointSchema, roomSchema, templateIdSchema } from "@/engine/schema";
 
 export const sourceSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -42,6 +42,8 @@ export const modelResidenceSchema = z.object({
   unitNumber: z.string().min(1),
   name: z.string().min(1),
   typeLabel: z.string().optional(),
+  /** Which building it is in, when the development has more than one. */
+  building: z.string().min(1).optional(),
   level: z.number().int().optional(),
   bedrooms: z.number().int().nonnegative().optional(),
   bathrooms: z.number().nonnegative().optional(),
@@ -75,6 +77,8 @@ export const modelImageSchema = z.object({
   roomName: z.string().optional(),
   /** Residences this image is known to show. Empty means it is not established. */
   residenceIds: z.array(z.string()),
+  /** Set only on true 360° panoramas. */
+  projection: z.literal("equirectangular").optional(),
   /** Left out of the showroom by the customer. */
   hidden: z.boolean().optional(),
   width: z.number().int().positive().optional(),
@@ -90,7 +94,32 @@ export const planRoomSchema = z.object({
   /** Normalized position of the room label on the plan image. */
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
+  /** The outline of the room, when the customer drew it. */
+  polygon: z.array(pointSchema).min(3).optional(),
   confidence: confidenceLevelSchema,
+});
+
+export const markKindSchema = z.enum(["building", "floor", "residence", "amenity", "room", "feature"]);
+
+/** Something the customer pointed out on one of their pictures, which buyers can then select there. */
+export const markSchema = z.object({
+  assetId: z.string().min(1),
+  kind: markKindSchema,
+  /** Id of what it opens in the showroom, or of the feature itself. */
+  targetId: z.string().min(1),
+  label: z.string().min(1).optional(),
+  detail: z.string().min(1).optional(),
+  position: pointSchema,
+  polygon: z.array(pointSchema).min(3).max(60).optional(),
+});
+
+/** A 3D model file and the names of its parts, which tie them to floors and residences. */
+export const modelFileSchema = z.object({
+  assetId: z.string().min(1),
+  label: z.string().min(1),
+  mimeType: z.string(),
+  nodes: z.array(z.string()),
+  source: sourceSchema,
 });
 
 export const modelPlanSchema = z.object({
@@ -140,6 +169,8 @@ export const propertyModelSchema = z.object({
   amenities: z.array(modelAmenitySchema),
   images: z.array(modelImageSchema),
   plans: z.array(modelPlanSchema),
+  models: z.array(modelFileSchema).default([]),
+  marks: z.array(markSchema).default([]),
   notices: z.array(noticeSchema),
   dismissed: z.array(z.string()).default([]),
   /** Items the customer deleted, such as "residence:3B", so a new reading does not bring them back. */
@@ -156,6 +187,9 @@ export type ModelAmenity = z.infer<typeof modelAmenitySchema>;
 export type ModelImage = z.infer<typeof modelImageSchema>;
 export type ModelPlan = z.infer<typeof modelPlanSchema>;
 export type PlanRoom = z.infer<typeof planRoomSchema>;
+export type Mark = z.infer<typeof markSchema>;
+export type MarkKind = z.infer<typeof markKindSchema>;
+export type ModelFile = z.infer<typeof modelFileSchema>;
 export type PropertyFacts = z.infer<typeof propertyFactsSchema>;
 export type PropertyModel = z.infer<typeof propertyModelSchema>;
 

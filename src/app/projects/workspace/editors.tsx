@@ -15,6 +15,7 @@ import type {
   Source,
 } from "@/generation/model";
 import { Button, Field, inputClass } from "@/ui/controls";
+import { MarksButton } from "./marks-editor";
 
 export type Correct = (correction: Correction) => Promise<boolean>;
 
@@ -37,7 +38,7 @@ const CATEGORY_LABELS: Array<[ImageCategory, string]> = [
   ["logo", "Logo"],
 ];
 
-const ROOM_LABELS: Array<[RoomKind, string]> = [
+export const ROOM_LABELS: Array<[RoomKind, string]> = [
   ["living", "Living room"],
   ["kitchen", "Kitchen"],
   ["dining", "Dining room"],
@@ -171,6 +172,7 @@ function residenceDraft(residence: ModelResidence, model: PropertyModel) {
   return {
     name: residence.name,
     typeLabel: residence.typeLabel ?? "",
+    building: residence.building ?? "",
     level: text(residence.level),
     bedrooms: text(residence.bedrooms),
     bathrooms: text(residence.bathrooms),
@@ -206,7 +208,7 @@ export function ResidenceForm({
     for (const key of changed) {
       if (key === "priceOnRequest") {
         patch[key] = values[key] || null;
-      } else if (key === "name" || key === "typeLabel" || key === "currency" || key === "availability") {
+      } else if (key === "name" || key === "typeLabel" || key === "building" || key === "currency" || key === "availability") {
         patch[key] = values[key].trim() || null;
       } else {
         patch[key] = toNumber(values[key], key, model);
@@ -241,6 +243,7 @@ export function ResidenceForm({
       <div className="grid grid-cols-2 gap-3">
         {input("name", "Name")}
         {input("typeLabel", "Type")}
+        {input("building", "Building")}
         {input("level", "Floor", true)}
         <Field label="Availability">
           <select
@@ -542,6 +545,9 @@ export function ImageEditor({
             Use as opening image
           </Button>
         )}
+        {image.category === "unknown" || image.category === "logo" || image.hidden ? null : (
+          <MarksButton model={model} assetId={image.assetId} correct={correct} />
+        )}
         <Button
           variant="quiet"
           size="small"
@@ -582,6 +588,7 @@ export function PlanEditor({
         <Button type="submit" size="small">
           Save
         </Button>
+        <MarksButton model={model} assetId={plan.assetId} correct={correct} />
         <p className="w-full text-xs text-muted">{sourceLabel(plan.source)}</p>
       </div>
     </form>

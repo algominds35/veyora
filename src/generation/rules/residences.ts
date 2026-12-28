@@ -26,6 +26,7 @@ type Details = Partial<
   Pick<
     ModelResidence,
     | "typeLabel"
+    | "building"
     | "level"
     | "bedrooms"
     | "bathrooms"
@@ -42,6 +43,7 @@ type Column =
   | "unit"
   | "name"
   | "type"
+  | "building"
   | "level"
   | "bedrooms"
   | "bathrooms"
@@ -59,6 +61,7 @@ const HEADERS: Array<[Column, RegExp]> = [
   ["bathrooms", /^(?:no\.? of )?bath(?:room)?s?\b/i],
   ["exterior", /\b(?:exterior|external|terrace|balcony|garden|outdoor)\b/i],
   ["interior", /\b(?:interior|internal|gia|nia|area|size|living)\b/i],
+  ["building", /^(?:building|tower|block)(?: name)?$/i],
   ["level", /^(?:floor|level|storey|story)(?: (?:no\.?|number))?$/i],
   ["type", /\b(?:type|layout)\b/i],
   ["name", /^(?:residence |unit )?name$/i],
@@ -93,6 +96,11 @@ export function unitKey(unitNumber: string): string {
   return unitNumber.toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+/** Two buildings may both have a 3B, so the building is part of what identifies a home. */
+export function residenceKey({ building, unitNumber }: Pick<ModelResidence, "building" | "unitNumber">): string {
+  return building ? `${unitKey(building)}/${unitKey(unitNumber)}` : unitKey(unitNumber);
+}
+
 function compact<T extends Record<string, unknown>>(record: T): T {
   return Object.fromEntries(
     Object.entries(record).filter(([, value]) => value !== undefined && value !== null && value !== ""),
@@ -108,7 +116,7 @@ function buildResidence(
   void _unit;
   const confidence: ConfidenceLevel = unsure ? "uncertain" : "supported";
   return compact({
-    id: slugId("residence", identity.name),
+    id: slugId("residence", [facts.building, identity.name].filter(Boolean).join(" ")),
     ...identity,
     ...facts,
     source,
@@ -124,6 +132,8 @@ function readCell(column: Column, header: string, cell: string): Details {
   switch (column) {
     case "type":
       return { typeLabel: value };
+    case "building":
+      return { building: value };
     case "level": {
       const level = /^-?\d+$/.test(value) ? Number(value) : /^g(?:round)?$/i.test(value) ? 0 : levelIn(value);
       return level === null ? { unsure: true } : { level };
@@ -343,7 +353,7 @@ export function readResidences(pages: PageLayout[], sourceFor: (page: number) =>
     const cards = readCards(page, source);
     areaUnit ??= table.areaUnit ?? cards.areaUnit;
     for (const residence of [...table.residences, ...cards.residences]) {
-      const key = unitKey(residence.unitNumber);
+      const key = residenceKey(residence);
       const existing = found.get(key);
       found.set(key, existing ? { ...residence, ...existing } : residence);
     }

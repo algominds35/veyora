@@ -1,15 +1,19 @@
 import { z } from "zod";
-import { availabilitySchema, currencySchema, templateIdSchema } from "@/engine/schema";
+import { availabilitySchema, currencySchema, pointSchema, templateIdSchema } from "@/engine/schema";
 import {
   imageCategorySchema,
+  markKindSchema,
   propertyFactsSchema,
   roomKindSchema,
   slugId,
+  type Mark,
   type ModelResidence,
+  type PlanRoom,
   type PropertyModel,
   type Source,
 } from "./model";
-import { residenceIdentity, unitKey } from "./rules/residences";
+import { residenceIdentity, residenceKey, unitKey } from "./rules/residences";
+import { buildingsOf } from "./structure";
 
 const factField = z.enum(
   Object.keys(propertyFactsSchema.shape) as [
@@ -23,6 +27,7 @@ const residencePatchSchema = z
   .object({
     name: z.string().trim().min(1).max(80),
     typeLabel: z.string().trim().min(1).max(60).nullable(),
+    building: z.string().trim().min(1).max(60).nullable(),
     level: z.number().int().min(-10).max(200).nullable(),
     bedrooms: z.number().int().min(0).max(50).nullable(),
     bathrooms: z.number().min(0).max(50).nullable(),
@@ -35,6 +40,17 @@ const residencePatchSchema = z
   })
   .partial()
   .strict();
+
+const markInputSchema = z.object({
+  kind: markKindSchema,
+  /** Left out for a new feature or a new room. A room on a plan is known by its position in the list. */
+  targetId: z.string().min(1).max(200).optional(),
+  label: z.string().trim().min(1).max(60).optional(),
+  detail: z.string().trim().min(1).max(240).optional(),
+  roomKind: roomKindSchema.optional(),
+  position: pointSchema,
+  polygon: z.array(pointSchema).min(3).max(60).optional(),
+});
 
 const ids = z.array(z.string()).max(2000);
 
@@ -62,6 +78,8 @@ export const correctionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hide_image"), assetId: z.string(), hidden: z.boolean() }),
   z.object({ type: z.literal("set_cover"), assetId: z.string() }),
   z.object({ type: z.literal("set_plan"), assetId: z.string(), residenceIds: ids }),
+  z.object({ type: z.literal("set_marks"), assetId: z.string(), marks: z.array(markInputSchema).min(1).max(200) }),
+  z.object({ type: z.literal("remove_mark"), assetId: z.string(), kind: markKindSchema, targetId: z.string() }),
   z.object({ type: z.literal("add_amenity"), name: z.string().trim().min(2).max(80) }),
   z.object({ type: z.literal("remove_amenity"), id: z.string() }),
   z.object({ type: z.literal("set_template"), templateId: templateIdSchema }),
@@ -69,6 +87,7 @@ export const correctionSchema = z.discriminatedUnion("type", [
 ]);
 
 export type Correction = z.infer<typeof correctionSchema>;
+export type MarkInput = z.infer<typeof markInputSchema>;
 export type ResidencePatch = z.infer<typeof residencePatchSchema>;
 
 export class CorrectionError extends Error {
@@ -95,6 +114,55 @@ const ROOM_NAMES: Record<z.infer<typeof roomKindSchema>, string | undefined> = {
 function without(list: string[], value: string): string[] {
   return list.filter((entry) => entry !== value);
 }
+
+function setPlanRooms(rooms: PlanRoom[], marks: MarkInput[]): PlanRoom[] {
+  const next = [...rooms];
+  for (const mark of marks) {
+    const existing = mark.targetId === undefined ? undefined : next[Number(mark.targetId)];
+    const name = mark.label ?? existing?.name;
+    if (!name || (mark.targetId !== undefined && !existing)) {
+      throw new CorrectionError(name ? "That room is no longer on this plan." : "Give this room a name.");
+    }
+    const room: PlanRoom = {
+      ...existing,
+      name,
+      kind: mark.roomKind ?? existing?.kind ?? "other",
+      x: mark.position.x,
+      y: mark.position.y,
+      polygon: mark.polygon,
+      confidence: "confirmed",
+    };
+    if (existing) {
+      next[Number(mark.targetId)] = room;
+    } else {
+      next.push(room);
+    }
+  }
+  return next;
+}
+
+function toMark(model: PropertyModel, assetId: string, { roomKind: _roomKind, ...input }: MarkInput): Mark {
+  void _roomKind;
+  if (input.kind === "feature") {
+    if (!input.label) {
+      throw new CorrectionError("Say what this detail is.");
+    }
+    return { ...input, assetId, targetId: input.targetId ?? slugId("feature", input.label) };
+  }
+  const buildings = buildingsOf(model, "");
+  const known: Partial<Record<Mark["kind"], string[]>> = {
+    building: buildings.map((building) => building.id),
+    floor: buildings.flatMap((building) => building.floors.map((floor) => floor.id)),
+    residence: model.residences.map((residence) => residence.id),
+    amenity: model.amenities.map((amenity) => amenity.id),
+  };
+  if (!input.targetId || !known[input.kind]?.includes(input.targetId)) {
+    throw new CorrectionError("What you marked is no longer part of this project.");
+  }
+  return { ...input, assetId, targetId: input.targetId };
+}
+
+const markKey = (mark: Pick<Mark, "assetId" | "kind" | "targetId">) => `${mark.assetId}/${mark.kind}/${mark.targetId}`;
 
 /** Applies one customer edit. Whatever they touch becomes confirmed and survives regeneration. */
 export function applyCorrection(
@@ -188,7 +256,7 @@ export function applyCorrection(
         residences: model.residences.filter((item) => item !== residence),
         images: model.images.map(untie),
         plans: model.plans.map(untie),
-        removed: [...model.removed, `residence:${unitKey(residence.unitNumber)}`],
+        removed: [...model.removed, `residence:${residenceKey(residence)}`],
       };
     }
     case "set_image": {
@@ -229,7 +297,9 @@ export function applyCorrection(
         amenities.push({
           id: slugId("amenity", label),
           name: label,
-          imageAssetId: image.assetId,
+          imageAssetId: image.projection
+            ? amenities.find((item) => item.id === slugId("amenity", label))?.imageAssetId
+            : image.assetId,
           source: image.source,
           confidence: "confirmed",
         });
@@ -295,6 +365,45 @@ export function applyCorrection(
         ),
       };
     }
+    case "set_marks": {
+      const plan = model.plans.find((item) => item.assetId === correction.assetId);
+      if (plan) {
+        if (correction.marks.some((mark) => mark.kind !== "room")) {
+          throw new CorrectionError("Only rooms can be marked on a floor plan.");
+        }
+        const rooms = setPlanRooms(plan.rooms, correction.marks);
+        return {
+          ...model,
+          plans: model.plans.map((item) => (item === plan ? { ...plan, rooms, confidence: "confirmed" } : item)),
+        };
+      }
+      if (!model.images.some((item) => item.assetId === correction.assetId)) {
+        throw missingMedia();
+      }
+      const marks = new Map(model.marks.map((mark) => [markKey(mark), mark]));
+      for (const input of correction.marks) {
+        const mark = toMark(model, correction.assetId, input);
+        marks.set(markKey(mark), mark);
+      }
+      return { ...model, marks: [...marks.values()] };
+    }
+    case "remove_mark":
+      return {
+        ...model,
+        marks: model.marks.filter((mark) => markKey(mark) !== markKey(correction)),
+        plans:
+          correction.kind === "room"
+            ? model.plans.map((plan) =>
+                plan.assetId === correction.assetId
+                  ? {
+                      ...plan,
+                      rooms: plan.rooms.filter((_, index) => String(index) !== correction.targetId),
+                      confidence: "confirmed",
+                    }
+                  : plan,
+              )
+            : model.plans,
+      };
     case "add_amenity": {
       const id = slugId("amenity", correction.name);
       if (model.amenities.some((item) => item.id === id)) {

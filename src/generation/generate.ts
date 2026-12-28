@@ -7,8 +7,10 @@ import { mergeDocumentReading, mergeImageReadings, mergePlanReadings } from "./a
 import type { ImageReading } from "./ai/schema";
 import { assembleShowroom, type AssembleIdentity } from "./assemble";
 import { readInventory } from "./inventory";
+import { readModelFile } from "./model-file";
 import type {
   ModelAmenity,
+  ModelFile,
   ModelImage,
   ModelPlan,
   ModelResidence,
@@ -17,6 +19,7 @@ import type {
   Source,
 } from "./model";
 import { headingOf, captionFor, pageText, type PageLayout } from "./pdf/layout";
+import { readPanorama } from "./panorama";
 import { findDrawing } from "./pdf/plan-region";
 import { openPdf, type PdfReader } from "./pdf/read-pdf";
 import { readFacts } from "./rules/facts";
@@ -32,7 +35,7 @@ import {
   toPlanRooms,
   type MediaEvidence,
 } from "./rules/media";
-import { readResidences, unitKey } from "./rules/residences";
+import { readResidences, residenceKey } from "./rules/residences";
 import { planLevelLabel, type AreaUnit } from "./vocabulary";
 
 export const LIMITS = {
@@ -125,12 +128,16 @@ export function carryConfirmed(
   const approved = new Map(
     previous.residences
       .filter((residence) => residence.confidence === "confirmed")
-      .map((residence) => [unitKey(residence.unitNumber), residence]),
+      .map((residence) => [residenceKey(residence), residence]),
   );
   const residences = next.residences.flatMap((residence) => {
-    const key = unitKey(residence.unitNumber);
-    const mine = approved.get(key);
-    approved.delete(key);
+    const key = residenceKey(residence);
+    // The customer may have moved it to another building, which its id does not follow.
+    const [approvedKey, mine] =
+      [...approved].find(([other, entry]) => other === key || entry.id === residence.id) ?? [];
+    if (approvedKey) {
+      approved.delete(approvedKey);
+    }
     if (removed.has(`residence:${key}`)) {
       return [];
     }
@@ -176,6 +183,7 @@ export function carryConfirmed(
     templateId: previous.templateId,
     coverAssetId:
       previous.coverAssetId && available.has(previous.coverAssetId) ? previous.coverAssetId : undefined,
+    marks: previous.marks.filter((mark) => available.has(mark.assetId)),
     dismissed: previous.dismissed,
     removed: previous.removed,
   };
@@ -245,7 +253,7 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
       const sourceFor = (page: number) => documentSource(asset, page);
       const reading = readResidences(pages, sourceFor);
       areaUnit ??= reading.areaUnit;
-      residences = uniqueBy([...residences, ...reading.residences], (item) => unitKey(item.unitNumber));
+      residences = uniqueBy([...residences, ...reading.residences], residenceKey);
       facts = { ...readFacts(pages, sourceFor), ...facts };
       amenities.push(...pages.flatMap((page) => readAmenityList(page, sourceFor(page.number))));
     }
@@ -404,28 +412,48 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     }
 
     for (const asset of assets.filter(isRaster)) {
-      if (asset.kind === "panorama") {
-        continue;
-      }
       await report("media", asset.originalFilename);
       const bytes = await deps.readAsset(asset);
       if (!bytes) {
         continue;
+      }
+      const reading = await readPanorama(bytes, asset.kind === "panorama");
+      if (reading === "claimed") {
+        notices.push({
+          id: `panorama-${asset.id}`,
+          title: `“${asset.originalFilename}” is shown as an ordinary picture`,
+          detail: "A 360° view needs a full equirectangular image, which is exactly twice as wide as it is tall.",
+        });
       }
       pictures.set(asset.id, bytes);
       evidence.push({
         assetId: asset.id,
         source: fileSource(asset),
         filename: asset.originalFilename,
+        isPanorama: reading === "panorama",
         ...(await dimensions(bytes)),
       });
     }
 
-    for (const asset of assets.filter((item) => ["panorama", "model_3d"].includes(item.kind))) {
-      notices.push({
-        id: `immersive-${asset.id}`,
-        title: `“${asset.originalFilename}” is stored but not shown yet`,
-        detail: "Panorama and 3D viewing are not available yet, so buyers explore through your images.",
+    const models: ModelFile[] = [];
+    for (const asset of assets.filter((item) => item.kind === "model_3d")) {
+      await report("media", asset.originalFilename);
+      const bytes = await deps.readAsset(asset);
+      const reading = bytes ? readModelFile(bytes) : { problem: "The stored file could not be read." };
+      if ("problem" in reading) {
+        notices.push({
+          id: `model-${asset.id}`,
+          title: `“${asset.originalFilename}” cannot be shown in 3D`,
+          detail: reading.problem,
+        });
+        continue;
+      }
+      models.push({
+        assetId: asset.id,
+        label: readableFilename(asset.originalFilename),
+        mimeType: asset.mimeType,
+        nodes: reading.nodes,
+        source: fileSource(asset),
       });
     }
 
@@ -449,6 +477,7 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     };
     const readings = await withAnalyst(async (active) => {
       const wanted = images
+        .filter((image) => !image.projection)
         .filter((image) => image.confidence === "uncertain" || image.category === "floor_plan")
         .slice(0, LIMITS.aiImages);
       const results: ImageReading[] = [];
@@ -477,7 +506,14 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     plans = mergePlanReadings(uniqueBy(plans, (plan) => plan.assetId), readings ?? []);
     images = images.filter((image) => image.category !== "floor_plan");
 
-    const pictured = images.map(amenityFromImage).filter((amenity) => amenity !== null);
+    // Ordinary pictures come first, so a panorama of the same amenity adds to it.
+    const pictured = uniqueBy(
+      images
+        .toSorted((a, b) => Number(Boolean(a.projection)) - Number(Boolean(b.projection)))
+        .map(amenityFromImage)
+        .filter((amenity) => amenity !== null),
+      (amenity) => amenity.id,
+    );
     const picturedIds = new Set(pictured.map((amenity) => amenity.id));
     amenities = uniqueBy(
       [...pictured, ...amenities.filter((amenity) => !picturedIds.has(amenity.id))],
@@ -494,6 +530,8 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
       amenities,
       images,
       plans,
+      models,
+      marks: [],
       notices: uniqueBy(notices, (notice) => notice.id),
       dismissed: [],
       removed: [],

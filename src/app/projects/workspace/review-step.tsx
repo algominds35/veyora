@@ -18,6 +18,7 @@ import {
   type Correct,
   type MissingField,
 } from "./editors";
+import { MarksButton } from "./marks-editor";
 import { ShowroomPreview } from "./showroom-preview";
 import type { Workspace } from "./use-workspace";
 
@@ -108,6 +109,9 @@ function ItemEditor({
   if (target.type === "plan") {
     const plan = model.plans.find((entry) => entry.assetId === target.assetId);
     return plan ? <PlanEditor model={model} plan={plan} correct={correct} /> : null;
+  }
+  if (target.type === "marks") {
+    return <MarksButton model={model} assetId={target.assetId} correct={correct} variant="primary" />;
   }
   if (target.type === "residences") {
     const kind = item.id.split(":")[0]!;
