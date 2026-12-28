@@ -194,7 +194,7 @@ export function readFacts(
     .filter(({ text }) => TERMS.test(text) && text.length >= 30 && text.length <= 900)
     .toSorted((a, b) => b.text.length - a.text.length)[0];
   if (terms) {
-    facts.disclaimer = { value: shorten(terms.text, 400), source: sourceFor(terms.page), confidence: "supported" };
+    facts.disclaimer = { value: shorten(terms.text.replace(/^[\p{Lu}\s]{4,40}(?=1\.\s)/u, ""), 400), source: sourceFor(terms.page), confidence: "supported" };
   }
 
   return Object.fromEntries(Object.entries(facts).filter(([, fact]) => fact)) as PropertyFacts;

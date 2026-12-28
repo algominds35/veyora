@@ -6,7 +6,7 @@ import { JOINED, joinPictures } from "./pictures";
 
 const MODULE_DIRECTORY = path.join(process.cwd(), "node_modules/pdfjs-dist");
 /** Larger pictures than this add download time and nothing a buyer can see. */
-const MAX_IMAGE_SIDE = 3200;
+const MAX_IMAGE_SIDE = 2560;
 const RENDERED_IMAGE_SIDE = 2600;
 /** Pages are measured as if their longest side were at most this many points, whatever they were designed at. */
 const MAX_PAGE_SIDE = 1200;
@@ -61,7 +61,7 @@ async function encodeImage(image: DecodedImage, kinds: { rgb: number; rgba: numb
   })
     .flatten({ background: "#ffffff" })
     .resize({ width: MAX_IMAGE_SIDE, height: MAX_IMAGE_SIDE, fit: "inside", withoutEnlargement: true })
-    .jpeg({ quality: 88, mozjpeg: true })
+    .jpeg({ quality: 88 })
     .toBuffer();
 }
 
@@ -225,7 +225,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
       const height = Math.min(canvas.height, Math.round((box.y + box.height) * scale)) - top;
       return width < 2 || height < 2
         ? null
-        : sharp(await canvas.encode("png")).extract({ left, top, width, height }).flatten({ background: "#ffffff" }).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
+        : sharp(await canvas.encode("png")).extract({ left, top, width, height }).flatten({ background: "#ffffff" }).jpeg({ quality: 88 }).toBuffer();
     },
 
     async renderPage(pageNumber, longestSide, part) {
