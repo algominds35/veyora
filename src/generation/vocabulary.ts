@@ -121,11 +121,11 @@ export function parseCount(text: string): number | null {
 
 const ROOMS: Array<[RoomKind, RegExp]> = [
   ["primary_bedroom", /\b(?:primary|principal|master|main)\s+(?:bed\s?room|suite)\b/i],
-  ["bathroom", /\b(?:bath\s?room|shower\s?room|en[-\s]?suite|powder\s?room|wc|cloakroom)\b/i],
-  ["bedroom", /\b(?:bed\s?room|guest\s+suite|guest\s+room)(?:\s*\d+)?\b/i],
+  ["bathroom", /\b(?:bath\s?rooms?|shower\s?room|en[-\s]?suite|powder(?:\s?room)?|wc|cloakroom|courtesy|(?:master|guest|family)\s+bath|baths?)\b(?:\s*#?\d+)?/i],
+  ["bedroom", /\b(?:bed\s?rooms?|guest\s+suite|guest\s+room)(?:\s*\d+)?\b/i],
   ["dining", /\bdining(?:\s+(?:room|area))?\b/i],
-  ["kitchen", /\bkitchen\b/i],
-  ["living", /\b(?:living|sitting|family|reception|drawing)(?:\s*(?:room|area|space))\b|\bliving\b|\blounge\b/i],
+  ["kitchen", /\bkitchens?\b/i],
+  ["living", /\b(?:living|sitting|family|reception|drawing)(?:\s*(?:room|area|space))\b|\bliving\b|\blounge\b|\b(?:great|florida)\s+room\b/i],
   ["terrace", /\b(?:terrace|balcony|loggia|patio|deck)\b/i],
   ["gallery", /\b(?:gallery|mezzanine|landing)\b/i],
   ["other", /\b(?:study|office|utility|laundry|dressing(?:\s+room)?|wardrobe|entrance|hall(?:way)?|foyer|store|pantry|maid'?s?\s+room|cinema room)\b/i],
@@ -161,6 +161,20 @@ export function roomLabel(text: string): { kind: RoomKind; name: string } | null
   return { kind: room.kind, name: name.charAt(0).toUpperCase() + name.slice(1) };
 }
 
+/** Headings are often set in capitals, which shout when they are used as a name. */
+export function calmly(text: string): string {
+  if (text !== text.toUpperCase() || !/\p{L}{3}/u.test(text)) {
+    return text;
+  }
+  return text.replace(/[\p{L}\p{N}&.'’]+/gu, (word, at: number) => {
+    if (/[&.\p{N}]/u.test(word)) {
+      return word;
+    }
+    const lower = word.toLowerCase();
+    return at > 0 && /^(?:a|an|and|at|by|for|in|of|on|the|to|with)$/.test(lower) ? lower : word.charAt(0) + lower.slice(1);
+  });
+}
+
 const AMENITY =
   /\b(?:swimming pool|pool|gym(?:nasium)?|fitness|spa|sauna|hammam|library|residents'? lounge|lounge|lobby|concierge|roof(?:top)?\s?(?:garden|terrace|pool)|cinema|screening room|co-?working|wine (?:room|cellar)|padel|tennis|yoga|playground|courtyard|clubhouse|private dining|gardens?|beach club|marina|parking)\b/i;
 
@@ -175,6 +189,7 @@ export function categoryIn(text: string): { category: ImageCategory; room?: { ki
   if (/\b(?:aerial|drone|bird'?s[- ]eye)\b/i.test(text)) return { category: "aerial" };
   if (/\b(?:exterior|facade|façade|elevation|street view|entrance front|the building)\b/i.test(text)) return { category: "exterior" };
   if (/\b(?:roof(?:top)?\s?(?:garden|terrace|pool)|residents'?|communal|shared)\b/i.test(text)) return { category: "amenity" };
+  if (/\b(?:museum|art gallery|(?:train|underground|metro|tube) station|airport)\b/i.test(text)) return { category: "surroundings" };
   const room = roomIn(text);
   if (room) return { category: "interior", room };
   if (AMENITY.test(text)) return { category: "amenity" };
@@ -201,4 +216,43 @@ export function planLevelLabel(text: string): string | null {
   }
   const label = squash(match[0]).toLowerCase();
   return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** "Floors 2–25, 27–33" for a home that repeats through a building. */
+export function levelsLabel(levels: number[]): string | null {
+  const runs: Array<[number, number]> = [];
+  for (const level of [...new Set(levels)].sort((a, b) => a - b)) {
+    const run = runs.at(-1);
+    if (run && level === run[1] + 1) {
+      run[1] = level;
+    } else {
+      runs.push([level, level]);
+    }
+  }
+  if (runs.length === 0) {
+    return null;
+  }
+  if (levels.length === 1 && levels[0] === 0) {
+    return "Ground floor";
+  }
+  const named = (level: number) => (level === 0 ? "ground" : String(level));
+  const text = runs
+    .map(([from, to]) => (from === to ? named(from) : `${named(from)}${to === from + 1 ? ", " : "–"}${named(to)}`))
+    .join(", ");
+  return `${levels.length > 1 ? "Floors" : "Floor"} ${text}`;
+}
+
+/** Expands "02-25 & 27-33" to every floor it covers. */
+export function levelsIn(text: string): number[] {
+  const levels = new Set<number>();
+  for (const part of text.split(/,|&|\band\b/i)) {
+    const [from, to] = [...part.matchAll(/(?<!\d)-?\d{1,3}/g)].map((match, index) =>
+      Math.abs(Number(match[0])) * (index === 0 && match[0].startsWith("-") ? -1 : 1),
+    );
+    if (from === undefined) continue;
+    for (let level = from; level <= Math.min(to ?? from, from + 200); level += 1) {
+      levels.add(level);
+    }
+  }
+  return [...levels].sort((a, b) => a - b);
 }

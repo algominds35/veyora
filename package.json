@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test": "VEYORA_PICTURE_RECOGNITION=off tsx --test \"src/**/*.test.ts\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -17,11 +17,13 @@
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
+    "onnxruntime-web": "^1.31.1",
     "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "read-excel-file": "^9.3.32",
     "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0",
     "three": "^0.188.0",
     "uqr": "^0.1.3",
     "zod": "^4.6.7"

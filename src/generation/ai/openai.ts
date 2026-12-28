@@ -50,6 +50,8 @@ const responseSchema = z.object({
   usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).optional(),
 });
 
+const errorSchema = z.object({ error: z.object({ code: z.string().nullish() }) });
+
 export class AiUnavailableError extends Error {
   constructor(message: string) {
     super(message);
@@ -86,8 +88,11 @@ export class OpenAiAnalyst implements PropertyAnalyst {
         if (response.ok) {
           return response;
         }
-        reason = `status ${response.status}`;
-        if (response.status !== 429 && response.status < 500) {
+        const code = errorSchema.safeParse(await response.json().catch(() => null)).data?.error.code;
+        reason = [`status ${response.status}`, code].filter(Boolean).join(", ");
+        // Waiting helps when requests come too fast, not when the account has run out of credit.
+        const isOutOfCredit = code === "insufficient_quota" || code === "credit_balance_exhausted";
+        if (isOutOfCredit || (response.status !== 429 && response.status < 500)) {
           break;
         }
       } catch (error) {

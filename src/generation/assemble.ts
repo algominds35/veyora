@@ -4,7 +4,8 @@ import { TEMPLATES } from "@/engine/templates";
 import type { MarkKind, ModelImage, ModelPlan, ModelResidence, PropertyModel } from "./model";
 import { slugId } from "./model";
 import { matchParts } from "./model-file";
-import { buildingImage, buildingsOf, openingImage, type StructureBuilding } from "./structure";
+import { buildingImage, buildingsOf, floorsOfHome, openingImage, type StructureBuilding } from "./structure";
+import { levelsLabel } from "./vocabulary";
 
 export type AssembleIdentity = {
   organizationId: string;
@@ -55,6 +56,13 @@ function scene(value: Omit<Scene, "hotspots" | "visualizationMode" | "transition
 function altText(image: ModelImage, name: string): string {
   return image.label ? `${image.label}, ${name}` : `${name} ${image.category.replace("_", " ")}`;
 }
+
+const GALLERY_TITLES: Partial<Record<ModelImage["category"], string>> = {
+  exterior: "Exterior",
+  aerial: "From above",
+  surroundings: "The area",
+  master_plan: "Map",
+};
 
 const ASSET_KIND: Record<ModelImage["category"], MediaAsset["kind"]> = {
   exterior: "exterior",
@@ -114,11 +122,40 @@ function modelBuilding(label: string, buildings: StructureBuilding[]): Structure
     : undefined;
 }
 
-/** Rooms come only from plan labels and from images tied to this residence. */
+const sleeps = (kind: Room["kind"]) => kind === "bedroom" || kind === "primary_bedroom";
+
+/** An open space such as "Kitchen & dining" is several rooms in one, and a picture of any of them shows it. */
+const OPEN_SPACES: Room["kind"][] = ["living", "dining", "kitchen"];
+
+/** Pictures of this kind of room that the material does not tie to any home. */
+function representativesFor(room: Room, images: ModelImage[]): ModelImage[] {
+  const named = room.name.toLowerCase();
+  if (OPEN_SPACES.includes(room.kind)) {
+    const parts = OPEN_SPACES.filter((kind) => kind === room.kind || named.includes(kind));
+    return images.filter((image) => image.roomKind && parts.includes(image.roomKind));
+  }
+  const matches = images.filter((image) =>
+    room.kind === "other"
+      ? image.roomKind === "other" && named.includes((image.roomName ?? "\n").toLowerCase())
+      : image.roomKind === room.kind || (sleeps(room.kind) && image.roomKind !== undefined && sleeps(image.roomKind)),
+  );
+  const exact = matches.filter((image) => image.roomKind === room.kind);
+  return room.kind === "primary_bedroom" && exact.length > 0 ? exact : matches;
+}
+
+/** A powder room or a maid's bathroom looks nothing like the bathroom a brochure pictures. */
+const isMinor = (name: string) => /\b(?:powder|wc|cloakroom|courtesy|guest wc|maid|staff|service|laundry|utility|storage|store)\b/i.test(name);
+
+/**
+ * Rooms come from the plan, from the list of rooms given with a home, and from pictures tied to it.
+ * A room with no picture of its own shows one of the same kind, which buyers are told.
+ */
 function buildRooms(
   residence: ModelResidence,
+  position: number,
   plans: ModelPlan[],
   images: ModelImage[],
+  untied: ModelImage[],
   marks: ReturnType<typeof markedHotspots>,
 ) {
   const rooms: Room[] = [];
@@ -148,6 +185,10 @@ function buildRooms(
     }),
   );
 
+  if (rooms.length === 0) {
+    residence.rooms?.forEach((entry) => add(entry.name, entry.kind, entry.areaSqm));
+  }
+
   // Ordinary pictures settle the rooms first, so a panorama joins the room it was taken in.
   for (const image of images.toSorted((a, b) => Number(Boolean(a.projection)) - Number(Boolean(b.projection)))) {
     const kind = image.roomKind ?? "other";
@@ -161,6 +202,23 @@ function buildRooms(
       room.galleryAssetIds.push(image.assetId);
     } else if (!panoramas.has(room.id)) {
       panoramas.set(room.id, image.assetId);
+    }
+  }
+
+  const seen = new Map<string, number>();
+  for (const room of rooms) {
+    if (room.galleryAssetIds.length > 0 || panoramas.has(room.id) || isMinor(room.name)) {
+      continue;
+    }
+    const choices = representativesFor(room, untied);
+    const kind = sleeps(room.kind) ? "bedroom" : room.kind;
+    const turn = seen.get(kind) ?? 0;
+    seen.set(kind, turn + 1);
+    // Homes start at different pictures and rooms take the next one, so few of them look the same.
+    const image = choices[(position + turn) % choices.length];
+    if (image) {
+      room.galleryAssetIds.push(image.assetId);
+      room.representative = true;
     }
   }
 
@@ -222,17 +280,23 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
     }),
   ];
 
-  for (const source of model.residences) {
+  // A panorama puts buyers inside one particular room, so it never stands for another.
+  const untied = visible.filter(
+    (image) => image.category === "interior" && image.residenceIds.length === 0 && !image.projection && image.confidence !== "uncertain",
+  );
+  const represented = new Set<string>();
+
+  for (const [position, source] of model.residences.entries()) {
     const plans = model.plans.filter((plan) => plan.residenceIds.includes(source.id));
     const images = visible.filter(
       (image) => image.category === "interior" && image.residenceIds.includes(source.id),
     );
-    const built = buildRooms(source, plans, images, marks);
+    const built = buildRooms(source, position, plans, images, untied, marks);
     const pictured = new Set(
       built.rooms.filter((room) => room.galleryAssetIds.length > 0 || built.panoramas.has(room.id)).map((room) => room.id),
     );
     built.panoramas.forEach((assetId) => usedAssets.add(assetId));
-    built.rooms.forEach((room) => room.galleryAssetIds.forEach((id) => usedAssets.add(id)));
+    built.rooms.forEach((room) => room.galleryAssetIds.forEach((id) => (room.representative ? represented : usedAssets).add(id)));
 
     plans.forEach((plan, planIndex) => {
       const planId = `${source.id}-plan-${planIndex + 1}`;
@@ -279,6 +343,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
       id: source.id,
       buildingId: floor?.buildingId,
       floorId: floor?.id,
+      floorsLabel: source.levels && source.levels.length > 1 ? (levelsLabel(floorsOfHome(source)) ?? undefined) : undefined,
       unitNumber: source.unitNumber,
       name: source.name,
       typeLabel: source.typeLabel,
@@ -335,7 +400,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
       scene({
         id: "scene-site-map",
         type: "site_map",
-        title: "Site plan",
+        title: sitePlan.label ?? "Map",
         mediaAssetId: sitePlan.assetId,
         hotspots: marks(sitePlan.assetId, ["building", "floor", "residence", "amenity"]),
       }),
@@ -375,7 +440,9 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
   });
 
   // Images with no established residence still show, without claiming one.
-  for (const image of visible) {
+  // The property comes before the area around it.
+  const isAround = (image: ModelImage) => Number(image.category === "surroundings");
+  for (const image of visible.toSorted((a, b) => isAround(a) - isAround(b))) {
     if (usedAssets.has(image.assetId) || ["logo", "unknown", "floor_plan"].includes(image.category)) {
       continue;
     }
@@ -384,7 +451,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
       scene({
         id: `scene-gallery-${image.assetId}`,
         type: "gallery",
-        title: image.roomName ?? image.label ?? (image.category === "exterior" ? "Exterior" : name),
+        title: image.roomName ?? image.label ?? GALLERY_TITLES[image.category] ?? name,
         ...(image.projection
           ? { panoramaAssetId: image.assetId, panoramaHotspots: marks(image.assetId, PLACES) }
           : { mediaAssetId: image.assetId, hotspots: marks(image.assetId, PLACES) }),
@@ -399,7 +466,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
   const plansByAsset = new Map(model.plans.map((plan) => [plan.assetId, plan]));
   const imagesByAsset = new Map(model.images.map((image) => [image.assetId, image]));
   const filesByAsset = new Map(model.models.map((file) => [file.assetId, file]));
-  const assets: MediaAsset[] = [...usedAssets].map((id): MediaAsset => {
+  const assets: MediaAsset[] = [...new Set([...usedAssets, ...represented])].map((id): MediaAsset => {
     const file = filesByAsset.get(id);
     if (file) {
       return { id, kind: "model_3d", src: assetUrl(id), alt: `3D model of ${name}`, mimeType: file.mimeType };

@@ -31,6 +31,8 @@ Buyers can load only the images used by the live version. Brochures, inventories
 
 Set `OPENAI_API_KEY` to add image understanding and scanned brochures (`OPENAI_MODEL` overrides the default model). AI answers count as supported only when the cited page contains them. It also suggests outlines for buildings and floors and details worth pointing out in interiors; buyers see those only after the customer approves them. Without a key, generation uses document text, captions and file names, and asks the customer about the rest.
 
+With or without a key, the server recognises what brochure pictures show and reads room names in plans that are only pictures. The two models (about 94 MB) are downloaded once into the data directory and their checksums are verified. An amenity seen in a picture is offered to buyers only when the brochure mentions it nearby. Set `VEYORA_PICTURE_RECOGNITION=off` to switch this off; the automated tests do.
+
 ## Checks
 
 ```bash

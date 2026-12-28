@@ -42,7 +42,7 @@ export class UploadValidationError extends Error {
 }
 
 const SIZE_LIMITS: Record<string, number> = {
-  ".pdf": 40 * 1024 * 1024,
+  ".pdf": 100 * 1024 * 1024,
   ".jpg": 20 * 1024 * 1024,
   ".jpeg": 20 * 1024 * 1024,
   ".png": 20 * 1024 * 1024,

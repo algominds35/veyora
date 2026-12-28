@@ -30,6 +30,8 @@ const residencePatchSchema = z
     typeLabel: z.string().trim().min(1).max(60).nullable(),
     building: z.string().trim().min(1).max(60).nullable(),
     level: z.number().int().min(-10).max(200).nullable(),
+    /** Every floor, for a home that is offered on more than one. Changing only the floor clears it. */
+    levels: z.array(z.number().int().min(-10).max(200)).min(2).max(200).nullable(),
     bedrooms: z.number().int().min(0).max(50).nullable(),
     bathrooms: z.number().min(0).max(50).nullable(),
     interiorSqm: z.number().positive().max(100_000).nullable(),
@@ -223,7 +225,7 @@ export function applyCorrection(
           if (!patch) {
             return residence;
           }
-          const merged = { ...residence, ...patch, confidence: "confirmed", confirmedAt: now };
+          const merged = { ...residence, ...("level" in patch ? { levels: null } : {}), ...patch, confidence: "confirmed", confirmedAt: now };
           return Object.fromEntries(
             Object.entries(merged).filter(([, value]) => value !== null),
           ) as ModelResidence;

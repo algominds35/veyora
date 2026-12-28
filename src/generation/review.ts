@@ -6,7 +6,9 @@ export type ReviewTarget =
   | { type: "fact"; field: keyof PropertyFacts }
   | { type: "residences"; ids: string[] }
   | { type: "image"; assetId: string }
+  | { type: "images"; ids: string[] }
   | { type: "plan"; assetId: string }
+  | { type: "plans"; ids: string[] }
   | { type: "marks"; assetId: string }
   | { type: "none" };
 
@@ -140,75 +142,90 @@ export function reviewModel(model: PropertyModel): ReviewItem[] {
     group("residences-plan", "suggestion", "Floor plans are missing", (names) => `No plan was found for ${names}.`, (residence) => !planned.has(residence.id));
   }
 
-  for (const image of images) {
-    const name = image.label ?? "An image without a caption";
-    if (image.category === "unknown") {
-      items.push({
-        id: `image-${image.assetId}`,
-        level: "confirm",
-        area: "images",
-        title: "What does this image show?",
-        detail: `${name} is left out of the showroom until you choose.`,
-        source: image.source,
-        target: { type: "image", assetId: image.assetId },
-      });
-    } else if (image.category === "interior" && image.residenceIds.length === 0 && residences.length > 0) {
-      items.push({
-        id: `image-${image.assetId}`,
-        level: "confirm",
-        area: "images",
-        title: `Which residences does “${name}” show?`,
-        detail: "It appears in the general gallery until you choose.",
-        source: image.source,
-        target: { type: "image", assetId: image.assetId },
-      });
-    } else if (image.confidence === "uncertain") {
-      items.push({
-        id: `image-${image.assetId}`,
-        level: "confirm",
-        area: "images",
-        title: `Is this the ${image.category.replace("_", " ")}?`,
-        detail: `${name} was placed from its position in your files, not from a caption.`,
-        source: image.source,
-        target: { type: "image", assetId: image.assetId },
-      });
+  /** Many questions of one kind become a single one, so that a long brochure still takes a minute to check. */
+  const ask = <T extends { assetId: string; source: Source }>(
+    subjects: T[],
+    area: "images" | "plans",
+    level: ReviewItem["level"],
+    single: (subject: T) => Pick<ReviewItem, "title" | "detail">,
+    several: (count: number) => Pick<ReviewItem, "title" | "detail">,
+    id: string,
+  ) => {
+    const kind = area === "images" ? "image" : "plan";
+    if (subjects.length > 2) {
+      const ids = subjects.map((subject) => subject.assetId);
+      items.push({ id: `${id}:${ids.join(",")}`, level, area, ...several(ids.length), target: { type: area, ids } });
+      return;
     }
-  }
+    for (const subject of subjects) {
+      const { assetId, source } = subject;
+      items.push({ id: `${kind}-${assetId}`, level, area, ...single(subject), source, target: { type: kind, assetId } });
+    }
+  };
+  const nameOf = (item: { label?: string }) => item.label ?? "An image without a caption";
+  const untied = images.filter((image) => image.category === "interior" && image.residenceIds.length === 0 && residences.length > 0);
 
-  for (const plan of plans) {
-    const name = plan.label ?? "A floor plan";
-    if (plan.residenceIds.length === 0) {
-      items.push({
-        id: `plan-${plan.assetId}`,
-        level: "confirm",
-        area: "plans",
-        title: `Which residences use “${name}”?`,
-        detail: "The plan is not shown to buyers until you choose.",
-        source: plan.source,
-        target: { type: "plan", assetId: plan.assetId },
-      });
-    } else if (plan.rooms.some((room) => room.confidence === "uncertain")) {
-      items.push({
-        id: `plan-${plan.assetId}`,
-        level: "confirm",
-        area: "plans",
-        title: `Check the room markers on “${name}”`,
-        detail: "Their positions were suggested by image analysis.",
-        source: plan.source,
-        target: { type: "plan", assetId: plan.assetId },
-      });
-    } else if (plan.rooms.length === 0) {
-      items.push({
-        id: `plan-${plan.assetId}`,
-        level: "suggestion",
-        area: "plans",
-        title: `“${name}” has no room markers`,
-        detail: "No readable room names were found on the plan. Buyers use the room list instead.",
-        source: plan.source,
-        target: { type: "plan", assetId: plan.assetId },
-      });
-    }
-  }
+  ask(
+    images.filter((image) => image.category === "unknown" && !image.decorative),
+    "images",
+    "confirm",
+    (image) => ({ title: "What does this image show?", detail: `${nameOf(image)} is left out of the showroom until you choose.` }),
+    (count) => ({ title: `${count} pictures are not shown`, detail: "We could not tell what they show. Add the ones buyers should see." }),
+    "images-unknown",
+  );
+  ask(
+    untied,
+    "images",
+    "confirm",
+    (image) => ({
+      title: `Which residences does “${nameOf(image)}” show?`,
+      detail: "Until you choose, buyers see it in the gallery and as a representative picture of this kind of room.",
+    }),
+    (count) => ({
+      title: "Room pictures are shown as representative",
+      detail: `Your files do not say which homes ${count} interior pictures show. Buyers see them in rooms of the same kind, marked as representative. Choose the homes to remove the note.`,
+    }),
+    "images-representative",
+  );
+  ask(
+    images.filter((image) => image.confidence === "uncertain" && image.category !== "unknown" && !untied.includes(image)),
+    "images",
+    "confirm",
+    (image) => ({
+      title: `Is this the ${image.category.replace("_", " ")}?`,
+      detail: `${nameOf(image)} was sorted by its place in your files or by what it seems to show, not by a caption.`,
+    }),
+    (count) => ({ title: `Check how ${count} pictures were sorted`, detail: "No caption says what they show, so we went by the pictures themselves." }),
+    "images-uncertain",
+  );
+
+  const homeless = plans.filter((plan) => plan.residenceIds.length === 0);
+  const tied = plans.filter((plan) => plan.residenceIds.length > 0);
+  const planName = (plan: { label?: string }) => plan.label ?? "A floor plan";
+  ask(
+    homeless,
+    "plans",
+    residences.length > 0 ? "suggestion" : "confirm",
+    (plan) => ({ title: `Which residences use “${planName(plan)}”?`, detail: "The plan is not shown to buyers until you choose." }),
+    (count) => ({ title: `${count} plans belong to no residence`, detail: "They may show whole floors or shared spaces. Buyers do not see them until you choose." }),
+    "plans-untied",
+  );
+  ask(
+    tied.filter((plan) => plan.rooms.some((room) => room.confidence === "uncertain")),
+    "plans",
+    "confirm",
+    (plan) => ({ title: `Check the room markers on “${planName(plan)}”`, detail: "Their positions were suggested by image analysis." }),
+    (count) => ({ title: `Check the room markers on ${count} plans`, detail: "Their positions were suggested by image analysis." }),
+    "plans-uncertain",
+  );
+  ask(
+    tied.filter((plan) => plan.rooms.length === 0),
+    "plans",
+    "suggestion",
+    (plan) => ({ title: `“${planName(plan)}” has no room markers`, detail: "No readable room names were found on the plan. Buyers use the room list instead." }),
+    (count) => ({ title: `${count} plans have no room markers`, detail: "No readable room names were found on them. Buyers use the room list instead." }),
+    "plans-unmarked",
+  );
 
   for (const image of images) {
     const count = model.marks.filter((mark) => mark.suggested && mark.assetId === image.assetId).length;

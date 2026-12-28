@@ -116,6 +116,14 @@ describe("OpenAI requests", () => {
     assert.equal(format.schema.additionalProperties, false);
   });
 
+  it("does not retry an account without credit, and says so", async () => {
+    const analyst = new OpenAiAnalyst("key", "test-model", url, 1);
+    const before = requests.length;
+    replies.push({ status: 429, body: { error: { code: "insufficient_quota" } } });
+    await assert.rejects(analyst.readDocument({ filename: "b.pdf", pages: [{ number: 1, text: "7C" }] }), /insufficient_quota/);
+    assert.equal(requests.length - before, 1);
+  });
+
   it("ignores images it was not asked about", async () => {
     const analyst = new OpenAiAnalyst("key", "test-model", url, 1);
     const image = { category: "exterior", roomKind: null, description: "", certain: true, planRooms: [], outlines: [], features: [] };

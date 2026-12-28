@@ -49,6 +49,7 @@ export function PlanPanel({
       {residence.typeLabel ? <p className="mt-3 text-sm text-accent">{residence.typeLabel}</p> : null}
       <Heading className="mt-1 font-serif text-3xl leading-tight @5xl:text-4xl">{residence.name}</Heading>
       {facts.length > 0 ? <p className="mt-2 text-sm text-muted">{facts.join(" · ")}</p> : null}
+      {residence.floorsLabel ? <p className="mt-1 text-sm text-muted">{residence.floorsLabel}</p> : null}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         {residence.availability ? (
           <span className="flex items-center gap-1.5">
@@ -107,6 +108,9 @@ export function PlanPanel({
           );
         })}
       </ul>
+      {rooms.some((room) => room.representative) ? (
+        <p className="mt-3 text-[13px] leading-5 text-muted">Room pictures are representative and may show another home.</p>
+      ) : null}
       <div className="mt-5 flex gap-2 text-[15px]">
         <button
           type="button"

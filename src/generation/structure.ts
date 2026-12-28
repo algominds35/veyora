@@ -4,6 +4,9 @@ import { slugId } from "./model";
 export type StructureFloor = { id: string; buildingId: string; level: number; label: string; residenceIds: string[] };
 export type StructureBuilding = { id: string; name: string; floors: StructureFloor[]; residenceIds: string[] };
 
+/** Every floor a home is offered on. */
+export const floorsOfHome = ({ level, levels }: ModelResidence): number[] => levels ?? (level === undefined ? [] : [level]);
+
 function floorLabel(level: number): string {
   return level === 0 ? "Ground floor" : `Floor ${level}`;
 }
@@ -21,7 +24,7 @@ export function buildingsOf(model: PropertyModel, developmentName: string): Stru
   const single = groups.size < 2;
   return [...groups].map(([name, residences]) => {
     const id = single || !name ? "building-main" : slugId("building", name);
-    const levels = [...new Set(residences.flatMap(({ level }) => (level === undefined ? [] : [level])))];
+    const levels = [...new Set(residences.flatMap(floorsOfHome))];
     return {
       id,
       name: name || developmentName,
@@ -33,14 +36,22 @@ export function buildingsOf(model: PropertyModel, developmentName: string): Stru
           buildingId: id,
           level,
           label: floorLabel(level),
-          residenceIds: residences.filter((residence) => residence.level === level).map((residence) => residence.id),
+          residenceIds: residences.filter((residence) => floorsOfHome(residence).includes(level)).map((residence) => residence.id),
         })),
     };
   });
 }
 
 const HERO_ORDER: Array<ModelImage["category"]> = ["exterior", "aerial", "surroundings", "amenity", "interior"];
-const largest = (images: ModelImage[]) => images.toSorted((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
+const isWide = ({ width, height }: ModelImage) => !width || !height || width >= height * 1.2;
+/** The best picture to fill a screen with: one we are sure about, wide enough, and then the sharpest. */
+const largest = (images: ModelImage[]) =>
+  images.toSorted(
+    (a, b) =>
+      Number(a.confidence === "uncertain") - Number(b.confidence === "uncertain") ||
+      Number(isWide(b)) - Number(isWide(a)) ||
+      (b.width ?? 0) - (a.width ?? 0),
+  )[0];
 const ofCategory = (images: ModelImage[], category: ModelImage["category"]) =>
   images.filter((image) => image.category === category);
 

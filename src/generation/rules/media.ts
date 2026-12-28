@@ -1,9 +1,10 @@
 import type { ModelAmenity, ModelImage, ModelResidence, PlanRoom, Source } from "../model";
 import { slugId } from "../model";
-import { columnBelow, headingOf, type Box, type PageLayout } from "../pdf/layout";
-import { categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
+import { columnBelow, headingOf, type Box, type PageLayout, type Segment } from "../pdf/layout";
+import { calmly, categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
 import { withoutPanoramaWords } from "../panorama";
-import { residenceKey, tableRows, unitKey } from "./residences";
+import type { Recognition } from "../vision/subjects";
+import { residenceKey, pageTables, unitKey } from "./residences";
 
 export type MediaEvidence = {
   assetId: string;
@@ -13,6 +14,10 @@ export type MediaEvidence = {
   filename?: string;
   isCover?: boolean;
   isPanorama?: boolean;
+  /** What the picture itself shows, or null when that is not clear. Left out when nothing looked at it. */
+  recognition?: Recognition | null;
+  /** Nothing in the material says the property has what the picture shows. */
+  isUnfounded?: boolean;
   width?: number;
   height?: number;
 };
@@ -74,35 +79,64 @@ export function describeImage(evidence: MediaEvidence, residences: ModelResidenc
     category = "interior";
     room = { kind: "other", name: matched!.text };
   }
+  let label = evidence.caption ?? filename;
+  let supported = category !== "unknown";
+
+  const { recognition } = evidence;
+  // A name given to the picture says what it is. A sentence or a heading on the same page may be about something else.
+  const isNamed = matched !== undefined && matched.text !== evidence.heading && matched.text.split(" ").length <= 6;
+  const drawnAsPlan = recognition?.category === "floor_plan" && recognition.certain && category !== "master_plan";
+  if (recognition !== undefined && !evidence.isPanorama && (!isNamed || drawnAsPlan)) {
+    const agrees = recognition?.category === category;
+    if (recognition && !(agrees && !recognition.certain)) {
+      const heading = evidence.heading && evidence.heading.split(" ").length <= 5 ? evidence.heading : undefined;
+      const titled = [evidence.caption, heading].find((text) => text && text.split(" ").length <= 6 && categoryIn(text)?.category === recognition.category);
+      label = titled ?? recognition.name ?? (evidence.caption && evidence.caption.split(" ").length <= 6 ? evidence.caption : undefined);
+      category = recognition.category;
+      room = recognition.roomKind && { kind: recognition.roomKind, name: recognition.name ?? "Interior" };
+      supported = agrees || recognition.certain;
+    } else if (!recognition) {
+      supported = false;
+      category = matched ? category : "unknown";
+    }
+  }
+
+  // The customer is asked about it, and until then buyers are not promised it.
+  if (evidence.isUnfounded && !isNamed) {
+    category = "unknown";
+    room = undefined;
+  }
 
   // A drawing cannot be stood inside.
   if (evidence.isPanorama && ["floor_plan", "master_plan", "logo"].includes(category)) {
     category = "unknown";
   }
 
-  const isCover = category === "unknown" && evidence.isCover;
+  const isCover = category === "unknown" && evidence.isCover && !recognition?.decorative;
   if (isCover) {
     category = "exterior";
+    // Text near a cover image is a title or a legal line, not a caption.
+    label = "Cover image";
   }
   const onlyHome = residences.length === 1 && category === "interior" ? [residences[0]!.id] : [];
 
   return {
     assetId: evidence.assetId,
     category,
-    // Text near a cover image is a title or a legal line, not a caption.
-    label: isCover ? "Cover image" : (evidence.caption ?? filename),
+    label: label && calmly(label),
     roomKind: category === "interior" ? room?.kind : undefined,
     roomName: category === "interior" ? room?.name : undefined,
     residenceIds: category === "interior" ? (residenceIds.length > 0 ? residenceIds : onlyHome) : [],
     projection: evidence.isPanorama ? "equirectangular" : undefined,
+    decorative: category === "unknown" ? recognition?.decorative : undefined,
     width: evidence.width,
     height: evidence.height,
     source: evidence.source,
-    confidence: isCover || category === "unknown" ? "uncertain" : "supported",
+    confidence: isCover || category === "unknown" || !supported ? "uncertain" : "supported",
   };
 }
 
-export function amenityFromImage(image: ModelImage): ModelAmenity | null {
+function amenityFromImage(image: ModelImage): ModelAmenity | null {
   if (image.category !== "amenity" || !image.label) {
     return null;
   }
@@ -115,6 +149,29 @@ export function amenityFromImage(image: ModelImage): ModelAmenity | null {
   };
 }
 
+/** One amenity for each name, in the order of the material, with the picture that shows it best. */
+export function amenitiesFromImages(images: ModelImage[], clarity: (image: ModelImage) => number): ModelAmenity[] {
+  // A panorama only adds to an ordinary picture of the same amenity.
+  const rank = (image: ModelImage) => (image.projection ? -1 : clarity(image));
+  const best = new Map<string, { amenity: ModelAmenity; rank: number }>();
+  for (const image of images) {
+    const amenity = amenityFromImage(image);
+    const known = amenity && best.get(amenity.id);
+    if (amenity && (!known || rank(image) > known.rank)) {
+      best.set(amenity.id, { amenity, rank: rank(image) });
+    }
+  }
+  return [...best.values()].map(({ amenity }) => amenity);
+}
+
+const BULLET = /^[•·\-–—*▪]\s*/;
+
+/** What an amenity is, without what is said about it: "Lounge with sea views" is a lounge. */
+function amenityName(text: string): string {
+  const name = text.split(/,|\s(?:with|featuring|including|designed|inspired|open|overlooking|offering|for|at)\s/i)[0]!;
+  return squash(name.replace(/^(?:an?|the)\s/i, ""));
+}
+
 /** Short lines directly beneath an amenities heading. */
 export function readAmenityList(page: PageLayout, source: Source): ModelAmenity[] {
   const heading = page.segments.find((segment) =>
@@ -123,15 +180,27 @@ export function readAmenityList(page: PageLayout, source: Source): ModelAmenity[
   if (!heading) {
     return [];
   }
-  const names = columnBelow(page.segments, heading)
-    .map((segment) => squash(segment.text.replace(/^[•·\-–—*▪]\s*/, "")))
-    .filter((text) => text.length <= 48 && text.split(" ").length <= 6 && !/[@\d]|enquir/i.test(text));
-  if (!names.some(mentionsAmenity)) {
+  const column = columnBelow(page.segments, heading);
+  const items: string[] = [];
+  for (const { text } of column) {
+    // In a list with bullets, a line without one carries on the line above.
+    if (items.length > 0 && BULLET.test(column[0]!.text) && !BULLET.test(text)) {
+      items.push(`${items.pop()} ${text}`);
+    } else {
+      items.push(text);
+    }
+  }
+  const amenities = items
+    .map((item) => squash(item.replace(BULLET, "")))
+    .map((item) => ({ item, name: calmly(amenityName(item)) }))
+    .filter(({ name }) => name && name.length <= 48 && name.split(" ").length <= 6 && !/[@\d]|enquir/i.test(name));
+  if (!amenities.some(({ name }) => mentionsAmenity(name))) {
     return [];
   }
-  return names.map((name) => ({
+  return amenities.map(({ item, name }) => ({
     id: slugId("amenity", name),
     name,
+    summary: item.toLowerCase() === name.toLowerCase() ? undefined : item,
     source,
     confidence: "supported" as const,
   }));
@@ -139,11 +208,24 @@ export function readAmenityList(page: PageLayout, source: Source): ModelAmenity[
 
 export type PlanLabel = { name: string; kind: PlanRoom["kind"]; areaSqm?: number; x: number; y: number };
 
+/** A schedule beside the drawing names the same rooms, in lines set closely under one another. */
+function isListed(segment: Segment, segments: Segment[]): boolean {
+  const column = segments
+    .filter((other) => Math.abs(other.x - segment.x) < 2 && /^\p{L}{2}/u.test(other.text))
+    .toSorted((a, b) => a.y - b.y);
+  const follows = (index: number) => column[index + 1] !== undefined && column[index + 1]!.y - column[index]!.y < column[index]!.height * 2.6;
+  const at = column.indexOf(segment);
+  let [first, last] = [at, at];
+  while (first > 0 && follows(first - 1)) first -= 1;
+  while (last >= 0 && follows(last)) last += 1;
+  return at >= 0 && last - first >= 3;
+}
+
 /** Room names printed on a drawing, with any measurement written beneath them. Points are page units. */
 export function planLabels(page: PageLayout): PlanLabel[] {
   return page.segments.flatMap((segment) => {
     const room = roomLabel(segment.text);
-    if (!room) {
+    if (!room || isListed(segment, page.segments)) {
       return [];
     }
     const centre = segment.x + segment.width / 2;
@@ -168,7 +250,7 @@ export function planLabels(page: PageLayout): PlanLabel[] {
 }
 
 export function looksLikePlanPage(page: PageLayout, filename: string): boolean {
-  if (tableRows(page).length > 1) {
+  if (pageTables(page).some((rows) => rows.length > 1)) {
     return false;
   }
   const labels = planLabels(page);

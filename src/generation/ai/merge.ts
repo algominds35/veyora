@@ -131,11 +131,15 @@ export function mergeDocumentReading(
 }
 
 /** Captions and file names win; vision fills in what they do not say. */
-export function mergeImageReadings(images: ModelImage[], readings: ImageReading[]): ModelImage[] {
+export function mergeImageReadings(
+  images: ModelImage[],
+  readings: ImageReading[],
+  isOpen: (image: ModelImage) => boolean = (image) => image.confidence === "uncertain",
+): ModelImage[] {
   const byId = new Map(readings.map((reading) => [reading.imageId, reading]));
   return images.map((image) => {
     const reading = byId.get(image.assetId);
-    if (!reading || image.confidence !== "uncertain") {
+    if (!reading || !isOpen(image)) {
       return image;
     }
     const interior = reading.category === "interior";
@@ -144,6 +148,7 @@ export function mergeImageReadings(images: ModelImage[], readings: ImageReading[
       category: reading.category,
       roomKind: interior ? (reading.roomKind ?? undefined) : undefined,
       roomName: undefined,
+      decorative: undefined,
       label: image.label ?? (reading.description.slice(0, 80) || undefined),
       confidence: reading.certain ? "supported" : "uncertain",
     };

@@ -5,6 +5,8 @@ import { sha256Hex } from "@/storage/validate-upload";
 import { configuredAnalyst } from "./ai/openai";
 import { generateShowroom, GenerationInputError } from "./generate";
 import type { PropertyModel } from "./model";
+import { pictureRecognizer } from "./vision/recognizer";
+import { textReader } from "./vision/text-reader";
 
 const HEARTBEAT_MS = 30_000;
 
@@ -97,6 +99,8 @@ async function generate(job: GenerationJobRecord): Promise<void> {
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
       previous: withCustomerDetails(project),
       analyst,
+      recognizer: await pictureRecognizer(),
+      textReader: await textReader(),
       readAsset: (asset) => repository.readAssetBytes(asset),
       saveDerived: async (derived) => {
         const bytes = new Uint8Array(derived.bytes);

@@ -7,7 +7,8 @@ const BRIDGE = 2;
 /**
  * Finds the drawing that surrounds a set of label points on a rendered page, so
  * a plan can be cropped away from its title and page furniture. Coordinates are
- * normalized to the page. Returns null when no drawing encloses the labels.
+ * normalized to the page. Without labels the largest drawing is found instead.
+ * Returns null when there is no such drawing.
  */
 export async function findDrawing(
   pagePng: Buffer,
@@ -44,6 +45,7 @@ export async function findDrawing(
   }
 
   const visited = new Uint8Array(GRID * GRID);
+  const unlabelled = labels.length === 0;
   let best: { box: Box; enclosed: number } | null = null;
   for (let start = 0; start < marked.length; start += 1) {
     if (!marked[start] || visited[start]) {
@@ -81,6 +83,13 @@ export async function findDrawing(
       width: (maxX - minX + 1) / GRID,
       height: (maxY - minY + 1) / GRID,
     };
+    if (unlabelled) {
+      const size = box.width * box.height;
+      if (size > (best?.enclosed ?? 0.04)) {
+        best = { box, enclosed: size };
+      }
+      continue;
+    }
     const enclosed = labels.filter(
       (label) =>
         label.x >= box.x && label.x <= box.x + box.width && label.y >= box.y && label.y <= box.y + box.height,
