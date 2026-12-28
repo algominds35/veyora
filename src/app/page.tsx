@@ -235,12 +235,12 @@ export default function HomePage() {
               {PLANS.map((plan) => (
                 <li
                   key={plan.id}
-                  className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 border-t border-line py-5 md:grid-cols-[12rem_1fr_16rem_9rem]"
+                  className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 gap-y-1 border-t border-line py-5 lg:grid-cols-[12rem_1fr_16rem_9rem]"
                 >
                   <h3 className="font-serif text-2xl">{plan.name}</h3>
-                  <p className="col-span-2 row-start-2 text-muted md:col-span-1 md:row-start-auto">{plan.summary}</p>
-                  <p className="col-span-2 md:col-span-1">{liveLimit(plan)}</p>
-                  <p className="col-start-2 row-start-1 text-right md:col-start-auto md:row-start-auto">
+                  <p className="col-span-2 row-start-2 text-muted lg:col-span-1 lg:row-start-auto">{plan.summary}</p>
+                  <p className="col-span-2 lg:col-span-1">{liveLimit(plan)}</p>
+                  <p className="col-start-2 row-start-1 text-right lg:col-start-auto lg:row-start-auto">
                     <span className="font-serif text-2xl">{price(plan)}</span>
                     {plan.monthlyUsd ? <span className="text-sm text-muted"> / month</span> : null}
                   </p>
