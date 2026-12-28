@@ -108,6 +108,14 @@ function uniqueBy<T>(items: T[], key: (item: T) => string): T[] {
   return [...seen.values()];
 }
 
+/** Two pages can hold the very same drawing, for homes on different floors. It is stored once and belongs to all of them. */
+export function joinSharedPlans(plans: ModelPlan[]): ModelPlan[] {
+  return uniqueBy(plans, (plan) => plan.assetId).map((plan) => ({
+    ...plan,
+    residenceIds: [...new Set(plans.filter(({ assetId }) => assetId === plan.assetId).flatMap(({ residenceIds }) => residenceIds))],
+  }));
+}
+
 async function dimensions(bytes: Uint8Array): Promise<{ width?: number; height?: number }> {
   try {
     const { autoOrient } = await sharp(bytes).metadata();
@@ -560,7 +568,7 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     const named = new Set(evidence.filter((item) => describeImage({ ...item, recognition: undefined }, residences).confidence === "supported").map((item) => item.assetId));
     images = mergeImageReadings(images, readings ?? [], (image) => image.confidence === "uncertain" || !named.has(image.assetId));
     plans.push(...images.filter((image) => image.category === "floor_plan").map(toPlan));
-    plans = uniqueBy(plans, (plan) => plan.assetId);
+    plans = joinSharedPlans(plans);
     for (const plan of plans) {
       const picture = pictures.get(plan.assetId);
       if (picture && plan.rooms.length === 0 && !writing.has(plan.assetId)) {

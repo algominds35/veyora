@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseCsv, readInventory } from "./inventory";
 import type { ModelImage, ModelResidence, PropertyModel } from "./model";
-import { carryConfirmed } from "./generate";
+import { carryConfirmed, joinSharedPlans } from "./generate";
 import { describeImage, mergeInventory, residencesIn } from "./rules/media";
-import { readDetailLine } from "./rules/residences";
+import { readDetailLine, readResidences } from "./rules/residences";
 import { parseArea, parseMoney, parseNumber, roomLabel } from "./vocabulary";
 
 const file = { kind: "file" as const, assetId: "a", filename: "units.csv" };
@@ -91,6 +91,32 @@ describe("associating images", () => {
     const image = describeImage({ assetId: "x", source: file, filename: "IMG_2041.jpg" }, homes);
     assert.equal(image.category, "unknown");
     assert.equal(image.confidence, "uncertain");
+  });
+});
+
+describe("reading schedules and plans", () => {
+  it("does not take a page number level with a table for a home", () => {
+    const line = (y: number, texts: string[]) => texts.map((text, column) => ({ text, x: 40 + column * 90, y, width: 50, height: 8 }));
+    const page = {
+      number: 4,
+      width: 600,
+      height: 400,
+      images: [],
+      segments: [
+        ...line(100, ["Plot", "Floor", "Bedrooms", "Sq m"]),
+        ...line(116, ["12", "2", "1", "48.5"]),
+        ...line(132, ["14", "3", "2", "71.0"]),
+        ...line(148, ["104"]),
+      ],
+    };
+    const { residences } = readResidences([page], () => file);
+    assert.deepEqual(residences.map(({ unitNumber, level, interiorSqm }) => [unitNumber, level, interiorSqm]), [["12", 2, 48.5], ["14", 3, 71]]);
+  });
+
+  it("keeps every home when two pages hold the same drawing", () => {
+    const plan = (assetId: string, residenceIds: string[]) => ({ assetId, label: "Plan", residenceIds, rooms: [], source: file, confidence: "supported" as const });
+    const joined = joinSharedPlans([plan("a", ["low"]), plan("b", ["other"]), plan("a", ["high"])]);
+    assert.deepEqual(joined.map(({ assetId, residenceIds }) => [assetId, residenceIds]), [["a", ["low", "high"]], ["b", ["other"]]]);
   });
 });
 

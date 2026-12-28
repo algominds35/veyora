@@ -392,6 +392,13 @@ function readCards(page: PageLayout, source: Source) {
   return { residences, types, areaUnit: unit };
 }
 
+/** A number with nothing said about it is a page number or part of a drawing, even level with a table. */
+const isBareNumber = (home: ModelResidence) =>
+  /^\d+$/.test(home.unitNumber) &&
+  [home.building, home.level, home.typeLabel, home.bedrooms, home.bathrooms, home.interiorSqm, home.exteriorSqm, home.price, home.priceOnRequest, home.availability].every(
+    (value) => value === undefined,
+  );
+
 export function readResidences(pages: PageLayout[], sourceFor: (page: number) => Source): ResidenceReading {
   const found = new Map<string, ModelResidence>();
   const types = new Map<string, { details: Details; source: Source }>();
@@ -402,7 +409,7 @@ export function readResidences(pages: PageLayout[], sourceFor: (page: number) =>
     const tables = pageTables(page).map((rows) => readRows(rows, () => source));
     const cards = readCards(page, source);
     areaUnit ??= tables.map((table) => table.areaUnit).find(Boolean) ?? cards.areaUnit;
-    for (const residence of [...tables.flatMap((table) => table.residences), ...cards.residences]) {
+    for (const residence of [...tables.flatMap((table) => table.residences).filter((home) => !isBareNumber(home)), ...cards.residences]) {
       const key = residenceKey(residence);
       const existing = found.get(key);
       found.set(key, existing ? { ...residence, ...existing } : residence);
