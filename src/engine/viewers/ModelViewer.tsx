@@ -387,7 +387,7 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
         camera.near = reach / 400;
         camera.far = reach * 60;
         // Wide ground and water fade into the background instead of ending in a hard edge.
-        scene.fog = new Fog("#d5d9d8", reach * 3, reach * 14);
+        scene.fog = new Fog("#d5d9d8", reach * 2.4, reach * 9);
         sun.target.position.copy(centre);
         sun.position.copy(centre).add(new Vector3(-0.75, 0.8, 0.85).multiplyScalar(reach * 2));
         Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: reach * 5 });

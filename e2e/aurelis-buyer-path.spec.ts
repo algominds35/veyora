@@ -164,12 +164,12 @@ test("the overview leads to each building and amenity, and back", async ({ page 
     expect((await regionPoints(page, id)).reachable, id).toBeGreaterThan(0.4);
   }
   await pressRegion(page, "hs-bldg-quay");
-  await expect(page.getByRole("button", { name: "Quay House", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("navigation", { name: "Buildings" }).getByRole("button", { name: "Quay House" })).toHaveAttribute("aria-current", "true");
   await expect(page.locator('polygon[data-hotspot^="hs-quay-"]')).toHaveCount(3);
   await pressRegion(page, "hs-quay-1");
   await expect(heading(page, "First floor")).toBeVisible();
   await page.getByRole("button", { name: "All floors" }).click();
-  await page.getByRole("button", { name: "Aurelis House", exact: true }).click();
+  await page.getByRole("navigation", { name: "Buildings" }).getByRole("button", { name: "Aurelis House" }).click();
   await expect(page.locator('polygon[data-hotspot^="hs-floor-"]')).toHaveCount(7);
 
   await page.getByRole("button", { name: "Overview" }).last().click();

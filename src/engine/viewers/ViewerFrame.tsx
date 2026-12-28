@@ -43,7 +43,7 @@ export function ViewerFrame({ label, frameRef, canvasRef, pageScrolls, shade, on
       />
       {shade}
       {children}
-      <div className="absolute top-1/2 left-4 z-10 -translate-y-1/2 divide-y divide-[var(--line)] rounded-sm bg-paper text-ink shadow-lg @3xl:left-8 @5xl:top-36 @5xl:translate-y-0">
+      <div className="absolute top-1/2 right-4 z-10 -translate-y-1/2 divide-y divide-[var(--line)] rounded-sm bg-paper text-ink shadow-lg @3xl:right-8 @5xl:top-36 @5xl:right-auto @5xl:left-8 @5xl:translate-y-0">
         <button type="button" onClick={() => onZoom(true)} aria-label="Zoom in" className={zoomButton}>
           <Plus size={16} />
         </button>

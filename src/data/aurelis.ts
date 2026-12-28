@@ -498,7 +498,7 @@ const rawAurelis: ShowroomConfig = {
     { id: "asset-site-map", kind: "other", src: "/demo/aurelis/site-map.svg", alt: "Site plan of the fictional development", width: 1120, height: 840 },
     { id: "asset-quay-house", kind: "exterior", src: "/demo/aurelis/quay-house.jpg", alt: "Quay House, a fictional three-floor building with a planted roof on the harbour", width: 1280, height: 720, focalPoint: { x: 0.6, y: 0.45 } },
     { id: "asset-gardens", kind: "amenity", src: "/demo/aurelis/gardens.jpg", alt: "Fictional gardens and stone promenade beside the harbour", width: 1280, height: 720 },
-    { id: "asset-terrace-360", kind: "panorama", src: "/demo/aurelis/terrace-360.jpg", alt: "The whole penthouse terrace at sunset, with the harbour on one side and the living room on the other", width: 4096, height: 2048, focalPoint: { x: 0.5, y: 0.53 } },
+    { id: "asset-terrace-360", kind: "panorama", src: "/demo/aurelis/terrace-360.jpg", alt: "The whole penthouse terrace at sunset, with the harbour on one side and the living room on the other", width: 4096, height: 2048, focalPoint: { x: 0.46, y: 0.53 } },
     { id: "asset-exterior", kind: "exterior", src: "/demo/aurelis/exterior-hero.jpg", alt: "Fictional waterfront residential building with six floors of terraces and a penthouse", width: 1920, height: 1080, focalPoint: { x: 0.615, y: 0.42 } },
     { id: "asset-living", kind: "interior", src: "/demo/aurelis/living.jpg", alt: "Fictional high-floor living room with harbour view", width: 1280, height: 720 },
     { id: "asset-kitchen", kind: "interior", src: "/demo/aurelis/kitchen.jpg", alt: "Fictional kitchen and dining room", width: 1280, height: 720 },

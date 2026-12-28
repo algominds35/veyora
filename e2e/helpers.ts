@@ -37,14 +37,16 @@ export async function createShowroom(page: Page, files: UploadFile[]): Promise<s
 export async function regionPoints(scope: Page | Locator, id: string) {
   const region = scope.locator(`polygon[data-hotspot="${id}"]`);
   await expect(region).toHaveCount(1);
-  let last = "";
+  // Counted in frames, because on a slow machine the camera may not have started to move yet.
   await expect
-    .poll(async () => {
-      const box = JSON.stringify(await region.boundingBox());
-      const still = box === last;
-      last = box;
-      return still;
-    }, { intervals: [150] })
+    .poll(() =>
+      region.evaluate(async (node) => {
+        const place = () => JSON.stringify(node.getBoundingClientRect());
+        const before = place();
+        for (let frame = 0; frame < 10; frame += 1) await new Promise(requestAnimationFrame);
+        return node.isConnected && place() === before;
+      }),
+    )
     .toBe(true);
   return region.evaluate((node: SVGPolygonElement) => {
     const matrix = node.getScreenCTM()!;
