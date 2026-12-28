@@ -3,6 +3,9 @@ import { describe, it } from "node:test";
 import { parseCsv, readInventory } from "./inventory";
 import type { ModelImage, ModelResidence, PropertyModel } from "./model";
 import { carryConfirmed, joinSharedPlans } from "./generate";
+import { isBorneOut } from "./rules/claims";
+import { readHomeSheets } from "./rules/home-sheets";
+import { SUBJECTS } from "./vision/subjects";
 import { describeImage, mergeInventory, residencesIn } from "./rules/media";
 import { readDetailLine, readResidences } from "./rules/residences";
 import { parseArea, parseMoney, parseNumber, roomLabel } from "./vocabulary";
@@ -111,6 +114,35 @@ describe("reading schedules and plans", () => {
     };
     const { residences } = readResidences([page], () => file);
     assert.deepEqual(residences.map(({ unitNumber, level, interiorSqm }) => [unitNumber, level, interiorSqm]), [["12", 2, 48.5], ["14", 3, 71]]);
+  });
+
+  it("counts a terrace once when a list of rooms measures it again", () => {
+    const rows: Array<[number, string, string?]> = [
+      [40, "Residence 2B"], [70, "2B - Built Area", "m2"], [80, "Interior Area", "96"], [90, "Covered Terraces", "14"], [100, "Garden", "20"],
+      [118, "2B - Usable Area", "m2"], [128, "Living room", "30,5"], [138, "Bedroom", "12,1"], [148, "Terrace", "13,2"],
+    ];
+    const segments = rows.flatMap(([y, text, value]) => [
+      { text, x: 40, y, width: 90, height: y === 40 ? 14 : 6 },
+      ...(value ? [{ text: value, x: 180, y, width: 12, height: 6 }] : []),
+    ]);
+    const [sheet] = readHomeSheets([{ number: 1, width: 600, height: 400, images: [], segments }], () => file);
+    assert.deepEqual([sheet!.homes[0]!.interiorSqm, sheet!.homes[0]!.exteriorSqm], [96, 34]);
+  });
+
+  it("offers an amenity only when the material speaks of it", () => {
+    const page = (number: number, text: string) => ({
+      number, width: 600, height: 400, images: [], segments: [{ text, x: 40, y: 40, width: 300, height: 10 }],
+    });
+    const seen = (id: "restaurant" | "pool" | "exterior") => ({ ...SUBJECTS[id], certain: true, likelihood: 0.9 });
+    const pages = [page(1, "Cafés and markets a short walk away"), page(2, "Swim in the indoor pool"), page(9, "A leading developer of city homes")];
+    assert.equal(isBorneOut(seen("restaurant"), pages[0]!, pages), false);
+    assert.equal(isBorneOut(seen("pool"), pages[0]!, pages), true);
+    assert.equal(isBorneOut(seen("exterior"), pages[0]!, pages), true);
+    assert.equal(isBorneOut(seen("exterior"), pages[2]!, pages), false);
+
+    const evidence = { assetId: "x", source: file, recognition: seen("restaurant") };
+    assert.equal(describeImage(evidence, []).category, "amenity");
+    assert.deepEqual([describeImage({ ...evidence, isUnfounded: true }, []).category, describeImage({ ...evidence, isUnfounded: true }, []).confidence], ["unknown", "uncertain"]);
   });
 
   it("keeps every home when two pages hold the same drawing", () => {

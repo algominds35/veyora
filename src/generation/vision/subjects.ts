@@ -7,6 +7,8 @@ export type Subject = {
   roomKind?: RoomKind;
   /** What buyers call it when the material does not say. */
   name?: string;
+  /** Words the material uses when the property has one. */
+  saidAs?: RegExp;
   /** Pictures that set a mood and show nothing of the property. */
   decorative?: boolean;
 };
@@ -26,17 +28,17 @@ export const SUBJECTS = {
   dressing: { category: "interior", roomKind: "other", name: "Dressing room" },
   hall: { category: "interior", roomKind: "other", name: "Entrance hall" },
   study: { category: "interior", roomKind: "other", name: "Study" },
-  pool: { category: "amenity", name: "Swimming pool" },
-  gym: { category: "amenity", name: "Gym" },
-  spa: { category: "amenity", name: "Spa" },
-  lobby: { category: "amenity", name: "Lobby" },
-  lounge: { category: "amenity", name: "Residents’ lounge" },
-  cinema: { category: "amenity", name: "Cinema" },
-  coworking: { category: "amenity", name: "Co-working space" },
-  playground: { category: "amenity", name: "Children’s play area" },
-  garden: { category: "amenity", name: "Gardens" },
-  restaurant: { category: "amenity", name: "Private dining" },
-  sports: { category: "amenity", name: "Sports court" },
+  pool: { category: "amenity", name: "Swimming pool", saidAs: /\bpools?\b|\bswim/i },
+  gym: { category: "amenity", name: "Gym", saidAs: /\bgym|\bfitness|\bwork-?out|\btraining/i },
+  spa: { category: "amenity", name: "Spa", saidAs: /\bspa\b|\bsauna|\bsteam|\bhammam|\bwellness/i },
+  lobby: { category: "amenity", name: "Lobby", saidAs: /\blobby|\breception\b|\bconcierge|\bentrance hall/i },
+  lounge: { category: "amenity", name: "Residents’ lounge", saidAs: /\blounge|\blibrary|\bresidents[’\x27]? club|\bclub ?(?:room|house)/i },
+  cinema: { category: "amenity", name: "Cinema", saidAs: /\bcinema|\bscreening|\btheat(?:re|er)\b|\bmovie/i },
+  coworking: { category: "amenity", name: "Co-working space", saidAs: /\bco-?working|\bbusiness (?:lounge|cent)|\bwork ?space/i },
+  playground: { category: "amenity", name: "Children’s play area", saidAs: /\bplay ?(?:area|ground|room|space)|\bkids|\bchildren/i },
+  garden: { category: "amenity", name: "Gardens", saidAs: /\bgardens?\b|\blandscap|\bcourtyard/i },
+  restaurant: { category: "amenity", name: "Private dining", saidAs: /\bprivate dining|\bdining room/i },
+  sports: { category: "amenity", name: "Sports court", saidAs: /\btennis|\bpadel|\bbasketball|\bsports? court/i },
   car: { category: "unknown", decorative: true },
   detail: { category: "unknown", decorative: true },
   portrait: { category: "unknown", decorative: true },

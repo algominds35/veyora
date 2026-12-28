@@ -34,6 +34,8 @@ const TYPE_ONLY = /^type\s+(\d{1,4}(?:\s?[A-Z]{1,2}\d{0,2})?|[A-Z]\d{0,3})$/i;
 const HOME_SIZE = new RegExp(`^${SIZE}(?:\\s*\\+[\\p{L}\\s&+']+)?(?:\\s+(?:apartment|residence|villa|penthouse|townhouse))?(?:\\s*\\|.*)?$`, "iu");
 const BUILDING = /^(tower|building|block)\s+([A-Z0-9]{1,3})$/i;
 
+/** Heads a list of rooms, which measures the same terraces again from the inside. */
+const ROOM_LIST = /\b(?:usable|net|room)\s+(?:floor\s+)?(?:area|sizes?|schedule)s?$/i;
 const TOTAL = /\btotal\b|\bincl\b|\bgross\b/i;
 const INTERIOR = /^(?:total\s+)?(?:(?:internal|interior|indoor)(?:\s+(?:living|floor|usable))?(?:\s+area)?|(?:suite|a\/c|net|living|apartment|unit)\s+area)$/i;
 const EXTERIOR = /^(?:total\s+)?(?:(?:covered|open|private|roof|external|exterior|outdoor|outside)\s+)?(?:balcon(?:y|ies)|terraces?|garden|patio|outdoor(?:\s+living)?|exterior|external)(?:\s+(?:area|space))?$/i;
@@ -178,8 +180,10 @@ function readAreas(segments: Segment[]): { interiorSqm?: number; exteriorSqm?: n
         ? Math.abs(segment.x - interior.segment.x) < 6 || Math.abs(centre(segment) - centre(interior.segment)) < 6
         : Math.abs(segment.y - interior.segment.y) < 4,
     );
+    const roomList = segments.find((segment) => segment.y > interior.segment.y && Math.abs(segment.x - interior.segment.x) < 6 && wordings(segment.text).some((text) => ROOM_LIST.test(text)));
     const seen = new Set<string>();
     const outside = inTable.filter(({ segment, kind }) => {
+      if (roomList && segment.y > roomList.y) return false;
       const key = segment.text.toLowerCase();
       return kind === "exterior" && !seen.has(key) && Boolean(seen.add(key));
     });
@@ -198,7 +202,7 @@ export type ListedRoom = ResidenceRoom & { written: string[] };
 
 /** A list of rooms with their sizes, for homes whose drawing carries no names. */
 export function readRoomList(segments: Segment[]): ListedRoom[] {
-  const heading = segments.find(({ text }) => wordings(text).some((part) => /\b(?:usable|net|room)\s+(?:floor\s+)?(?:area|sizes?|schedule)s?$/i.test(part)));
+  const heading = segments.find(({ text }) => wordings(text).some((part) => ROOM_LIST.test(part)));
   if (!heading) {
     return [];
   }

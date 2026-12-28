@@ -16,6 +16,8 @@ export type MediaEvidence = {
   isPanorama?: boolean;
   /** What the picture itself shows, or null when that is not clear. Left out when nothing looked at it. */
   recognition?: Recognition | null;
+  /** Nothing in the material says the property has what the picture shows. */
+  isUnfounded?: boolean;
   width?: number;
   height?: number;
 };
@@ -97,6 +99,12 @@ export function describeImage(evidence: MediaEvidence, residences: ModelResidenc
       supported = false;
       category = matched ? category : "unknown";
     }
+  }
+
+  // The customer is asked about it, and until then buyers are not promised it.
+  if (evidence.isUnfounded && !isNamed) {
+    category = "unknown";
+    room = undefined;
   }
 
   // A drawing cannot be stood inside.

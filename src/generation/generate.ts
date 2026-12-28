@@ -23,6 +23,7 @@ import { readPanorama } from "./panorama";
 import { drawPlan } from "./pdf/draw-plan";
 import { outlineRooms } from "./pdf/room-regions";
 import { openPdf, type PdfReader } from "./pdf/read-pdf";
+import { isBorneOut } from "./rules/claims";
 import { readFacts } from "./rules/facts";
 import {
   amenityFromImage,
@@ -460,6 +461,7 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
             heading: page.number === 1 ? undefined : heading,
             isCover: page.number === 1,
             recognition,
+            isUnfounded: !isBorneOut(recognition, page, pages),
             ...(await dimensions(bytes)),
           });
         }
@@ -567,6 +569,13 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     // What a page says about a picture outranks both, and the stronger model outranks the one on this server.
     const named = new Set(evidence.filter((item) => describeImage({ ...item, recognition: undefined }, residences).confidence === "supported").map((item) => item.assetId));
     images = mergeImageReadings(images, readings ?? [], (image) => image.confidence === "uncertain" || !named.has(image.assetId));
+    // Seeing a picture more clearly does not make the property have what it shows.
+    const unfounded = new Set(evidence.filter((item) => item.isUnfounded).map((item) => item.assetId));
+    images = images.map((image) =>
+      image.category === "amenity" && unfounded.has(image.assetId) && !named.has(image.assetId)
+        ? { ...image, category: "unknown", confidence: "uncertain" }
+        : image,
+    );
     plans.push(...images.filter((image) => image.category === "floor_plan").map(toPlan));
     plans = joinSharedPlans(plans);
     for (const plan of plans) {
