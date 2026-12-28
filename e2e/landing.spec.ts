@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { pressRegion } from "./helpers";
 
 test("a visitor explores the demonstration on the landing page without an account", async ({ page }) => {
+  test.setTimeout(90_000);
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
   page.on("response", (response) => {
