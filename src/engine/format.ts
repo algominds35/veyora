@@ -51,3 +51,13 @@ export function residenceFacts(residence: Residence, unit?: AreaUnit): string[] 
   }
   return facts;
 }
+
+/** "2 residences, 1 available". The second part is left out when no availability was supplied. */
+export function floorSummary(residences: Residence[]): string {
+  const count = formatCount(residences.length, "residence");
+  if (residences.every((residence) => residence.availability === undefined)) {
+    return count;
+  }
+  const available = residences.filter((residence) => residence.availability === "available").length;
+  return `${count}, ${available === 0 ? "none" : available} available`;
+}

@@ -1,95 +1,295 @@
 import { parseShowroomConfig } from "@/engine/parse";
-import type { Availability, Residence, Room, Scene, ShowroomConfig } from "@/engine/schema";
+import type { Availability, Hotspot, Point, Residence, Room, Scene, ShowroomConfig } from "@/engine/schema";
 
 const FICTIONAL_NOTICE = "Fictional demonstration. Invented specifications.";
 
-type UnitSeed = {
-  id: string;
-  floorId: string;
-  unitNumber: string;
-  name: string;
-  availability: Availability;
-  price: number;
-  bedrooms: number;
-  bathrooms: number;
-  interiorSqm: number;
-  exteriorSqm: number;
-};
+/** Image coordinates in pixels, as traced on the supplied picture, stored as shares of its size. */
+function traced(width: number, height: number, points: [number, number][]): Point[] {
+  return points.map(([x, y]) => ({ x: x / width, y: y / height }));
+}
 
-const typicalUnits: UnitSeed[] = [
-  { id: "res-10a", floorId: "floor-10", unitNumber: "10A", name: "Residence 10A", availability: "available", price: 1850000, bedrooms: 3, bathrooms: 3, interiorSqm: 168, exteriorSqm: 24 },
-  { id: "res-10b", floorId: "floor-10", unitNumber: "10B", name: "Residence 10B", availability: "reserved", price: 1720000, bedrooms: 3, bathrooms: 3, interiorSqm: 162, exteriorSqm: 22 },
-  { id: "res-11a", floorId: "floor-11", unitNumber: "11A", name: "Residence 11A", availability: "available", price: 1920000, bedrooms: 3, bathrooms: 3, interiorSqm: 168, exteriorSqm: 24 },
-  { id: "res-11b", floorId: "floor-11", unitNumber: "11B", name: "Residence 11B", availability: "sold", price: 1780000, bedrooms: 3, bathrooms: 3, interiorSqm: 162, exteriorSqm: 22 },
-  { id: "res-12a", floorId: "floor-12", unitNumber: "12A", name: "Residence 12A", availability: "available", price: 2050000, bedrooms: 3, bathrooms: 3, interiorSqm: 174, exteriorSqm: 26 },
-  { id: "res-12b", floorId: "floor-12", unitNumber: "12B", name: "Residence 12B", availability: "coming_soon", price: 1980000, bedrooms: 3, bathrooms: 3, interiorSqm: 170, exteriorSqm: 24 },
+/** Centre of the area, which stays inside rooms that are not rectangular. */
+function middle(polygon: Point[]): Point {
+  let area = 0;
+  let x = 0;
+  let y = 0;
+  polygon.forEach((a, i) => {
+    const b = polygon[(i + 1) % polygon.length]!;
+    const cross = a.x * b.y - b.x * a.y;
+    area += cross;
+    x += (a.x + b.x) * cross;
+    y += (a.y + b.y) * cross;
+  });
+  return { x: x / (3 * area), y: y / (3 * area) };
+}
+
+/**
+ * Underside of each balcony slab on the 1280 x 720 exterior, from the penthouse terrace down to
+ * level 1: left end, left and right of the stone core, front right corner, end of the return.
+ */
+const SLABS = [
+  { left: 134, coreLeft: 118, coreRight: 116, corner: 97, end: 115 },
+  { left: 198, coreLeft: 184, coreRight: 182, corner: 165, end: 180 },
+  { left: 260, coreLeft: 248, coreRight: 247, corner: 233, end: 247 },
+  { left: 322, coreLeft: 313, coreRight: 312, corner: 300, end: 312 },
+  { left: 385, coreLeft: 377, coreRight: 377, corner: 368, end: 378 },
+  { left: 445, coreLeft: 441, coreRight: 441, corner: 435, end: 441 },
+  { left: 507, coreLeft: 505, coreRight: 506, corner: 503, end: 506 },
 ];
 
-function typicalRooms(residenceId: string): Room[] {
-  return [
-    { id: `${residenceId}-living`, residenceId, name: "Living room", kind: "living", areaSqm: 42, sceneId: `${residenceId}-scene-living`, galleryAssetIds: ["asset-living"] },
-    { id: `${residenceId}-kitchen`, residenceId, name: "Kitchen", kind: "kitchen", areaSqm: 28, sceneId: `${residenceId}-scene-kitchen`, galleryAssetIds: ["asset-kitchen"] },
-    { id: `${residenceId}-primary`, residenceId, name: "Primary bedroom", kind: "primary_bedroom", areaSqm: 26, sceneId: `${residenceId}-scene-primary`, galleryAssetIds: ["asset-bedroom"] },
-    { id: `${residenceId}-terrace`, residenceId, name: "Terrace", kind: "terrace", areaSqm: 24, sceneId: `${residenceId}-scene-terrace`, galleryAssetIds: ["asset-terrace"] },
-  ];
+const EDGE = { left: 447, coreLeft: 752, coreRight: 798, corner: 1116, end: 1128 };
+
+type Slab = (typeof SLABS)[number];
+
+const facade = (points: [number, number][]) => traced(1280, 720, points);
+
+const leftOf = (above: Slab, below: Slab) =>
+  facade([[EDGE.left, above.left], [EDGE.coreLeft, above.coreLeft], [EDGE.coreLeft, below.coreLeft], [EDGE.left, below.left]]);
+
+const rightOf = (above: Slab, below: Slab) =>
+  facade([
+    [EDGE.coreRight, above.coreRight], [EDGE.corner, above.corner], [EDGE.end, above.end],
+    [EDGE.end, below.end], [EDGE.corner, below.corner], [EDGE.coreRight, below.coreRight],
+  ]);
+
+const wholeFloor = (above: Slab, below: Slab) =>
+  facade([
+    [EDGE.left, above.left], [EDGE.corner, above.corner], [EDGE.end, above.end],
+    [EDGE.end, below.end], [EDGE.corner, below.corner], [EDGE.left, below.left],
+  ]);
+
+const PENTHOUSE_REGION = facade([
+  [448, 126], [480, 119], [480, 108], [590, 93], [590, 82], [564, 69], [564, 62], [1009, 34], [1022, 57], [1098, 69],
+  [1118, 91], [1128, 100], [1128, 115], [1116, 97], [448, 134],
+]);
+
+type Unit = {
+  id: string;
+  level: number;
+  side: "A" | "B";
+  availability: Availability;
+  price: number;
+};
+
+const UNITS: Unit[] = (
+  [
+    [6, "available", 2350000, "reserved", 2280000],
+    [5, "available", 2190000, "available", 2120000],
+    [4, "sold", 2060000, "available", 1990000],
+    [3, "available", 1940000, "coming_soon", 1870000],
+    [2, "reserved", 1830000, "available", 1760000],
+    [1, "available", 1720000, "sold", 1650000],
+  ] as const
+).flatMap(([level, availabilityA, priceA, availabilityB, priceB]) => [
+  { id: `res-${level}a`, level, side: "A" as const, availability: availabilityA, price: priceA },
+  { id: `res-${level}b`, level, side: "B" as const, availability: availabilityB, price: priceB },
+]);
+
+type RoomKey =
+  | "living" | "kitchen" | "dining" | "breakfast" | "gallery" | "winter" | "primary" | "bedroom-two"
+  | "bedroom-three" | "guest" | "bathroom" | "second-bathroom" | "dressing" | "terrace";
+
+type RoomSeed = {
+  key: RoomKey;
+  name: string;
+  kind: Room["kind"];
+  areaSqm: number;
+  assetId: string;
+  /** Doorways and views to other rooms that can be seen in the picture. */
+  links?: { to: RoomKey; label: string; x: number; y: number }[];
+};
+
+const TYPICAL_ROOMS: RoomSeed[] = [
+  { key: "living", name: "Living room", kind: "living", areaSqm: 42, assetId: "asset-living", links: [{ to: "terrace", label: "Terrace", x: 0.79, y: 0.48 }] },
+  { key: "kitchen", name: "Kitchen", kind: "kitchen", areaSqm: 24, assetId: "asset-kitchen", links: [{ to: "terrace", label: "Terrace", x: 0.48, y: 0.45 }] },
+  { key: "dining", name: "Dining room", kind: "dining", areaSqm: 18, assetId: "asset-dining", links: [{ to: "kitchen", label: "Kitchen", x: 0.12, y: 0.52 }, { to: "terrace", label: "Terrace", x: 0.8, y: 0.5 }] },
+  { key: "primary", name: "Primary bedroom", kind: "primary_bedroom", areaSqm: 26, assetId: "asset-bedroom" },
+  { key: "bedroom-two", name: "Second bedroom", kind: "bedroom", areaSqm: 16, assetId: "asset-bedroom-two", links: [{ to: "terrace", label: "Terrace", x: 0.26, y: 0.58 }] },
+  { key: "bedroom-three", name: "Third bedroom", kind: "bedroom", areaSqm: 17, assetId: "asset-bedroom-three" },
+  { key: "bathroom", name: "Primary bathroom", kind: "bathroom", areaSqm: 9, assetId: "asset-bathroom", links: [{ to: "primary", label: "Primary bedroom", x: 0.14, y: 0.5 }] },
+  { key: "dressing", name: "Dressing room", kind: "other", areaSqm: 8, assetId: "asset-dressing", links: [{ to: "primary", label: "Primary bedroom", x: 0.5, y: 0.44 }] },
+  { key: "terrace", name: "Terrace", kind: "terrace", areaSqm: 24, assetId: "asset-terrace" },
+];
+
+const PENTHOUSE_ROOMS: RoomSeed[] = [
+  { key: "living", name: "Living room", kind: "living", areaSqm: 64, assetId: "asset-penthouse-living", links: [{ to: "gallery", label: "Upper gallery", x: 0.6, y: 0.66 }] },
+  { key: "dining", name: "Dining room", kind: "dining", areaSqm: 30, assetId: "asset-penthouse-dining", links: [{ to: "living", label: "Living room", x: 0.13, y: 0.52 }, { to: "terrace", label: "Terrace", x: 0.87, y: 0.46 }] },
+  { key: "kitchen", name: "Kitchen", kind: "kitchen", areaSqm: 28, assetId: "asset-kitchen", links: [{ to: "terrace", label: "Terrace", x: 0.48, y: 0.45 }] },
+  { key: "breakfast", name: "Breakfast room", kind: "dining", areaSqm: 20, assetId: "asset-dining", links: [{ to: "kitchen", label: "Kitchen", x: 0.12, y: 0.52 }, { to: "terrace", label: "Terrace", x: 0.8, y: 0.5 }] },
+  { key: "guest", name: "Guest bedroom", kind: "bedroom", areaSqm: 24, assetId: "asset-bedroom-three" },
+  { key: "gallery", name: "Upper gallery", kind: "gallery", areaSqm: 28, assetId: "asset-penthouse-gallery", links: [{ to: "living", label: "Living room", x: 0.6, y: 0.8 }] },
+  { key: "winter", name: "Winter garden", kind: "other", areaSqm: 20, assetId: "asset-winter-garden", links: [{ to: "terrace", label: "Terrace", x: 0.8, y: 0.48 }] },
+  { key: "primary", name: "Primary bedroom", kind: "primary_bedroom", areaSqm: 36, assetId: "asset-bedroom" },
+  { key: "bedroom-two", name: "Second bedroom", kind: "bedroom", areaSqm: 18, assetId: "asset-bedroom-two", links: [{ to: "terrace", label: "Terrace", x: 0.26, y: 0.58 }] },
+  { key: "bedroom-three", name: "Third bedroom", kind: "bedroom", areaSqm: 18, assetId: "asset-penthouse-bedroom-three" },
+  { key: "bathroom", name: "Primary bathroom", kind: "bathroom", areaSqm: 10, assetId: "asset-bathroom", links: [{ to: "primary", label: "Primary bedroom", x: 0.14, y: 0.5 }] },
+  { key: "dressing", name: "Dressing room", kind: "other", areaSqm: 9, assetId: "asset-dressing", links: [{ to: "primary", label: "Primary bedroom", x: 0.5, y: 0.44 }] },
+  { key: "terrace", name: "Terrace", kind: "terrace", areaSqm: 64, assetId: "asset-terrace" },
+];
+
+type PlanRegions = Partial<Record<RoomKey, [number, number][]>>;
+
+const box = (left: number, top: number, right: number, bottom: number): [number, number][] => [
+  [left, top], [right, top], [right, bottom], [left, bottom],
+];
+
+/** Rooms traced on the 1024 x 768 cutaways. */
+const TYPICAL_PLAN: PlanRegions = {
+  kitchen: [[310, 66], [553, 66], [553, 122], [560, 122], [560, 227], [310, 227]],
+  living: box(262, 229, 541, 397),
+  dining: box(567, 70, 770, 228),
+  primary: [[182, 402], [404, 402], [404, 460], [388, 606], [342, 606], [322, 598], [182, 598]],
+  "bedroom-two": box(620, 248, 770, 414),
+  "bedroom-three": [[622, 430], [774, 430], [774, 612], [552, 612], [552, 464], [622, 464]],
+  bathroom: box(416, 464, 487, 605),
+  dressing: box(178, 608, 306, 704),
+  terrace: [[791, 70], [918, 70], [932, 224], [946, 224], [958, 700], [676, 700], [676, 640], [791, 630]],
+};
+
+const PENTHOUSE_LOWER_PLAN: PlanRegions = {
+  kitchen: box(310, 64, 556, 228),
+  breakfast: box(570, 68, 780, 234),
+  living: [[262, 232], [532, 232], [532, 440], [322, 440], [322, 398], [262, 398]],
+  dining: box(546, 262, 778, 446),
+  guest: [[180, 415], [316, 415], [316, 446], [406, 446], [388, 600], [345, 600], [320, 578], [180, 578]],
+  dressing: box(178, 592, 305, 700),
+  terrace: [[800, 66], [936, 66], [945, 228], [958, 228], [964, 700], [678, 700], [678, 616], [798, 612]],
+};
+
+const PENTHOUSE_UPPER_PLAN: PlanRegions = {
+  gallery: box(318, 72, 552, 226),
+  living: box(318, 256, 480, 374),
+  winter: box(566, 72, 768, 222),
+  primary: [[178, 402], [396, 402], [396, 450], [378, 602], [330, 602], [310, 592], [174, 592]],
+  "bedroom-two": box(620, 243, 768, 408),
+  "bedroom-three": [[626, 424], [778, 424], [778, 610], [536, 610], [536, 508], [560, 508], [560, 474], [626, 474]],
+  bathroom: box(410, 462, 476, 602),
+  dressing: box(166, 604, 298, 700),
+  terrace: [[786, 68], [914, 68], [930, 220], [942, 220], [956, 698], [670, 698], [670, 634], [790, 624]],
+};
+
+function mirrored(plan: PlanRegions): PlanRegions {
+  return Object.fromEntries(
+    Object.entries(plan).map(([key, points]) => [key, points.map(([x, y]) => [1024 - x, y])]),
+  );
 }
 
-function typicalRoomScenes(residenceId: string): Scene[] {
-  return [
-    { id: `${residenceId}-scene-living`, type: "room", title: "Living room", mediaAssetId: "asset-living", residenceId, roomId: `${residenceId}-living`, hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
-    { id: `${residenceId}-scene-kitchen`, type: "room", title: "Kitchen", mediaAssetId: "asset-kitchen", residenceId, roomId: `${residenceId}-kitchen`, hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
-    { id: `${residenceId}-scene-primary`, type: "room", title: "Primary bedroom", mediaAssetId: "asset-bedroom", residenceId, roomId: `${residenceId}-primary`, hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
-    { id: `${residenceId}-scene-terrace`, type: "room", title: "Terrace", mediaAssetId: "asset-terrace", residenceId, roomId: `${residenceId}-terrace`, hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
-  ];
+function roomsOf(residenceId: string, seeds: RoomSeed[]): Room[] {
+  return seeds.map((seed) => ({
+    id: `${residenceId}-${seed.key}`,
+    residenceId,
+    name: seed.name,
+    kind: seed.kind,
+    areaSqm: seed.areaSqm,
+    sceneId: `${residenceId}-scene-${seed.key}`,
+    galleryAssetIds: [seed.assetId],
+  }));
 }
 
-function typicalPlanScene(residenceId: string): Scene {
+function roomScenesOf(residenceId: string, seeds: RoomSeed[]): Scene[] {
+  return seeds.map((seed) => ({
+    id: `${residenceId}-scene-${seed.key}`,
+    type: "room",
+    title: seed.name,
+    mediaAssetId: seed.assetId,
+    residenceId,
+    roomId: `${residenceId}-${seed.key}`,
+    visualizationMode: "image_cinematic",
+    transition: { type: "crossfade", durationMs: 700 },
+    hotspots: (seed.links ?? []).map((link) => ({
+      id: `${residenceId}-${seed.key}-to-${link.to}`,
+      label: link.label,
+      kind: "navigation",
+      position: { x: link.x, y: link.y },
+      target: { roomId: `${residenceId}-${link.to}` },
+      confidence: "verified",
+    })),
+  }));
+}
+
+function planScene(
+  residenceId: string,
+  planId: string,
+  assetId: string,
+  regions: PlanRegions,
+  seeds: RoomSeed[],
+): Scene {
   return {
-    id: `${residenceId}-scene-plan`,
+    id: `${planId}-scene`,
     type: "floor_plan",
     title: "Floor plan",
-    floorPlanId: `${residenceId}-plan`,
-    mediaAssetId: "asset-plan-typical",
+    floorPlanId: planId,
+    mediaAssetId: assetId,
     residenceId,
     visualizationMode: "image_cinematic",
     transition: { type: "crossfade", durationMs: 650 },
-    hotspots: [
-      { id: `${residenceId}-hs-living`, label: "Living room", kind: "room", position: { x: 0.41, y: 0.42 }, target: { roomId: `${residenceId}-living`, sceneId: `${residenceId}-scene-living` }, confidence: "verified" },
-      { id: `${residenceId}-hs-kitchen`, label: "Kitchen", kind: "room", position: { x: 0.42, y: 0.26 }, target: { roomId: `${residenceId}-kitchen`, sceneId: `${residenceId}-scene-kitchen` }, confidence: "verified" },
-      { id: `${residenceId}-hs-primary`, label: "Primary bedroom", kind: "room", position: { x: 0.33, y: 0.66 }, target: { roomId: `${residenceId}-primary`, sceneId: `${residenceId}-scene-primary` }, confidence: "verified" },
-      { id: `${residenceId}-hs-terrace`, label: "Terrace", kind: "room", position: { x: 0.84, y: 0.52 }, target: { roomId: `${residenceId}-terrace`, sceneId: `${residenceId}-scene-terrace` }, confidence: "verified" },
-    ],
+    hotspots: seeds.flatMap((seed) => {
+      const points = regions[seed.key];
+      if (!points) return [];
+      const polygon = traced(1024, 768, points);
+      return [
+        {
+          id: `${planId}-${seed.key}`,
+          label: seed.name,
+          kind: "room" as const,
+          position: middle(polygon),
+          polygon,
+          target: { roomId: `${residenceId}-${seed.key}` },
+          confidence: "verified" as const,
+        },
+      ];
+    }),
   };
 }
 
-function typicalResidence(unit: UnitSeed): Residence {
+function typicalResidence(unit: Unit): Residence {
+  const left = unit.side === "A";
   return {
     id: unit.id,
     buildingId: "bldg-aurelis",
-    floorId: unit.floorId,
-    unitNumber: unit.unitNumber,
-    name: unit.name,
-    typeLabel: "Harbour residence",
-    bedrooms: unit.bedrooms,
-    bathrooms: unit.bathrooms,
-    interiorSqm: unit.interiorSqm,
-    exteriorSqm: unit.exteriorSqm,
+    floorId: `floor-${unit.level}`,
+    unitNumber: `${unit.level}${unit.side}`,
+    name: `Residence ${unit.level}${unit.side}`,
+    typeLabel: left ? "Harbour residence, west side" : "Harbour residence, east side",
+    bedrooms: 3,
+    bathrooms: 2,
+    interiorSqm: 184,
+    exteriorSqm: 24,
     price: unit.price,
     currency: "EUR",
     availability: unit.availability,
     floorPlanIds: [`${unit.id}-plan`],
-    roomIds: [`${unit.id}-living`, `${unit.id}-kitchen`, `${unit.id}-primary`, `${unit.id}-terrace`],
+    roomIds: TYPICAL_ROOMS.map((room) => `${unit.id}-${room.key}`),
     isDuplex: false,
   };
 }
 
-const penthouseRooms: Room[] = [
-  { id: "res-pha-living", residenceId: "res-pha", name: "Living room", kind: "living", areaSqm: 78, sceneId: "res-pha-scene-living", galleryAssetIds: ["asset-penthouse-living"] },
-  { id: "res-pha-kitchen", residenceId: "res-pha", name: "Kitchen", kind: "kitchen", areaSqm: 32, sceneId: "res-pha-scene-kitchen", galleryAssetIds: ["asset-kitchen"] },
-  { id: "res-pha-primary", residenceId: "res-pha", name: "Primary bedroom", kind: "primary_bedroom", areaSqm: 36, sceneId: "res-pha-scene-primary", galleryAssetIds: ["asset-bedroom"] },
-  { id: "res-pha-terrace", residenceId: "res-pha", name: "Terrace", kind: "terrace", areaSqm: 64, sceneId: "res-pha-scene-terrace", galleryAssetIds: ["asset-terrace"] },
-  { id: "res-pha-gallery", residenceId: "res-pha", name: "Upper gallery", kind: "gallery", areaSqm: 28, sceneId: "res-pha-scene-gallery", galleryAssetIds: ["asset-penthouse-gallery"] },
-];
+const LEVELS = [1, 2, 3, 4, 5, 6];
+
+function buildingHotspots(): Hotspot[] {
+  const region = (kind: "floor" | "residence", id: string, label: string, polygon: Point[]): Hotspot => ({
+    id: `hs-${id}`,
+    label,
+    kind,
+    position: middle(polygon),
+    polygon,
+    target: kind === "floor" ? { floorId: id } : { residenceId: id },
+    confidence: "verified",
+  });
+  return [
+    region("floor", "floor-7", "Penthouse", PENTHOUSE_REGION),
+    region("residence", "res-ph", "Penthouse", PENTHOUSE_REGION),
+    ...LEVELS.flatMap((level) => {
+      const above = SLABS[6 - level]!;
+      const below = SLABS[7 - level]!;
+      return [
+        region("floor", `floor-${level}`, `Level ${level}`, wholeFloor(above, below)),
+        region("residence", `res-${level}a`, `Residence ${level}A`, leftOf(above, below)),
+        region("residence", `res-${level}b`, `Residence ${level}B`, rightOf(above, below)),
+      ];
+    }),
+  ];
+}
 
 const rawAurelis: ShowroomConfig = {
   schemaVersion: 1,
@@ -112,25 +312,33 @@ const rawAurelis: ShowroomConfig = {
   },
   specs: {
     locationLabel: "Port Aurelia harbour — fictional",
-    residenceCount: 7,
+    residenceCount: 13,
     buildingCount: 1,
     completionLabel: "Fictional completion 2028",
     fictionalNotice: FICTIONAL_NOTICE,
   },
   description:
-    "A fictional contemporary waterfront residential tower on a quiet harbour quay. Explore floors, plans, and rooms in this demonstration showroom.",
+    "A fictional waterfront building of thirteen homes on a quiet harbour quay, made to show what a Veyora showroom can do.",
   assets: [
-    { id: "asset-exterior", kind: "exterior", src: "/demo/aurelis/exterior-hero.jpg", alt: "Fictional contemporary waterfront residential tower on a harbour quay", width: 1280, height: 720, focalPoint: { x: 0.58, y: 0.42 } },
-    { id: "asset-facade", kind: "facade", src: "/demo/aurelis/facade-floors.jpg", alt: "Fictional waterfront tower facade", width: 1280, height: 720, focalPoint: { x: 0.57, y: 0.42 } },
+    { id: "asset-exterior", kind: "exterior", src: "/demo/aurelis/exterior-hero.jpg", alt: "Fictional waterfront residential building with six floors of terraces and a penthouse", width: 1920, height: 1080, focalPoint: { x: 0.615, y: 0.42 } },
     { id: "asset-living", kind: "interior", src: "/demo/aurelis/living.jpg", alt: "Fictional high-floor living room with harbour view", width: 1280, height: 720 },
     { id: "asset-kitchen", kind: "interior", src: "/demo/aurelis/kitchen.jpg", alt: "Fictional kitchen and dining room", width: 1280, height: 720 },
     { id: "asset-bedroom", kind: "interior", src: "/demo/aurelis/bedroom.jpg", alt: "Fictional primary bedroom", width: 1280, height: 720 },
     { id: "asset-terrace", kind: "interior", src: "/demo/aurelis/terrace.jpg", alt: "Fictional private terrace", width: 1280, height: 720 },
     { id: "asset-penthouse-living", kind: "interior", src: "/demo/aurelis/penthouse-living.jpg", alt: "Fictional duplex penthouse living room", width: 1280, height: 720 },
     { id: "asset-penthouse-gallery", kind: "interior", src: "/demo/aurelis/penthouse-gallery.jpg", alt: "Fictional penthouse upper gallery", width: 1280, height: 720 },
-    { id: "asset-plan-typical", kind: "floor_plan", src: "/demo/aurelis/plan-typical.jpg", alt: "Fictional typical residence floor plan", width: 1152, height: 864 },
-    { id: "asset-plan-ph-lower", kind: "floor_plan", src: "/demo/aurelis/plan-penthouse-lower.jpg", alt: "Fictional penthouse lower floor plan", width: 1152, height: 864 },
-    { id: "asset-plan-ph-upper", kind: "floor_plan", src: "/demo/aurelis/plan-penthouse-upper.jpg", alt: "Fictional penthouse upper floor plan", width: 1152, height: 864 },
+    { id: "asset-dining", kind: "interior", src: "/demo/aurelis/dining.jpg", alt: "Fictional dining room opening to the kitchen and terrace", width: 1280, height: 720 },
+    { id: "asset-bedroom-two", kind: "interior", src: "/demo/aurelis/bedroom-two.jpg", alt: "Fictional second bedroom with a door to the terrace", width: 1280, height: 720 },
+    { id: "asset-bedroom-three", kind: "interior", src: "/demo/aurelis/bedroom-three.jpg", alt: "Fictional third bedroom with a desk by the window", width: 1280, height: 720 },
+    { id: "asset-bathroom", kind: "interior", src: "/demo/aurelis/bathroom.jpg", alt: "Fictional travertine bathroom beside the primary bedroom", width: 1280, height: 720 },
+    { id: "asset-dressing", kind: "interior", src: "/demo/aurelis/dressing.jpg", alt: "Fictional dressing room opening to the primary bedroom", width: 1280, height: 720 },
+    { id: "asset-penthouse-dining", kind: "interior", src: "/demo/aurelis/penthouse-dining.jpg", alt: "Fictional penthouse dining room beside the living room", width: 1280, height: 720 },
+    { id: "asset-penthouse-bedroom-three", kind: "interior", src: "/demo/aurelis/penthouse-bedroom-three.jpg", alt: "Fictional penthouse third bedroom with a harbour view", width: 1280, height: 720 },
+    { id: "asset-winter-garden", kind: "interior", src: "/demo/aurelis/winter-garden.jpg", alt: "Fictional penthouse winter garden with a door to the terrace", width: 1280, height: 720 },
+    { id: "asset-plan-a", kind: "floor_plan", src: "/demo/aurelis/cutaway-a.jpg", alt: "Furnished cutaway of a fictional three-bedroom residence", width: 1152, height: 864 },
+    { id: "asset-plan-b", kind: "floor_plan", src: "/demo/aurelis/cutaway-b.jpg", alt: "Furnished cutaway of a fictional three-bedroom residence, mirrored", width: 1152, height: 864 },
+    { id: "asset-plan-ph-lower", kind: "floor_plan", src: "/demo/aurelis/cutaway-penthouse-lower.jpg", alt: "Furnished cutaway of the fictional penthouse, lower level", width: 1152, height: 864 },
+    { id: "asset-plan-ph-upper", kind: "floor_plan", src: "/demo/aurelis/cutaway-penthouse-upper.jpg", alt: "Furnished cutaway of the fictional penthouse, upper level", width: 1152, height: 864 },
     { id: "asset-pool", kind: "amenity", src: "/demo/aurelis/pool.jpg", alt: "Fictional residents pool", width: 1280, height: 720 },
     { id: "asset-lounge", kind: "amenity", src: "/demo/aurelis/lounge.jpg", alt: "Fictional residents lounge", width: 1280, height: 720 },
     { id: "asset-lobby", kind: "amenity", src: "/demo/aurelis/lobby.jpg", alt: "Fictional arrival lobby", width: 1280, height: 720 },
@@ -138,45 +346,51 @@ const rawAurelis: ShowroomConfig = {
     { id: "asset-spa", kind: "amenity", src: "/demo/aurelis/spa.jpg", alt: "Fictional spa room", width: 1280, height: 720 },
     { id: "asset-rooftop", kind: "amenity", src: "/demo/aurelis/rooftop.jpg", alt: "Fictional rooftop terrace", width: 1280, height: 720 },
   ],
-  buildings: [{ id: "bldg-aurelis", name: "Aurelis House", floorIds: ["floor-10", "floor-11", "floor-12", "floor-14"] }],
+  buildings: [
+    { id: "bldg-aurelis", name: "Aurelis House", floorIds: [...LEVELS.map((level) => `floor-${level}`), "floor-7"] },
+  ],
   floors: [
-    { id: "floor-10", buildingId: "bldg-aurelis", level: 10, label: "Level 10", residenceIds: ["res-10a", "res-10b"] },
-    { id: "floor-11", buildingId: "bldg-aurelis", level: 11, label: "Level 11", residenceIds: ["res-11a", "res-11b"] },
-    { id: "floor-12", buildingId: "bldg-aurelis", level: 12, label: "Level 12", residenceIds: ["res-12a", "res-12b"] },
-    { id: "floor-14", buildingId: "bldg-aurelis", level: 14, label: "Penthouse 14–15", residenceIds: ["res-pha"] },
+    ...LEVELS.map((level) => ({
+      id: `floor-${level}`,
+      buildingId: "bldg-aurelis",
+      level,
+      label: `Level ${level}`,
+      residenceIds: [`res-${level}a`, `res-${level}b`],
+    })),
+    { id: "floor-7", buildingId: "bldg-aurelis", level: 7, label: "Penthouse", residenceIds: ["res-ph"] },
   ],
   residences: [
-    ...typicalUnits.map(typicalResidence),
+    ...UNITS.map(typicalResidence),
     {
-      id: "res-pha",
+      id: "res-ph",
       buildingId: "bldg-aurelis",
-      floorId: "floor-14",
-      unitNumber: "PH-A",
-      name: "Duplex Penthouse PH-A",
-      typeLabel: "Duplex penthouse",
+      floorId: "floor-7",
+      unitNumber: "PH",
+      name: "Duplex Penthouse",
+      typeLabel: "Two levels with a roof terrace",
       bedrooms: 4,
-      bathrooms: 4,
-      interiorSqm: 312,
+      bathrooms: 3,
+      interiorSqm: 342,
       exteriorSqm: 96,
       price: 6400000,
       currency: "EUR",
       availability: "available",
-      floorPlanIds: ["res-pha-plan-lower", "res-pha-plan-upper"],
-      roomIds: penthouseRooms.map((room) => room.id),
+      floorPlanIds: ["res-ph-plan-lower", "res-ph-plan-upper"],
+      roomIds: PENTHOUSE_ROOMS.map((room) => `res-ph-${room.key}`),
       isDuplex: true,
     },
   ],
-  rooms: [...typicalUnits.flatMap((unit) => typicalRooms(unit.id)), ...penthouseRooms],
+  rooms: [...UNITS.flatMap((unit) => roomsOf(unit.id, TYPICAL_ROOMS)), ...roomsOf("res-ph", PENTHOUSE_ROOMS)],
   floorPlans: [
-    ...typicalUnits.map((unit) => ({
+    ...UNITS.map((unit) => ({
       id: `${unit.id}-plan`,
       residenceId: unit.id,
       levelLabel: "Residence plan",
-      assetId: "asset-plan-typical",
-      sceneId: `${unit.id}-scene-plan`,
+      assetId: unit.side === "A" ? "asset-plan-a" : "asset-plan-b",
+      sceneId: `${unit.id}-plan-scene`,
     })),
-    { id: "res-pha-plan-lower", residenceId: "res-pha", levelLabel: "Lower level", assetId: "asset-plan-ph-lower", sceneId: "res-pha-scene-plan-lower" },
-    { id: "res-pha-plan-upper", residenceId: "res-pha", levelLabel: "Upper level", assetId: "asset-plan-ph-upper", sceneId: "res-pha-scene-plan-upper" },
+    { id: "res-ph-plan-lower", residenceId: "res-ph", levelLabel: "Lower level", assetId: "asset-plan-ph-lower", sceneId: "res-ph-plan-lower-scene" },
+    { id: "res-ph-plan-upper", residenceId: "res-ph", levelLabel: "Upper level", assetId: "asset-plan-ph-upper", sceneId: "res-ph-plan-upper-scene" },
   ],
   amenities: [
     { id: "amenity-pool", name: "Harbour pool", summary: "A still pool on the quay, reserved for residents.", sceneId: "scene-amenity-pool", assetId: "asset-pool" },
@@ -196,64 +410,40 @@ const rawAurelis: ShowroomConfig = {
       buildingId: "bldg-aurelis",
       visualizationMode: "image_cinematic",
       transition: { type: "zoom", durationMs: 900 },
-      hotspots: [
-        { id: "hs-explore-floors", label: "Explore floors", kind: "navigation", position: { x: 0.58, y: 0.4 }, target: { sceneId: "scene-floors" }, confidence: "verified" },
-      ],
+      hotspots: [],
     },
     {
       id: "scene-floors",
       type: "floor_explorer",
       title: "Select a floor",
-      mediaAssetId: "asset-facade",
+      mediaAssetId: "asset-exterior",
       buildingId: "bldg-aurelis",
       visualizationMode: "image_cinematic",
       transition: { type: "crossfade", durationMs: 800 },
-      hotspots: [],
+      hotspots: buildingHotspots(),
     },
     {
       id: "scene-residences",
       type: "residence_selector",
       title: "Select a residence",
-      mediaAssetId: "asset-facade",
+      mediaAssetId: "asset-exterior",
       visualizationMode: "image_cinematic",
       transition: { type: "crossfade", durationMs: 650 },
       hotspots: [],
     },
-    ...typicalUnits.flatMap((unit) => [typicalPlanScene(unit.id), ...typicalRoomScenes(unit.id)]),
-    {
-      id: "res-pha-scene-plan-lower",
-      type: "floor_plan",
-      title: "Penthouse lower level",
-      floorPlanId: "res-pha-plan-lower",
-      mediaAssetId: "asset-plan-ph-lower",
-      residenceId: "res-pha",
-      visualizationMode: "image_cinematic",
-      transition: { type: "crossfade", durationMs: 650 },
-      hotspots: [
-        { id: "pha-hs-living", label: "Living room", kind: "room", position: { x: 0.4, y: 0.48 }, target: { roomId: "res-pha-living", sceneId: "res-pha-scene-living" }, confidence: "verified" },
-        { id: "pha-hs-kitchen", label: "Kitchen", kind: "room", position: { x: 0.42, y: 0.24 }, target: { roomId: "res-pha-kitchen", sceneId: "res-pha-scene-kitchen" }, confidence: "verified" },
-        { id: "pha-hs-terrace", label: "Terrace", kind: "room", position: { x: 0.84, y: 0.5 }, target: { roomId: "res-pha-terrace", sceneId: "res-pha-scene-terrace" }, confidence: "verified" },
-      ],
-    },
-    {
-      id: "res-pha-scene-plan-upper",
-      type: "floor_plan",
-      title: "Penthouse upper level",
-      floorPlanId: "res-pha-plan-upper",
-      mediaAssetId: "asset-plan-ph-upper",
-      residenceId: "res-pha",
-      visualizationMode: "image_cinematic",
-      transition: { type: "crossfade", durationMs: 650 },
-      hotspots: [
-        { id: "pha-hs-primary", label: "Primary bedroom", kind: "room", position: { x: 0.28, y: 0.68 }, target: { roomId: "res-pha-primary", sceneId: "res-pha-scene-primary" }, confidence: "verified" },
-        { id: "pha-hs-gallery", label: "Upper gallery", kind: "room", position: { x: 0.42, y: 0.22 }, target: { roomId: "res-pha-gallery", sceneId: "res-pha-scene-gallery" }, confidence: "verified" },
-      ],
-    },
-    { id: "res-pha-scene-living", type: "room", title: "Living room", mediaAssetId: "asset-penthouse-living", residenceId: "res-pha", roomId: "res-pha-living", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
-    { id: "res-pha-scene-kitchen", type: "room", title: "Kitchen", mediaAssetId: "asset-kitchen", residenceId: "res-pha", roomId: "res-pha-kitchen", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
-    { id: "res-pha-scene-primary", type: "room", title: "Primary bedroom", mediaAssetId: "asset-bedroom", residenceId: "res-pha", roomId: "res-pha-primary", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
-    { id: "res-pha-scene-terrace", type: "room", title: "Terrace", mediaAssetId: "asset-terrace", residenceId: "res-pha", roomId: "res-pha-terrace", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
-    { id: "res-pha-scene-gallery", type: "room", title: "Upper gallery", mediaAssetId: "asset-penthouse-gallery", residenceId: "res-pha", roomId: "res-pha-gallery", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
+    ...UNITS.flatMap((unit) => [
+      planScene(
+        unit.id,
+        `${unit.id}-plan`,
+        unit.side === "A" ? "asset-plan-a" : "asset-plan-b",
+        unit.side === "A" ? TYPICAL_PLAN : mirrored(TYPICAL_PLAN),
+        TYPICAL_ROOMS,
+      ),
+      ...roomScenesOf(unit.id, TYPICAL_ROOMS),
+    ]),
+    planScene("res-ph", "res-ph-plan-lower", "asset-plan-ph-lower", PENTHOUSE_LOWER_PLAN, PENTHOUSE_ROOMS),
+    planScene("res-ph", "res-ph-plan-upper", "asset-plan-ph-upper", PENTHOUSE_UPPER_PLAN, PENTHOUSE_ROOMS),
+    ...roomScenesOf("res-ph", PENTHOUSE_ROOMS),
     { id: "scene-amenity-pool", type: "amenity", title: "Harbour pool", mediaAssetId: "asset-pool", amenityId: "amenity-pool", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
     { id: "scene-amenity-lounge", type: "amenity", title: "Residents lounge", mediaAssetId: "asset-lounge", amenityId: "amenity-lounge", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
     { id: "scene-amenity-lobby", type: "amenity", title: "Arrival lobby", mediaAssetId: "asset-lobby", amenityId: "amenity-lobby", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },

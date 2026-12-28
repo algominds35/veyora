@@ -12,7 +12,8 @@
 - [x] Normalized hotspots aligned on resize
 - [x] Desktop, tablet, and mobile layouts
 - [x] Fictional specifications labelled
-- [x] Facade floor regions flagged for review; floor list is the selection path
+- [x] Floors and apartments selectable on the building where their regions are verified; lists everywhere else
+- [x] Room regions on plans, doorways between rooms, camera movement, drag to look around
 - [x] README, environment example, and multi-tenant schema foundation
 
 ## Phase 2 — Projects, uploads, persistence
@@ -41,7 +42,8 @@
 ## Phase 5 — Editing, inventory, leads, publishing
 
 - [x] Optional editing of details, residences, images, plans and style
-- [ ] Advanced editor: hotspot drawing, scene order, undo and redo
+- [ ] Drawing and verifying floor and apartment regions on a customer's own building
+- [ ] Advanced editor: scene order, undo and redo
 - [ ] Live inventory
 - [ ] Lead capture that reports success only after a confirmed save
 - [x] Versioned publishing, private preview, unpublishing, link, QR code and embed code

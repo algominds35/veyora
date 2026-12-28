@@ -1,25 +1,33 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Expand, Menu, Shrink, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookingPanel, hasContact, whatsappUrl } from "../components/BookingPanel";
+import { BackButton, FloorList, FloorSwitcher, ResidenceCards } from "../components/BuildingPanels";
+import { HotspotLabels, HotspotRegions, type HotspotCaption } from "../components/HotspotLayer";
+import { PlanInset } from "../components/PlanInset";
+import { PlanPanel } from "../components/PlanPanel";
+import type { StageFrame } from "../components/SceneStage";
 import { SceneTransition } from "../components/SceneTransition";
-import { formatArea, formatAvailability, formatPrice, residenceFacts } from "../format";
+import { ShowroomHeader } from "../components/ShowroomHeader";
+import { floorSummary, formatArea } from "../format";
+import { projectNormalizedPoint } from "../geometry";
 import { indexShowroom } from "../index-config";
 import {
   galleryScenes,
-  hasUnplacedResidences,
+  hasFloorRegions,
   hotspotView,
   mediaForView,
+  planForRoom,
   residenceEntryView,
-  roomHasImage,
   residencesForView,
   residenceView,
+  roomHasImage,
+  roomsOnPlan,
   upcomingImages,
   type View,
 } from "../navigation";
-import type { Hotspot, Point, Residence, Room, ShowroomConfig } from "../schema";
+import type { Hotspot, Point, Room, ShowroomConfig } from "../schema";
 import type { ModeSelection } from "../visualization-mode";
 
 type ImageCinematicShowroomProps = {
@@ -30,6 +38,8 @@ type ImageCinematicShowroomProps = {
   onToggleFullscreen: () => void;
 };
 
+const CENTER: Point = { x: 0.5, y: 0.5 };
+
 export function ImageCinematicShowroom({
   config,
   modeSelection,
@@ -39,38 +49,15 @@ export function ImageCinematicShowroom({
 }: ImageCinematicShowroomProps) {
   const index = useMemo(() => indexShowroom(config), [config]);
   const [view, setView] = useState<View>({ kind: "exterior" });
-  const [menuOpen, setMenuOpen] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
-  const [activeHotspotId, setActiveHotspotId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [origin, setOrigin] = useState<Point>(CENTER);
+  const [wide, setWide] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const [widePlan, setWidePlan] = useState(false);
-  const [origin, setOrigin] = useState<Point>({ x: 0.5, y: 0.5 });
-
-  useEffect(() => {
-    const node = scrollerRef.current;
-    if (!node) {
-      return;
-    }
-    const observer = new ResizeObserver(() => setWidePlan(node.clientWidth >= 1024));
-    observer.observe(node);
-    return () => observer.disconnect();
+  const frameRef = useRef<StageFrame | null>(null);
+  const keepFrame = useCallback((frame: StageFrame) => {
+    frameRef.current = frame;
   }, []);
-
-  const currentResidence =
-    view.kind === "plan" || view.kind === "room"
-      ? index.residences.get(view.residenceId)
-      : undefined;
-  const currentRoom = view.kind === "room" ? index.rooms.get(view.roomId) : undefined;
-  const currentFloor =
-    view.kind === "residences" && view.floorId ? index.floors.get(view.floorId) : undefined;
-  const canBook = hasContact(config);
-  const fictional = Boolean(config.specs.fictionalNotice);
-  const residenceEntry = residenceEntryView(config);
-  const firstAmenityId = config.amenities[0]?.id;
-  const gallery = useMemo(() => galleryScenes(config), [config]);
-  const galleryIndex =
-    view.kind === "gallery" ? gallery.findIndex((scene) => scene.id === view.sceneId) : -1;
-  const { areaUnit } = config.specs;
 
   useEffect(() => {
     scrollerRef.current?.scrollTo({ top: 0 });
@@ -80,44 +67,101 @@ export function ImageCinematicShowroom({
     }
   }, [view, config, index]);
 
-  function show(next: View, from: Point = { x: 0.5, y: 0.5 }) {
-    setOrigin(from);
+  useEffect(() => {
+    const node = scrollerRef.current;
+    if (!node) {
+      return;
+    }
+    const observer = new ResizeObserver(() => setWide(node.clientWidth >= 1024));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const media = mediaForView(view, config, index);
+  const hotspots = media?.hotspots ?? [];
+  const activeTarget = hotspots.find((hotspot) => hotspot.id === activeId)?.target;
+  const residence =
+    view.kind === "plan" || view.kind === "room" ? index.residences.get(view.residenceId) : undefined;
+  const room = view.kind === "room" ? index.rooms.get(view.roomId) : undefined;
+  const floor = view.kind === "residences" && view.floorId ? index.floors.get(view.floorId) : undefined;
+  const rooms = (residence?.roomIds ?? []).flatMap((id) => index.rooms.get(id) ?? []);
+  const pictured = rooms.filter((entry) => roomHasImage(entry, index));
+  const roomIndex = pictured.findIndex((entry) => entry.id === room?.id);
+  const roomPlan = room ? planForRoom(room, index) : null;
+  const gallery = galleryScenes(config);
+  const galleryIndex = view.kind === "gallery" ? gallery.findIndex((scene) => scene.id === view.sceneId) : -1;
+  const amenity = view.kind === "amenities" ? index.amenities.get(view.amenityId) : undefined;
+  const residenceEntry = residenceEntryView(config);
+  const firstAmenityId = config.amenities[0]?.id;
+  const canBook = hasContact(config);
+  const floorRegions = hasFloorRegions(config);
+
+  const planView = view.kind === "plan";
+  const buildingView = view.kind === "exterior" || view.kind === "floors" || view.kind === "residences";
+  const Title = embedded ? "h3" : "h1";
+  const Heading = embedded ? "h4" : "h2";
+  const Main = embedded ? "div" : "main";
+
+  /** `toward` is a point on the current picture that the camera moves into. */
+  function show(next: View, toward?: Point) {
+    const frame = frameRef.current;
+    if (toward && frame && frame.container.width > 0) {
+      const point = projectNormalizedPoint(toward, frame.box);
+      setOrigin({ x: point.x / frame.container.width, y: point.y / frame.container.height });
+    } else {
+      setOrigin(CENTER);
+    }
+    setActiveId(null);
     setView(next);
-    setMenuOpen(false);
   }
 
-  function goExterior() {
-    show({ kind: "exterior" });
-  }
-
-  function openBooking() {
-    setBookingOpen(true);
-    setMenuOpen(false);
-  }
-
-  function openResidence(residence: Residence) {
-    show(residenceView(residence));
-  }
-
-  function openRoom(room: Room) {
-    show({ kind: "room", residenceId: room.residenceId, roomId: room.id });
-  }
-
-  function handleHotspot(hotspot: Hotspot) {
-    setActiveHotspotId(hotspot.id);
+  function selectHotspot(hotspot: Hotspot) {
     const next = hotspotView(hotspot, config, index);
     if (next) {
       show(next, hotspot.position);
     }
   }
 
+  function openRoom(next: Room) {
+    const toward = hotspots.find((hotspot) => hotspot.target.roomId === next.id);
+    show({ kind: "room", residenceId: next.residenceId, roomId: next.id }, toward?.position);
+  }
+
+  function pointAt(key: "floorId" | "residenceId" | "roomId", id: string | null) {
+    setActiveId(id ? (hotspots.find((hotspot) => hotspot.target[key] === id)?.id ?? null) : null);
+  }
+
+  function caption(hotspot: Hotspot): HotspotCaption {
+    if (hotspot.kind === "floor" && hotspot.target.floorId) {
+      const target = index.floors.get(hotspot.target.floorId);
+      return {
+        title: target?.label ?? hotspot.label,
+        detail: floorSummary(residencesForView(config, index, hotspot.target.floorId)),
+        marker: target ? String(target.level) : undefined,
+      };
+    }
+    const target = hotspot.kind === "residence" ? index.residences.get(hotspot.target.residenceId ?? "") : undefined;
+    return target
+      ? { title: target.name, availability: target.availability, marker: target.unitNumber }
+      : { title: hotspot.label };
+  }
+
   const navigation = [
-    { label: "Overview", onSelect: goExterior },
-    ...(residenceEntry ? [{ label: "Residences", onSelect: () => show(residenceEntry) }] : []),
+    { label: "Overview", current: view.kind === "exterior", onSelect: () => show({ kind: "exterior" }) },
+    ...(residenceEntry
+      ? [
+          {
+            label: "Residences",
+            current: ["floors", "residences", "plan", "room"].includes(view.kind),
+            onSelect: () => show(residenceEntry),
+          },
+        ]
+      : []),
     ...(firstAmenityId
       ? [
           {
             label: "Amenities",
+            current: view.kind === "amenities",
             onSelect: () => show({ kind: "amenities", amenityId: firstAmenityId }),
           },
         ]
@@ -126,173 +170,145 @@ export function ImageCinematicShowroom({
       ? [
           {
             label: "Gallery",
+            current: view.kind === "gallery",
             onSelect: () => show({ kind: "gallery", sceneId: gallery[0]!.id }),
           },
         ]
       : []),
-    ...(canBook ? [{ label: "Book viewing", onSelect: openBooking }] : []),
+    ...(canBook ? [{ label: "Book viewing", current: false, onSelect: () => setBookingOpen(true) }] : []),
   ];
 
-  const media = mediaForView(view, config, index);
-  const roomsForResidence = currentResidence
-    ? currentResidence.roomIds
-        .map((id) => index.rooms.get(id))
-        .filter((room): room is Room => Boolean(room))
-    : [];
-  const pictured = roomsForResidence.filter((room) => roomHasImage(room, index));
-  const roomIndex = currentRoom ? pictured.findIndex((room) => room.id === currentRoom.id) : -1;
-  const planView = view.kind === "plan";
-  const explorerView = view.kind === "floors" || view.kind === "residences";
+  const specs = [
+    { label: "Residences", value: config.specs.residenceCount },
+    { label: "Buildings", value: config.specs.buildingCount },
+    { label: "Completion", value: config.specs.completionLabel },
+  ].filter((spec) => spec.value !== undefined);
 
-  const Title = embedded ? "h3" : "h1";
-  const Heading = embedded ? "h4" : "h2";
-  const Main = embedded ? "div" : "main";
+  const floorSwitcher =
+    floor && config.floors.length > 1 ? (
+      <FloorSwitcher
+        floors={config.floors}
+        currentId={floor.id}
+        onSelect={(floorId) => show({ kind: "residences", floorId })}
+      />
+    ) : null;
 
   return (
     <>
-      <div ref={scrollerRef} className="h-full overflow-x-hidden overflow-y-auto">
+      <div
+        ref={scrollerRef}
+        className={`h-full overflow-x-hidden overflow-y-auto ${buildingView || planView ? "bg-paper" : "bg-ink"}`}
+      >
         <div
           data-visualization-mode={modeSelection.mode}
-          className={`relative min-h-full overflow-x-hidden ${
-            planView
-              ? "flex flex-col overflow-y-auto bg-paper text-ink @3xl:block @3xl:overflow-hidden"
-              : explorerView
-                ? "flex flex-col overflow-y-auto bg-ink text-paper @5xl:block @5xl:overflow-hidden"
-                : "bg-ink text-paper"
-          }`}
+          data-view={view.kind}
+          className="relative flex min-h-full flex-col @5xl:block"
         >
           <div
             className={
               planView
-                ? "relative h-[34cqh] shrink-0 @3xl:absolute @3xl:top-24 @3xl:right-4 @3xl:bottom-14 @3xl:left-[348px] @3xl:h-auto"
-                : explorerView
-                  ? "relative h-[28cqh] shrink-0 @3xl:h-[34cqh] @5xl:absolute @5xl:inset-0 @5xl:h-auto"
-                  : "absolute inset-0"
+                ? "relative mt-16 h-[min(48cqh,76cqw)] shrink-0 @5xl:absolute @5xl:top-20 @5xl:right-8 @5xl:bottom-6 @5xl:left-[23rem] @5xl:mt-0 @5xl:h-auto"
+                : buildingView
+                  ? "relative mt-16 h-[46cqh] shrink-0 overflow-hidden @5xl:absolute @5xl:inset-0 @5xl:mt-0 @5xl:h-auto"
+                  : "absolute inset-0 overflow-hidden"
             }
           >
             <SceneTransition
               media={media}
               origin={origin}
               plan={planView}
-              align={planView && !widePlan ? "start" : "center"}
-              activeHotspotId={activeHotspotId}
-              onSelect={handleHotspot}
-            />
+              align="center"
+              focusAnchor={wide ? { x: 0.5, y: 0.42 } : CENTER}
+              // A phone is too narrow to come closer and still show a whole floor.
+              focusCoverage={wide ? 0.94 : 1.25}
+              pannable={!planView && !buildingView}
+              onFrame={keepFrame}
+              overlay={
+                <HotspotRegions
+                  hotspots={hotspots}
+                  activeId={activeId}
+                  onActivate={setActiveId}
+                  onSelect={selectHotspot}
+                  spotlight={media?.focus}
+                  tone={planView ? "plan" : "photo"}
+                />
+              }
+            >
+              {(frame, still) => (
+                <HotspotLabels
+                  hotspots={hotspots}
+                  activeId={activeId}
+                  onActivate={setActiveId}
+                  onSelect={selectHotspot}
+                  frame={frame}
+                  still={still}
+                  caption={caption}
+                />
+              )}
+            </SceneTransition>
             {planView ? null : (
               <>
-                {view.kind === "exterior" || explorerView ? (
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/70 via-ink/20 to-transparent" />
-                ) : null}
                 <div
-                  className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${
-                    view.kind === "exterior" || explorerView
-                      ? "from-ink/90 via-ink/25 to-ink/35"
-                      : "from-ink/85 via-ink/5 via-45% to-ink/40"
-                  }`}
+                  className={`pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-ink/55 to-transparent ${buildingView ? "hidden @5xl:block" : ""}`}
                 />
+                {buildingView ? (
+                  <div className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(ellipse_62%_78%_at_0%_100%,color-mix(in_srgb,var(--ink)_82%,transparent),transparent)] @5xl:block" />
+                ) : (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-ink/80 to-transparent" />
+                )}
               </>
             )}
           </div>
 
-          <header
-            className={`relative z-20 flex items-start justify-between gap-4 px-4 py-4 @3xl:px-8 @3xl:py-6 ${planView || explorerView ? "order-first" : ""} ${planView ? "bg-paper/90" : explorerView ? "bg-ink/80 @5xl:bg-transparent" : ""}`}
-          >
-            <div>
-              <p className="text-[11px] tracking-[0.28em] uppercase">{config.branding.wordmark}</p>
-              {config.specs.fictionalNotice ? (
-                <p className={`mt-1 text-xs ${planView ? "text-muted" : "text-paper/70"}`}>
-                  {config.specs.fictionalNotice}
-                </p>
-              ) : null}
-            </div>
-            <nav className="ml-auto hidden items-center gap-6 text-xs tracking-[0.18em] uppercase @3xl:flex">
-              {navigation.map((item) => (
-                <button key={item.label} type="button" onClick={item.onSelect}>
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-            <div className="flex shrink-0 items-center gap-4">
-              <button
-                type="button"
-                onClick={onToggleFullscreen}
-                aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
-                className="p-1"
-              >
-                {fullscreen ? <Shrink size={18} /> : <Expand size={18} />}
-              </button>
-              <button
-                type="button"
-                className="@3xl:hidden"
-                onClick={() => setMenuOpen((open) => !open)}
-                aria-label={menuOpen ? "Close menu" : "Open menu"}
-              >
-                {menuOpen ? <X size={22} /> : <Menu size={22} />}
-              </button>
-            </div>
-          </header>
+          <ShowroomHeader
+            wordmark={config.branding.wordmark}
+            notice={config.specs.fictionalNotice}
+            items={navigation}
+            onHome={() => show({ kind: "exterior" })}
+            onPaper={planView || (buildingView && !wide)}
+            fullscreen={fullscreen}
+            onToggleFullscreen={onToggleFullscreen}
+          />
 
-          <AnimatePresence>
-            {menuOpen ? (
-              <motion.div
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="absolute top-16 right-4 z-30 grid min-w-48 gap-3 border border-white/15 bg-ink/94 p-4 text-sm tracking-[0.14em] text-paper uppercase @3xl:hidden"
-              >
-                {navigation.map((item) => (
-                  <button key={item.label} type="button" onClick={item.onSelect}>
-                    {item.label}
-                  </button>
-                ))}
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
+          {wide && floorSwitcher ? (
+            <div className="absolute top-1/2 right-8 z-10 -translate-y-1/2">{floorSwitcher}</div>
+          ) : null}
 
+          {/* Only the controls take clicks, so the building stays clickable between them. */}
           <Main
-            className={`pointer-events-none relative z-10 flex flex-col px-4 pb-5 @3xl:px-8 @3xl:pb-8 ${
-              planView
-                ? "min-h-0 flex-1 justify-start overflow-y-auto pt-3 @3xl:min-h-[calc(100cqh-5.5rem)] @3xl:justify-start @3xl:overflow-visible @3xl:pt-6 @5xl:justify-end @5xl:pt-0"
-                : explorerView
-                  ? "min-h-0 flex-1 justify-start overflow-y-auto pt-4 @5xl:min-h-[calc(100cqh-5.5rem)] @5xl:justify-end @5xl:overflow-visible @5xl:pt-0"
-                  : "min-h-[calc(100cqh-5.5rem)] justify-end"
-            }`}
+            className={
+              buildingView
+                ? "relative z-10 px-4 py-5 text-ink @3xl:px-8 @5xl:pointer-events-none @5xl:absolute @5xl:inset-x-0 @5xl:bottom-0 @5xl:py-8 @5xl:text-paper"
+                : planView
+                  ? "relative z-10 @5xl:static"
+                  : "pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 py-5 text-paper @3xl:px-8 @3xl:py-8"
+            }
           >
             {view.kind === "exterior" ? (
-              <section className="pointer-events-auto max-w-xl">
-                {config.specs.locationLabel ? (
-                  <p className="text-xs tracking-[0.22em] text-accent-soft uppercase">
-                    {config.specs.locationLabel}
-                  </p>
-                ) : null}
-                <Title className="mt-3 font-serif text-5xl leading-[0.95] @3xl:text-7xl">
+              <section className="@5xl:max-w-md">
+                {config.specs.locationLabel ? <p className="text-sm opacity-85">{config.specs.locationLabel}</p> : null}
+                <Title className="mt-2 font-serif text-[2.75rem] leading-[0.98] tracking-[-0.01em] text-balance">
                   {config.branding.displayName}
                 </Title>
                 {config.description ? (
-                  <p className="mt-4 max-w-md text-sm leading-7 text-paper/90 @3xl:text-base">
-                    {config.description}
-                  </p>
+                  <p className="mt-3 max-w-md text-[15px] leading-6 opacity-90 @5xl:max-w-xs">{config.description}</p>
                 ) : null}
-                <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 text-xs tracking-[0.12em] uppercase">
-                  {[
-                    { label: "Residences", value: config.specs.residenceCount },
-                    { label: "Buildings", value: config.specs.buildingCount },
-                    { label: "Completion", value: config.specs.completionLabel },
-                  ]
-                    .filter((spec) => spec.value !== undefined)
-                    .map((spec) => (
-                      <div key={spec.label} className="min-w-[7.5rem]">
-                        <dt className="text-paper/55">{spec.label}</dt>
-                        <dd className="mt-1">{spec.value}</dd>
+                {specs.length > 0 ? (
+                  <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
+                    {specs.map((spec) => (
+                      <div key={spec.label}>
+                        <dt className="text-[13px] opacity-75">{spec.label}</dt>
+                        <dd>{spec.value}</dd>
                       </div>
                     ))}
-                </dl>
-                <div className="mt-6 flex flex-wrap gap-3">
+                  </dl>
+                ) : null}
+                <div className="mt-5 flex flex-wrap gap-2 text-[15px] @5xl:[&>*]:pointer-events-auto">
                   {residenceEntry ? (
                     <button
                       type="button"
                       onClick={() => show(residenceEntry)}
-                      className="bg-accent px-5 py-3 text-xs tracking-[0.18em] uppercase"
+                      className="rounded-sm bg-accent px-5 py-3 text-paper"
                     >
                       Explore residences
                     </button>
@@ -300,278 +316,136 @@ export function ImageCinematicShowroom({
                   {canBook ? (
                     <button
                       type="button"
-                      onClick={openBooking}
-                      className="border border-paper/40 px-5 py-3 text-xs tracking-[0.18em] uppercase"
+                      onClick={() => setBookingOpen(true)}
+                      className="rounded-sm border border-current/40 px-5 py-3"
                     >
                       Book viewing
                     </button>
                   ) : null}
                   {config.contact.whatsapp ? (
-                    <a
-                      href={whatsappUrl(config)}
-                      className="border border-paper/40 px-5 py-3 text-xs tracking-[0.18em] uppercase"
-                    >
+                    <a href={whatsappUrl(config)} className="rounded-sm border border-current/40 px-5 py-3">
                       WhatsApp
                     </a>
                   ) : null}
                 </div>
+                {floorRegions ? (
+                  <p className="mt-4 text-sm opacity-85">Select any floor on the building to look inside.</p>
+                ) : null}
               </section>
             ) : null}
 
-            {view.kind === "floors" || view.kind === "residences" ? (
-              <section className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_320px] @3xl:items-end">
-                <div className="pointer-events-auto max-w-lg">
-                  <button
-                    type="button"
-                    onClick={goExterior}
-                    className="mb-4 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase"
-                  >
-                    <ArrowLeft size={14} /> Exterior
-                  </button>
-                  <Heading className="font-serif text-3xl @3xl:text-4xl @5xl:text-5xl">
-                    {view.kind === "floors"
-                      ? "Choose a floor"
-                      : (currentFloor?.label ?? "All residences")}
-                  </Heading>
-                  {view.kind === "floors" ? (
-                    <p className="mt-3 text-sm leading-6 text-paper/75">
-                      {media && media.hotspots.length > 0
-                        ? "Select a floor on the building, or choose one from the list."
-                        : "Choose a floor from the list to see its residences."}
-                    </p>
-                  ) : (
-                    <p className="mt-3 text-sm leading-6 text-paper/75">
-                      Select a residence to see its details.
-                    </p>
-                  )}
-                </div>
-                <aside className="pointer-events-auto border border-white/15 bg-ink/72 p-4 backdrop-blur-md">
-                  {view.kind === "floors" ? (
-                    <ul className="grid gap-2">
-                      {config.floors
-                        .slice()
-                        .sort((a, b) => b.level - a.level)
-                        .map((floor) => (
-                          <li key={floor.id}>
-                            <button
-                              type="button"
-                              onClick={() => show({ kind: "residences", floorId: floor.id })}
-                              className="flex w-full items-center justify-between border border-white/10 px-3 py-3 text-left text-sm"
-                            >
-                              <span>{floor.label}</span>
-                              <span className="text-paper/60">
-                                {floor.residenceIds.length}{" "}
-                                {floor.residenceIds.length === 1 ? "residence" : "residences"}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      {hasUnplacedResidences(config) ? (
-                        <li>
-                          <button
-                            type="button"
-                            onClick={() => show({ kind: "residences" })}
-                            className="w-full border border-white/10 px-3 py-3 text-left text-sm"
-                          >
-                            All residences
-                          </button>
-                        </li>
-                      ) : null}
-                    </ul>
-                  ) : (
-                    <ul className="grid gap-2">
-                      {residencesForView(config, index, view.floorId).map((residence) => {
-                        const details = [
-                          ...residenceFacts(residence, areaUnit),
-                          ...(formatPrice(residence) ? [formatPrice(residence)] : []),
-                        ];
-                        return (
-                          <li key={residence.id}>
-                            <button
-                              type="button"
-                              onClick={() => openResidence(residence)}
-                              className="w-full border border-white/10 px-3 py-3 text-left"
-                            >
-                              <div className="flex items-center justify-between gap-3">
-                                <span className="font-serif text-xl">{residence.name}</span>
-                                {residence.availability ? (
-                                  <span className="text-[11px] tracking-[0.14em] uppercase">
-                                    {formatAvailability(residence.availability)}
-                                  </span>
-                                ) : null}
-                              </div>
-                              {details.length > 0 ? (
-                                <p className="mt-1 text-xs text-paper/70">{details.join(" · ")}</p>
-                              ) : null}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </aside>
-              </section>
-            ) : null}
-
-            {view.kind === "plan" && currentResidence ? (
-              <section className="grid gap-4 @3xl:grid-cols-[280px_minmax(0,1fr)] @3xl:items-end">
-                <aside className="pointer-events-auto max-h-none overflow-visible border border-[var(--line)] bg-paper/96 p-3 text-ink @3xl:max-h-[calc(100cqh-8rem)] @3xl:overflow-y-auto @3xl:p-4">
-                  <button
-                    type="button"
-                    onClick={() => show({ kind: "residences", floorId: currentResidence.floorId })}
-                    className="mb-3 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase"
-                  >
-                    <ArrowLeft size={14} /> Residences
-                  </button>
-                  {currentResidence.typeLabel ? (
-                    <p className="text-xs tracking-[0.18em] text-accent uppercase">
-                      {currentResidence.typeLabel}
-                    </p>
-                  ) : null}
-                  <Heading className="mt-2 font-serif text-2xl @3xl:text-3xl">
-                    {currentResidence.name}
-                  </Heading>
-                  {residenceFacts(currentResidence, areaUnit).length > 0 ? (
-                    <p className="mt-2 text-sm text-muted">
-                      {residenceFacts(currentResidence, areaUnit).join(" · ")}
-                    </p>
-                  ) : null}
-                  {currentResidence.availability ? (
-                    <p className="mt-1 text-sm">
-                      {formatAvailability(currentResidence.availability)}
-                    </p>
-                  ) : null}
-                  {formatPrice(currentResidence) ? (
-                    <p className="mt-1 text-sm">
-                      {formatPrice(currentResidence)}
-                      {currentResidence.price === undefined
-                        ? ""
-                        : fictional
-                          ? " fictional asking price"
-                          : " asking price"}
-                    </p>
-                  ) : null}
-                  {currentResidence.floorPlanIds.length > 1 ? (
-                    <div className="mt-4 flex gap-2">
-                      {currentResidence.floorPlanIds.map((planId) => {
-                        const plan = index.floorPlans.get(planId);
-                        return (
-                          <button
-                            key={planId}
-                            type="button"
-                            onClick={() =>
-                              show({ kind: "plan", residenceId: currentResidence.id, planId })
-                            }
-                            className={`border px-3 py-2 text-xs tracking-[0.12em] uppercase ${
-                              view.planId === planId
-                                ? "border-accent bg-accent text-paper"
-                                : "border-[var(--line)]"
-                            }`}
-                          >
-                            {plan?.levelLabel}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                  <ul className="mt-4 grid gap-2 pb-2">
-                    {roomsForResidence.map((room) => (
-                      <li key={room.id}>
-                        {roomHasImage(room, index) ? (
-                          <button
-                            type="button"
-                            onClick={() => openRoom(room)}
-                            className="flex w-full items-center justify-between gap-3 border border-[var(--line)] px-3 py-2 text-left text-sm"
-                          >
-                            {room.name}
-                            <ArrowRight size={14} aria-hidden />
-                          </button>
-                        ) : (
-                          <p className="flex justify-between gap-3 px-3 py-2 text-sm text-muted">
-                            <span>{room.name}</span>
-                            {room.areaSqm ? (
-                              <span>{formatArea(room.areaSqm, areaUnit)}</span>
-                            ) : null}
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                  {canBook ? (
-                    <button
-                      type="button"
-                      onClick={openBooking}
-                      className="mt-4 w-full bg-accent px-4 py-3 text-xs tracking-[0.16em] text-paper uppercase"
-                    >
-                      Book viewing
-                    </button>
-                  ) : null}
-                  {media && media.hotspots.length > 0 ? (
-                    <p className="mt-3 hidden text-xs leading-5 text-muted @3xl:block">
-                      Select a room on the plan or from the list.
-                    </p>
-                  ) : null}
-                </aside>
-              </section>
-            ) : null}
-
-            {view.kind === "room" && currentResidence && currentRoom ? (
-              <section className="pointer-events-auto flex flex-col gap-4 @3xl:flex-row @3xl:items-end @3xl:justify-between">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => openResidence(currentResidence)}
-                    className="mb-3 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase"
-                  >
-                    <ArrowLeft size={14} />{" "}
-                    {currentResidence.floorPlanIds.length > 0 ? "Floor plan" : "Residence"}
-                  </button>
-                  <p className="text-xs tracking-[0.18em] text-accent-soft uppercase">
-                    {currentResidence.name}
+            {view.kind === "floors" ? (
+              <section className="@5xl:flex @5xl:items-end @5xl:justify-between @5xl:gap-8">
+                <div className="@5xl:max-w-sm @5xl:[&>button]:pointer-events-auto">
+                  <BackButton onClick={() => show({ kind: "exterior" })}>Overview</BackButton>
+                  <Heading className="mt-2 font-serif text-4xl @5xl:text-5xl">Choose a floor</Heading>
+                  <p className="mt-2 text-[15px] leading-6 opacity-85">
+                    {floorRegions
+                      ? "Select a floor on the building, or choose one from the list."
+                      : "Choose a floor from the list to see its residences."}
                   </p>
-                  <Heading className="mt-2 font-serif text-4xl @3xl:text-5xl">
-                    {currentRoom.name}
+                </div>
+                <div className="mt-4 rounded-sm border border-[var(--line)] bg-paper text-ink @5xl:pointer-events-auto @5xl:mt-0 @5xl:max-h-[calc(100cqh-9rem)] @5xl:w-80 @5xl:shrink-0 @5xl:overflow-y-auto @5xl:border-0 @5xl:shadow-xl">
+                  <FloorList
+                    config={config}
+                    index={index}
+                    activeFloorId={activeTarget?.floorId}
+                    onPoint={(id) => pointAt("floorId", id)}
+                    onSelect={(floorId) => show({ kind: "residences", floorId })}
+                  />
+                </div>
+              </section>
+            ) : null}
+
+            {view.kind === "residences" ? (
+              <section>
+                <div className="@5xl:[&>button]:pointer-events-auto">
+                  <BackButton onClick={() => show(floor ? { kind: "floors" } : { kind: "exterior" })}>
+                    {floor ? "All floors" : "Overview"}
+                  </BackButton>
+                  <Heading className="mt-2 font-serif text-4xl @5xl:text-5xl">
+                    {floor?.label ?? "All residences"}
                   </Heading>
-                  {currentRoom.areaSqm ? (
-                    <p className="mt-2 text-sm text-paper/75">
-                      {formatArea(currentRoom.areaSqm, areaUnit)}
-                      {fictional ? " fictional area" : ""}
-                    </p>
+                </div>
+                {wide ? null : <div className="my-4">{floorSwitcher}</div>}
+                <div className="mt-4 @5xl:pointer-events-auto @5xl:max-h-[60cqh] @5xl:w-fit @5xl:max-w-full @5xl:overflow-y-auto">
+                  <ResidenceCards
+                    residences={residencesForView(config, index, view.floorId)}
+                    areaUnit={config.specs.areaUnit}
+                    activeId={activeTarget?.residenceId}
+                    onPoint={(id) => pointAt("residenceId", id)}
+                    onSelect={(next) =>
+                      show(
+                        residenceView(next),
+                        hotspots.find((hotspot) => hotspot.target.residenceId === next.id)?.position,
+                      )
+                    }
+                  />
+                </div>
+              </section>
+            ) : null}
+
+            {view.kind === "plan" && residence ? (
+              <PlanPanel
+                config={config}
+                index={index}
+                residence={residence}
+                rooms={roomsOnPlan(rooms, view.planId, residence, index)}
+                planId={view.planId}
+                activeRoomId={activeTarget?.roomId}
+                hasRegions={hotspots.length > 0}
+                heading={Heading}
+                onBack={() => show({ kind: "residences", floorId: residence.floorId })}
+                onPlan={(planId) => show({ kind: "plan", residenceId: residence.id, planId })}
+                onPoint={(id) => pointAt("roomId", id)}
+                onRoom={openRoom}
+                onBook={canBook ? () => setBookingOpen(true) : undefined}
+              />
+            ) : null}
+
+            {view.kind === "room" && residence && room ? (
+              <section className="flex flex-wrap items-end justify-between gap-4 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_polygon]:pointer-events-auto">
+                <div>
+                  <p className="text-sm text-paper/85">{residence.name}</p>
+                  <Heading className="mt-1 font-serif text-4xl @3xl:text-6xl">{room.name}</Heading>
+                  <p className="mt-1.5 text-sm text-paper/85">
+                    {room.areaSqm
+                      ? `${formatArea(room.areaSqm, config.specs.areaUnit)}${config.specs.fictionalNotice ? " (fictional)" : ""}. `
+                      : ""}
+                    Drag to look around.
+                  </p>
+                  {pictured.length > 1 ? (
+                    <Stepper
+                      position={roomIndex}
+                      count={pictured.length}
+                      noun="room"
+                      onStep={(next) => openRoom(pictured[next]!)}
+                    />
                   ) : null}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={roomIndex <= 0}
-                    onClick={() => {
-                      const previous = pictured[roomIndex - 1];
-                      if (previous) openRoom(previous);
-                    }}
-                    className="border border-paper/30 p-3 disabled:opacity-40"
-                    aria-label="Previous room"
-                  >
-                    <ArrowLeft size={16} />
-                  </button>
-                  <span className="px-2 text-xs tracking-[0.16em] uppercase">
-                    {roomIndex + 1} / {pictured.length}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={roomIndex >= pictured.length - 1}
-                    onClick={() => {
-                      const next = pictured[roomIndex + 1];
-                      if (next) openRoom(next);
-                    }}
-                    className="border border-paper/30 p-3 disabled:opacity-40"
-                    aria-label="Next room"
-                  >
-                    <ArrowRight size={16} />
-                  </button>
+                <div className="flex items-end gap-2 @3xl:flex-col">
+                  {roomPlan ? (
+                    <PlanInset
+                      index={index}
+                      plan={roomPlan.plan}
+                      room={room}
+                      onPlan={() => show({ kind: "plan", residenceId: residence.id, planId: roomPlan.plan.id })}
+                      onHotspot={selectHotspot}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => show(residenceView(residence))}
+                      className="rounded-sm bg-paper px-4 py-3 text-sm text-ink"
+                    >
+                      Residence details
+                    </button>
+                  )}
                   {canBook ? (
                     <button
                       type="button"
-                      onClick={openBooking}
-                      className="bg-accent px-4 py-3 text-xs tracking-[0.16em] uppercase"
+                      onClick={() => setBookingOpen(true)}
+                      className="min-h-11 w-32 rounded-sm bg-accent text-sm @3xl:w-56"
                     >
                       Book viewing
                     </button>
@@ -581,94 +455,84 @@ export function ImageCinematicShowroom({
             ) : null}
 
             {view.kind === "amenities" ? (
-              <section className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_300px] @3xl:items-end">
-                <div className="pointer-events-auto">
-                  <button
-                    type="button"
-                    onClick={goExterior}
-                    className="mb-3 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase"
-                  >
-                    <ArrowLeft size={14} /> Exterior
-                  </button>
-                  <Heading className="font-serif text-4xl @3xl:text-5xl">
-                    {index.amenities.get(view.amenityId)?.name ?? "Amenities"}
-                  </Heading>
-                  <p className="mt-3 max-w-md text-sm leading-6 text-paper/75">
-                    {index.amenities.get(view.amenityId)?.summary}
-                  </p>
-                </div>
-                <aside className="pointer-events-auto border border-white/15 bg-ink/72 p-4 backdrop-blur-md">
-                  <ul className="grid gap-2">
-                    {config.amenities.map((amenity) => (
-                      <li key={amenity.id}>
-                        <button
-                          type="button"
-                          onClick={() => show({ kind: "amenities", amenityId: amenity.id })}
-                          className="w-full border border-white/10 px-3 py-3 text-left text-sm"
-                        >
-                          {amenity.name}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </aside>
+              <section className="[&_button]:pointer-events-auto">
+                <Heading className="font-serif text-4xl @3xl:text-6xl">{amenity?.name ?? "Amenities"}</Heading>
+                {amenity?.summary ? (
+                  <p className="mt-2 max-w-md text-[15px] leading-6 text-paper/90">{amenity.summary}</p>
+                ) : null}
+                <ul className="pointer-events-auto mt-4 flex gap-2 overflow-x-auto pb-1">
+                  {config.amenities.map((entry) => (
+                    <li key={entry.id}>
+                      <button
+                        type="button"
+                        aria-pressed={entry.id === amenity?.id}
+                        onClick={() => show({ kind: "amenities", amenityId: entry.id })}
+                        className={`rounded-sm px-4 py-2.5 text-sm whitespace-nowrap ${entry.id === amenity?.id ? "bg-paper text-ink" : "bg-ink/55"}`}
+                      >
+                        {entry.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </section>
             ) : null}
 
-            {view.kind === "gallery" && galleryIndex >= 0 ? (
-              <section className="pointer-events-auto flex flex-col gap-4 @3xl:flex-row @3xl:items-end @3xl:justify-between">
-                <div>
-                  <button
-                    type="button"
-                    onClick={goExterior}
-                    className="mb-3 inline-flex items-center gap-2 text-xs tracking-[0.16em] uppercase"
-                  >
-                    <ArrowLeft size={14} /> Exterior
-                  </button>
-                  <Heading className="font-serif text-4xl @3xl:text-5xl">
-                    {gallery[galleryIndex]!.title}
-                  </Heading>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={galleryIndex === 0}
-                    onClick={() =>
-                      show({ kind: "gallery", sceneId: gallery[galleryIndex - 1]!.id })
-                    }
-                    className="border border-paper/30 p-3 disabled:opacity-40"
-                    aria-label="Previous image"
-                  >
-                    <ArrowLeft size={16} />
-                  </button>
-                  <span className="px-2 text-xs tracking-[0.16em] uppercase">
-                    {galleryIndex + 1} / {gallery.length}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={galleryIndex === gallery.length - 1}
-                    onClick={() =>
-                      show({ kind: "gallery", sceneId: gallery[galleryIndex + 1]!.id })
-                    }
-                    className="border border-paper/30 p-3 disabled:opacity-40"
-                    aria-label="Next image"
-                  >
-                    <ArrowRight size={16} />
-                  </button>
-                </div>
+            {galleryIndex >= 0 ? (
+              <section className="[&_button]:pointer-events-auto">
+                <Heading className="font-serif text-4xl @3xl:text-6xl">{gallery[galleryIndex]!.title}</Heading>
+                <Stepper
+                  position={galleryIndex}
+                  count={gallery.length}
+                  noun="image"
+                  onStep={(next) => show({ kind: "gallery", sceneId: gallery[next]!.id })}
+                />
               </section>
             ) : null}
           </Main>
         </div>
       </div>
-
       {bookingOpen ? (
-        <BookingPanel
-          config={config}
-          residence={currentResidence}
-          onClose={() => setBookingOpen(false)}
-        />
+        <BookingPanel config={config} residence={residence} onClose={() => setBookingOpen(false)} />
       ) : null}
     </>
+  );
+}
+
+function Stepper({
+  position,
+  count,
+  noun,
+  onStep,
+}: {
+  position: number;
+  count: number;
+  noun: "room" | "image";
+  onStep: (next: number) => void;
+}) {
+  const button = "flex size-11 items-center justify-center rounded-sm bg-ink/55 disabled:opacity-40";
+  return (
+    <div className="mt-4 flex items-center gap-2">
+      <button
+        type="button"
+        disabled={position <= 0}
+        onClick={() => onStep(position - 1)}
+        className={button}
+        aria-label={`Previous ${noun}`}
+      >
+        <ArrowLeft size={16} />
+      </button>
+      <button
+        type="button"
+        disabled={position >= count - 1}
+        onClick={() => onStep(position + 1)}
+        className={button}
+        aria-label={`Next ${noun}`}
+      >
+        <ArrowRight size={16} />
+      </button>
+      <span className="px-2 text-sm tabular-nums">
+        {position + 1} of {count}
+      </span>
+    </div>
   );
 }
