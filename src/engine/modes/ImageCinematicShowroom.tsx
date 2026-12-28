@@ -193,6 +193,20 @@ export function ImageCinematicShowroom({
       />
     ) : null;
 
+  // Keeps text readable over a picture. Drawn under the labels, so it does not dim them.
+  const shade = planView ? null : (
+    <>
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-ink/55 to-transparent ${buildingView ? "hidden @5xl:block" : ""}`}
+      />
+      {buildingView ? (
+        <div className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(ellipse_62%_78%_at_0%_100%,color-mix(in_srgb,var(--ink)_82%,transparent),transparent)] @5xl:block" />
+      ) : (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-ink/80 to-transparent" />
+      )}
+    </>
+  );
+
   return (
     <>
       <div
@@ -235,29 +249,21 @@ export function ImageCinematicShowroom({
               }
             >
               {(frame, still) => (
-                <HotspotLabels
-                  hotspots={hotspots}
-                  activeId={activeId}
-                  onActivate={setActiveId}
-                  onSelect={selectHotspot}
-                  frame={frame}
-                  still={still}
-                  caption={caption}
-                />
+                <>
+                  {shade}
+                  <HotspotLabels
+                    hotspots={hotspots}
+                    activeId={activeId}
+                    onActivate={setActiveId}
+                    onSelect={selectHotspot}
+                    frame={frame}
+                    still={still}
+                    caption={caption}
+                  />
+                </>
               )}
             </SceneTransition>
-            {planView ? null : (
-              <>
-                <div
-                  className={`pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-ink/55 to-transparent ${buildingView ? "hidden @5xl:block" : ""}`}
-                />
-                {buildingView ? (
-                  <div className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(ellipse_62%_78%_at_0%_100%,color-mix(in_srgb,var(--ink)_82%,transparent),transparent)] @5xl:block" />
-                ) : (
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-ink/80 to-transparent" />
-                )}
-              </>
-            )}
+            {media ? null : shade}
           </div>
 
           <ShowroomHeader
