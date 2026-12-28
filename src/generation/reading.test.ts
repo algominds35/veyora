@@ -106,7 +106,7 @@ describe("reading schedules and plans", () => {
         ...line(100, ["Plot", "Floor", "Bedrooms", "Sq m"]),
         ...line(116, ["12", "2", "1", "48.5"]),
         ...line(132, ["14", "3", "2", "71.0"]),
-        ...line(148, ["104"]),
+        ...line(148, ["104", "Harbour Row", "Brochure"]),
       ],
     };
     const { residences } = readResidences([page], () => file);
