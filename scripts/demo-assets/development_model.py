@@ -245,7 +245,7 @@ for i in range(6):
 place("Jetty", jetty.mesh("Jetty"))
 
 sea = Shape()
-sea.box((-240, -240, -2.6), (240, 160, -1.4), SEA)
+sea.box((-2880, -2880, -2.6), (2880, 1920, -1.4), SEA)
 place("Harbour", sea.mesh("Sea"))
 
 pines, olives, shrubs = [], [], []

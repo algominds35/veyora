@@ -11,12 +11,18 @@ export async function openWorkspace(page: Page, name: string) {
   await expect(page.getByRole("heading", { name: "Your showrooms" })).toBeVisible();
 }
 
+export type UploadFile = string | { name: string; mimeType: string; buffer: Buffer };
+
 /** Uploads files to a new showroom and waits for the review screen. Returns the project id. */
-export async function createShowroom(page: Page, files: string[]): Promise<string> {
+export async function createShowroom(page: Page, files: UploadFile[]): Promise<string> {
   await page.getByRole("link", { name: "Create New Showroom" }).click();
-  await page.getByLabel("Property files").setInputFiles(files);
+  const paths = files.filter((file) => typeof file === "string");
+  const contents = files.filter((file) => typeof file !== "string");
+  if (paths.length > 0) await page.getByLabel("Property files").setInputFiles(paths);
+  if (contents.length > 0) await page.getByLabel("Property files").setInputFiles(contents);
   for (const file of files) {
-    await expect(page.getByRole("button", { name: `Remove ${path.basename(file)}` })).toBeVisible({ timeout: 20_000 });
+    const name = typeof file === "string" ? path.basename(file) : file.name;
+    await expect(page.getByRole("button", { name: `Remove ${name}` })).toBeVisible({ timeout: 20_000 });
   }
   await page.getByRole("button", { name: "Generate showroom" }).click();
   await expect(page.getByRole("heading", { name: "Review your showroom" })).toBeVisible({ timeout: 60_000 });

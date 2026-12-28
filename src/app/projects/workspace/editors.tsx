@@ -546,7 +546,7 @@ export function ImageEditor({
           </Button>
         )}
         {image.category === "unknown" || image.category === "logo" || image.hidden ? null : (
-          <MarksButton model={model} assetId={image.assetId} correct={correct} />
+          <MarksButton assetId={image.assetId}>Mark this picture</MarksButton>
         )}
         <Button
           variant="quiet"
@@ -588,7 +588,7 @@ export function PlanEditor({
         <Button type="submit" size="small">
           Save
         </Button>
-        <MarksButton model={model} assetId={plan.assetId} correct={correct} />
+        <MarksButton assetId={plan.assetId}>Mark rooms</MarksButton>
         <p className="w-full text-xs text-muted">{sourceLabel(plan.source)}</p>
       </div>
     </form>

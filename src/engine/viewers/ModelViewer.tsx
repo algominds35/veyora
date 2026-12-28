@@ -6,6 +6,7 @@ import {
   Box3,
   Color,
   DirectionalLight,
+  Fog,
   Mesh,
   PerspectiveCamera,
   PMREMGenerator,
@@ -274,10 +275,16 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
         ),
         camera,
       );
-      for (let node: Object3D | null = ray.intersectObject(root, true)[0]?.object ?? null; node; node = node.parent) {
-        const name = nameOf(node);
-        const region = latest.current.model.regions.find((entry) => entry.node === name);
-        if (region) return region.hotspot;
+      const hits = ray.intersectObject(root, true);
+      for (const { object, distance } of hits) {
+        for (let node: Object3D | null = object; node; node = node.parent) {
+          const name = nameOf(node);
+          const region = latest.current.model.regions.find((entry) => entry.node === name);
+          if (!region) continue;
+          // A railing or planter in front of a home still belongs to it. A whole building in the way does not.
+          const reach = boxOf(name)!.getSize(new Vector3()).length() * 0.25;
+          return distance - hits[0]!.distance <= reach ? region.hotspot : undefined;
+        }
       }
       return undefined;
     }
@@ -378,7 +385,9 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
         const centre = everything.getCenter(new Vector3());
         const reach = everything.getSize(new Vector3()).length() * 0.7;
         camera.near = reach / 400;
-        camera.far = reach * 40;
+        camera.far = reach * 60;
+        // Wide ground and water fade into the background instead of ending in a hard edge.
+        scene.fog = new Fog("#d5d9d8", reach * 3, reach * 14);
         sun.target.position.copy(centre);
         sun.position.copy(centre).add(new Vector3(-0.75, 0.8, 0.85).multiplyScalar(reach * 2));
         Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.1, far: reach * 5 });
@@ -424,7 +433,7 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
         frameRef={frameRef}
         canvasRef={canvasRef}
         pageScrolls={pageScrolls}
-      shade={shade}
+        shade={shade}
         onZoom={(closer) => stage.current?.zoom(closer ? 0.75 : 1.33)}
       >
         <ViewerLabels

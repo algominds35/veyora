@@ -1,7 +1,7 @@
 "use client";
 
 import { Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { centreOf } from "@/engine/geometry";
 import type { Point } from "@/engine/schema";
@@ -485,26 +485,36 @@ function MarksDialog({
   );
 }
 
+const OpenMarks = createContext<(assetId: string) => void>(() => {});
+
+/**
+ * Holds the editor above everything that can open it. A checklist item disappears once its first
+ * place is marked, and the editor has to stay open for the rest.
+ */
+export function MarksProvider({ model, correct, children }: { model: PropertyModel; correct: Correct; children: ReactNode }) {
+  const [assetId, setAssetId] = useState<string | null>(null);
+  return (
+    <OpenMarks value={setAssetId}>
+      {children}
+      {assetId ? <MarksDialog model={model} assetId={assetId} correct={correct} onClose={() => setAssetId(null)} /> : null}
+    </OpenMarks>
+  );
+}
+
 /** Opens the picture so the customer can point out what buyers should be able to select on it. */
 export function MarksButton({
-  model,
   assetId,
-  correct,
   variant = "secondary",
+  children,
 }: {
-  model: PropertyModel;
   assetId: string;
-  correct: Correct;
   variant?: "primary" | "secondary";
+  children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const isPlan = model.plans.some((entry) => entry.assetId === assetId);
+  const open = useContext(OpenMarks);
   return (
-    <>
-      <Button variant={variant} size="small" onClick={() => setOpen(true)}>
-        {isPlan ? "Mark rooms" : "Mark this picture"}
-      </Button>
-      {open ? <MarksDialog model={model} assetId={assetId} correct={correct} onClose={() => setOpen(false)} /> : null}
-    </>
+    <Button variant={variant} size="small" onClick={() => open(assetId)}>
+      {children}
+    </Button>
   );
 }

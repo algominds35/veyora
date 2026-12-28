@@ -16,6 +16,7 @@ type HotspotHandlers = {
 };
 
 const UNIT = 1000;
+const EDGE = 10;
 const toPoints = (polygon: Point[]) => polygon.map((point) => `${point.x * UNIT},${point.y * UNIT}`).join(" ");
 
 /** The clickable areas themselves. They sit on the picture, so the camera moves them with it. */
@@ -169,6 +170,14 @@ export function HotspotLabels({
       );
     }
 
+    // A place that is partly in the frame keeps its whole label in view, even on a narrow screen.
+    const start = bounds ? projectNormalizedPoint({ x: bounds.minX, y: bounds.minY }, box) : point;
+    const end = bounds ? projectNormalizedPoint({ x: bounds.maxX, y: bounds.maxY }, box) : point;
+    const held =
+      (hotspot.kind === "building" || hotspot.kind === "amenity") &&
+      end.x > EDGE * 4 && start.x < container.width - EDGE * 4 && point.y > 0 && point.y < container.height;
+    const style = place(point.x, point.y, "translate(-50%, -50%)");
+
     return (
       <HotspotPill
         key={hotspot.id}
@@ -178,9 +187,16 @@ export function HotspotLabels({
         compact={compact}
         onActivate={onActivate}
         onSelect={onSelect}
-        tabIndex={handlers.tabIndex}
+        tabIndex={held ? 0 : handlers.tabIndex}
         className="absolute top-0 left-0"
-        style={place(point.x, point.y, "translate(-50%, -50%)")}
+        style={
+          held
+            ? {
+                ...style,
+                transform: `translate(clamp(${EDGE}px, ${point.x}px - 50%, ${container.width - EDGE}px - 100%), ${point.y}px) translateY(-50%)`,
+              }
+            : style
+        }
       />
     );
   });

@@ -393,7 +393,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
               planView
                 ? "relative mt-16 h-[min(48cqh,76cqw)] shrink-0 @5xl:absolute @5xl:top-20 @5xl:right-8 @5xl:bottom-6 @5xl:left-[23rem] @5xl:mt-0 @5xl:h-auto"
                 : buildingView
-                  ? "relative mt-16 h-[46cqh] shrink-0 overflow-hidden @5xl:absolute @5xl:inset-0 @5xl:mt-0 @5xl:h-auto"
+                  ? "relative mt-16 h-[46cqh] shrink-0 @3xl:h-[56cqh] overflow-hidden @5xl:absolute @5xl:inset-0 @5xl:mt-0 @5xl:h-auto"
                   : "absolute inset-0 overflow-hidden"
             }
           >
@@ -401,7 +401,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
               {(onReady) => <Suspense fallback={null}>{scene(onReady)}</Suspense>}
             </SceneTransition>
             <div
-              className={`absolute left-1/2 z-10 -translate-x-1/2 ${buildingView ? "bottom-3 @5xl:top-20 @5xl:bottom-auto" : "top-20"}`}
+              className={`absolute left-1/2 z-10 -translate-x-1/2 @5xl:left-8 @5xl:translate-x-0 ${buildingView ? "bottom-3 @5xl:top-20 @5xl:bottom-auto" : "top-20"}`}
             >
               <ModeSwitch modes={modes} current={mode} onSelect={(next) => setChosen({ ...chosen, [setting]: next })} />
             </div>
@@ -444,6 +444,8 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                   : "pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 py-5 text-paper @3xl:py-8 @3xl:pr-[18.5rem] @3xl:pl-8 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"
             }
           >
+            {feature ? <FeatureCard feature={feature} onClose={() => setFeatureId(null)} /> : null}
+
             {view.kind === "exterior" ? (
               <section className="@5xl:max-w-md">
                 {config.specs.locationLabel ? <p className="text-sm opacity-85">{config.specs.locationLabel}</p> : null}
@@ -587,7 +589,6 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
 
             {view.kind === "room" && residence && room ? (
               <section>
-                {feature ? <FeatureCard feature={feature} onClose={() => setFeatureId(null)} /> : null}
                 <p className="text-sm text-paper/85">{residence.name}</p>
                 <Heading className="mt-1 font-serif text-4xl @3xl:text-5xl">{room.name}</Heading>
                 <p className="mt-1.5 text-sm text-paper/85">
@@ -606,7 +607,6 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
 
             {view.kind === "amenities" ? (
               <section>
-                {feature ? <FeatureCard feature={feature} onClose={() => setFeatureId(null)} /> : null}
                 <Heading className="font-serif text-4xl @3xl:text-5xl">{amenity?.name ?? "Amenities"}</Heading>
                 {amenity?.summary ? (
                   <p className="mt-2 max-w-md text-[15px] leading-6 text-paper/90">{amenity.summary}</p>
@@ -675,7 +675,7 @@ function NoPicture({ plan, onReady }: { plan: boolean; onReady: () => void }) {
 
 function FeatureCard({ feature, onClose }: { feature: Hotspot; onClose: () => void }) {
   return (
-    <div role="status" className="mb-5 flex max-w-sm items-start gap-3 rounded-sm bg-paper p-4 text-ink shadow-xl">
+    <div role="status" className="pointer-events-auto mb-5 flex max-w-sm items-start gap-3 rounded-sm bg-paper p-4 text-ink shadow-xl">
       <div className="flex-1">
         <p className="font-serif text-lg leading-tight">{feature.label}</p>
         {feature.detail ? <p className="mt-1.5 text-sm leading-5 text-muted">{feature.detail}</p> : null}

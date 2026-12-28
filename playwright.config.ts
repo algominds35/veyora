@@ -15,6 +15,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    // Draws 3D models and panoramas without a graphics card.
+    launchOptions: { args: ["--enable-unsafe-swiftshader"] },
   },
   webServer: {
     command: `npm run start -- --port ${PORT}`,

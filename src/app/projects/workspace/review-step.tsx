@@ -18,7 +18,7 @@ import {
   type Correct,
   type MissingField,
 } from "./editors";
-import { MarksButton } from "./marks-editor";
+import { MarksButton, MarksProvider } from "./marks-editor";
 import { ShowroomPreview } from "./showroom-preview";
 import type { Workspace } from "./use-workspace";
 
@@ -111,7 +111,7 @@ function ItemEditor({
     return plan ? <PlanEditor model={model} plan={plan} correct={correct} /> : null;
   }
   if (target.type === "marks") {
-    return <MarksButton model={model} assetId={target.assetId} correct={correct} variant="primary" />;
+    return <MarksButton assetId={target.assetId} variant="primary">Mark this picture</MarksButton>;
   }
   if (target.type === "residences") {
     const kind = item.id.split(":")[0]!;
@@ -483,13 +483,15 @@ export function ReviewStep({
           </div>
         </div>
         <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
-          {tab === "check" ? (
-            <Checklist workspace={workspace} model={model} correct={correct} onOpen={onOpen} />
-          ) : null}
-          {tab === "details" ? <DetailsTab model={model} correct={correct} /> : null}
-          {tab === "residences" ? <ResidencesTab model={model} correct={correct} /> : null}
-          {tab === "images" ? <ImagesTab model={model} correct={correct} /> : null}
-          {tab === "style" ? <StyleTab workspace={workspace} correct={correct} /> : null}
+          <MarksProvider model={model} correct={correct}>
+            {tab === "check" ? (
+              <Checklist workspace={workspace} model={model} correct={correct} onOpen={onOpen} />
+            ) : null}
+            {tab === "details" ? <DetailsTab model={model} correct={correct} /> : null}
+            {tab === "residences" ? <ResidencesTab model={model} correct={correct} /> : null}
+            {tab === "images" ? <ImagesTab model={model} correct={correct} /> : null}
+            {tab === "style" ? <StyleTab workspace={workspace} correct={correct} /> : null}
+          </MarksProvider>
         </div>
         <div className="sticky bottom-0 border-t border-line bg-paper-strong px-4 py-3 md:px-6">
           <Button className="w-full" onClick={() => onOpen("publish")}>

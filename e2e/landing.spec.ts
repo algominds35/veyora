@@ -13,6 +13,7 @@ test("a visitor explores the demonstration on the landing page without an accoun
   const demo = page.getByRole("region", { name: "Live showroom demonstration" });
 
   await demo.scrollIntoViewIfNeeded();
+  await pressRegion(page, "hs-bldg-aurelis", demo);
   await pressRegion(page, "hs-floor-4", demo);
   await expect(demo.getByRole("heading", { name: "Level 4" })).toBeVisible();
   await pressRegion(page, "hs-res-4b", demo);

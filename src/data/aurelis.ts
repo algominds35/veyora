@@ -1,7 +1,7 @@
 import { parseShowroomConfig } from "@/engine/parse";
 import type { Availability, Hotspot, Point, Residence, Room, Scene, ShowroomConfig } from "@/engine/schema";
 
-const FICTIONAL_NOTICE = "Fictional demonstration. Invented specifications.";
+const FICTIONAL_NOTICE = "Fictional demonstration, invented details";
 
 /** Image coordinates in pixels, as traced on the supplied picture, stored as shares of its size. */
 function traced(width: number, height: number, points: [number, number][]): Point[] {

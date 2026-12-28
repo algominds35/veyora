@@ -37,7 +37,7 @@ export function FloorList({ config, index, buildingId, activeFloorId, onPoint, o
             {...hoverHandlers((over) => onPoint(over ? floor.id : null))}
             onFocus={() => onPoint(floor.id)}
             onBlur={() => onPoint(null)}
-            className={`flex w-full items-baseline justify-between gap-4 px-4 py-3 text-left transition-colors ${activeFloorId === floor.id ? "bg-accent text-paper" : ""}`}
+            className={`flex w-full items-baseline justify-between gap-4 px-4 py-3 text-left transition-colors @5xl:py-[7px] ${activeFloorId === floor.id ? "bg-accent text-paper" : ""}`}
           >
             <span className="font-serif text-lg leading-6">{floor.label}</span>{" "}
             <span className={`text-[13px] ${activeFloorId === floor.id ? "text-paper/85" : "text-muted"}`}>

@@ -14,7 +14,8 @@ export function LiveDemo() {
       </div>
       <div className="mx-auto flex max-w-[84rem] flex-wrap items-baseline justify-between gap-x-8 gap-y-2 px-5 pt-4 text-sm text-muted md:px-10">
         <p>
-          This is a working showroom. Choose a floor, open a residence, then select a room on its plan.
+          This is a working showroom. Select a building, a floor and a home, then step into its rooms. Switch to the
+          3D model to turn the whole site around.
         </p>
         <Link href={`/showroom/${config.slug}`} className="text-accent underline underline-offset-4">
           Open it full page
