@@ -1,7 +1,7 @@
 import type { ModelAmenity, ModelImage, ModelResidence, PlanRoom, Source } from "../model";
 import { slugId } from "../model";
 import { columnBelow, headingOf, type Box, type PageLayout, type Segment } from "../pdf/layout";
-import { categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
+import { calmly, categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
 import { withoutPanoramaWords } from "../panorama";
 import type { Recognition } from "../vision/subjects";
 import { residenceKey, pageTables, unitKey } from "./residences";
@@ -123,7 +123,7 @@ export function describeImage(evidence: MediaEvidence, residences: ModelResidenc
   return {
     assetId: evidence.assetId,
     category,
-    label,
+    label: label && calmly(label),
     roomKind: category === "interior" ? room?.kind : undefined,
     roomName: category === "interior" ? room?.name : undefined,
     residenceIds: category === "interior" ? (residenceIds.length > 0 ? residenceIds : onlyHome) : [],
@@ -149,6 +149,14 @@ export function amenityFromImage(image: ModelImage): ModelAmenity | null {
   };
 }
 
+const BULLET = /^[•·\-–—*▪]\s*/;
+
+/** What an amenity is, without what is said about it: "Lounge with sea views" is a lounge. */
+function amenityName(text: string): string {
+  const name = text.split(/,|\s(?:with|featuring|including|designed|inspired|open|overlooking|offering|for|at)\s/i)[0]!;
+  return squash(name.replace(/^(?:an?|the)\s/i, ""));
+}
+
 /** Short lines directly beneath an amenities heading. */
 export function readAmenityList(page: PageLayout, source: Source): ModelAmenity[] {
   const heading = page.segments.find((segment) =>
@@ -157,15 +165,27 @@ export function readAmenityList(page: PageLayout, source: Source): ModelAmenity[
   if (!heading) {
     return [];
   }
-  const names = columnBelow(page.segments, heading)
-    .map((segment) => squash(segment.text.replace(/^[•·\-–—*▪]\s*/, "")))
-    .filter((text) => text.length <= 48 && text.split(" ").length <= 6 && !/[@\d]|enquir/i.test(text));
-  if (!names.some(mentionsAmenity)) {
+  const column = columnBelow(page.segments, heading);
+  const items: string[] = [];
+  for (const { text } of column) {
+    // In a list with bullets, a line without one carries on the line above.
+    if (items.length > 0 && BULLET.test(column[0]!.text) && !BULLET.test(text)) {
+      items.push(`${items.pop()} ${text}`);
+    } else {
+      items.push(text);
+    }
+  }
+  const amenities = items
+    .map((item) => squash(item.replace(BULLET, "")))
+    .map((item) => ({ item, name: calmly(amenityName(item)) }))
+    .filter(({ name }) => name && name.length <= 48 && name.split(" ").length <= 6 && !/[@\d]|enquir/i.test(name));
+  if (!amenities.some(({ name }) => mentionsAmenity(name))) {
     return [];
   }
-  return names.map((name) => ({
+  return amenities.map(({ item, name }) => ({
     id: slugId("amenity", name),
     name,
+    summary: item.toLowerCase() === name.toLowerCase() ? undefined : item,
     source,
     confidence: "supported" as const,
   }));

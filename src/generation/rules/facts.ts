@@ -41,16 +41,18 @@ const WORD = String.raw`\p{Lu}\p{Ll}[\p{L}'’-]*`;
 const PLACE = String.raw`${WORD}(?:\s+(?:${WORD}|of|de|del|la|al))*(?:,\s+${WORD}(?:\s+${WORD})*)?`;
 
 /** "Located in the vibrant Harbour Point" and the city the brochure talks about most. */
-function placeIn(lines: Array<{ page: number; text: string }>): { value: string; page: number } | null {
+function placeIn(lines: Array<{ page: number; text: string }>, printed: string[]): { value: string; page: number } | null {
   const cities = new Map<string, number>();
   for (const { text } of lines) {
     for (const [city] of text.matchAll(CITIES)) cities.set(city, (cities.get(city) ?? 0) + 1);
   }
   const city = [...cities].sort((a, b) => b[1] - a[1])[0]?.[0];
   const pattern = new RegExp(`\\b(?:[Ll]ocated|[Ss]ituated|[Nn]estled|[Ss]et|[Aa]ddress)\\s+(?:in|on|at|within)\\s+(?:the\\s+)?(?:\\p{Ll}+\\s+){0,3}(${PLACE})`, "u");
+  // Items of a list run together, so the first word of the next one can look like a place.
+  const isInText = (place: string) => printed.some((line) => line.lastIndexOf(place.split(" ")[0]!) > 0);
   for (const { page, text } of lines) {
     const place = text.match(pattern)?.[1]?.replace(/\s+(?:of|de|del|la|al)$/, "");
-    if (place && place.length > 3) {
+    if (place && place.length > 3 && isInText(place)) {
       return { value: city && !place.includes(city) ? `${place}, ${city}` : place, page };
     }
   }
@@ -135,7 +137,7 @@ export function readFacts(
     facts.location = facts.address;
   }
   if (!facts.location) {
-    const place = placeIn(running);
+    const place = placeIn(running, lines.map(({ text }) => text));
     facts.location = place ? { value: place.value, source: sourceFor(place.page), confidence: "uncertain" } : undefined;
   }
   facts.developer = first(

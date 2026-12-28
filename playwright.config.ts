@@ -23,7 +23,11 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     // A dedicated server and data directory keep test projects out of real workspaces.
     reuseExistingServer: false,
-    env: { VEYORA_DATA_DIR: path.join(os.tmpdir(), `veyora-e2e-${process.pid}`) },
+    env: {
+      VEYORA_DATA_DIR: path.join(os.tmpdir(), `veyora-e2e-${process.pid}`),
+      // The tests describe their own pictures, and must not depend on a download.
+      VEYORA_PICTURE_RECOGNITION: "off",
+    },
     timeout: 120000,
   },
   projects: [

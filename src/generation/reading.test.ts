@@ -3,10 +3,11 @@ import { describe, it } from "node:test";
 import { parseCsv, readInventory } from "./inventory";
 import type { ModelImage, ModelResidence, PropertyModel } from "./model";
 import { carryConfirmed, joinSharedPlans } from "./generate";
+import { readFacts } from "./rules/facts";
 import { isBorneOut } from "./rules/claims";
 import { readHomeSheets } from "./rules/home-sheets";
 import { SUBJECTS } from "./vision/subjects";
-import { describeImage, mergeInventory, residencesIn } from "./rules/media";
+import { readAmenityList, describeImage, mergeInventory, residencesIn } from "./rules/media";
 import { readDetailLine, readResidences } from "./rules/residences";
 import { parseArea, parseMoney, parseNumber, roomLabel } from "./vocabulary";
 
@@ -127,6 +128,33 @@ describe("reading schedules and plans", () => {
     ]);
     const [sheet] = readHomeSheets([{ number: 1, width: 600, height: 400, images: [], segments }], () => file);
     assert.deepEqual([sheet!.homes[0]!.interiorSqm, sheet!.homes[0]!.exteriorSqm], [96, 34]);
+  });
+
+  it("reads each amenity whole when its line of text wraps", () => {
+    const lines = ["AMENITIES", "• Two-storey lobby with views of", "the water", "• Game room, including arcade", "machines and a bar", "• SAUNA"];
+    const segments = lines.map((text, row) => ({ text, x: row % 2 ? 40 : 46, y: 40 + row * 12, width: 200, height: 9 }));
+    const list = readAmenityList({ number: 1, width: 600, height: 400, images: [], segments }, file);
+    assert.deepEqual(list.map(({ name, summary }) => [name, summary]), [
+      ["Two-storey lobby", "Two-storey lobby with views of the water"],
+      ["Game room", "Game room, including arcade machines and a bar"],
+      ["Sauna", undefined],
+    ]);
+  });
+
+  it("does not take the first word of a list item for a place", () => {
+    const page = (texts: string[]) => ({
+      number: 1, width: 600, height: 800, images: [],
+      segments: texts.map((text, row) => ({ text, x: 40, y: 40 + row * 12, width: 260, height: 9 })),
+    });
+    const place = (texts: string[]) => readFacts([page(texts)], () => file, "a.pdf", { residences: 0, buildings: 0 }).location?.value;
+    const items = ["Integrated oven with extractor hood set in", "Bespoke black shelving beside the window", "New homes for sale in London this year"];
+    assert.equal(place(items), "London");
+    assert.equal(place(["The two towers are located in the lively", "Harbour Point, ten minutes from the airport", "Life at Harbour Point, in the heart of Dubai"]), "Harbour Point, Dubai");
+  });
+
+  it("does not take a museum nearby for a room", () => {
+    const image = describeImage({ assetId: "x", source: file, caption: "THE NORTH ART GALLERY" }, []);
+    assert.deepEqual([image.category, image.label], ["surroundings", "The North Art Gallery"]);
   });
 
   it("offers an amenity only when the material speaks of it", () => {

@@ -161,6 +161,20 @@ export function roomLabel(text: string): { kind: RoomKind; name: string } | null
   return { kind: room.kind, name: name.charAt(0).toUpperCase() + name.slice(1) };
 }
 
+/** Headings are often set in capitals, which shout when they are used as a name. */
+export function calmly(text: string): string {
+  if (text !== text.toUpperCase() || !/\p{L}{3}/u.test(text)) {
+    return text;
+  }
+  return text.replace(/[\p{L}\p{N}&.'’]+/gu, (word, at: number) => {
+    if (/[&.\p{N}]/u.test(word)) {
+      return word;
+    }
+    const lower = word.toLowerCase();
+    return at > 0 && /^(?:a|an|and|at|by|for|in|of|on|the|to|with)$/.test(lower) ? lower : word.charAt(0) + lower.slice(1);
+  });
+}
+
 const AMENITY =
   /\b(?:swimming pool|pool|gym(?:nasium)?|fitness|spa|sauna|hammam|library|residents'? lounge|lounge|lobby|concierge|roof(?:top)?\s?(?:garden|terrace|pool)|cinema|screening room|co-?working|wine (?:room|cellar)|padel|tennis|yoga|playground|courtyard|clubhouse|private dining|gardens?|beach club|marina|parking)\b/i;
 
@@ -175,6 +189,7 @@ export function categoryIn(text: string): { category: ImageCategory; room?: { ki
   if (/\b(?:aerial|drone|bird'?s[- ]eye)\b/i.test(text)) return { category: "aerial" };
   if (/\b(?:exterior|facade|façade|elevation|street view|entrance front|the building)\b/i.test(text)) return { category: "exterior" };
   if (/\b(?:roof(?:top)?\s?(?:garden|terrace|pool)|residents'?|communal|shared)\b/i.test(text)) return { category: "amenity" };
+  if (/\b(?:museum|art gallery|(?:train|underground|metro|tube) station|airport)\b/i.test(text)) return { category: "surroundings" };
   const room = roomIn(text);
   if (room) return { category: "interior", room };
   if (AMENITY.test(text)) return { category: "amenity" };

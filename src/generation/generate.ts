@@ -328,6 +328,8 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
         if (!(error instanceof AiUnavailableError)) {
           throw error;
         }
+        // The customer cannot act on the reason, but whoever runs the server can.
+        console.error("AI analysis is not available", error.message);
         analyst = null;
         notices.push({
           id: "ai-unavailable",
