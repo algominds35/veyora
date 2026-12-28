@@ -1,0 +1,5356 @@
+{
+ "schemaVersion": 1,
+ "organizationId": "org-northline-studio",
+ "developmentId": "dev-0b0fcae4-36fd-4581-b08a-d6db2e0df5c0",
+ "slug": "solenne-alpine-residences",
+ "publicationStatus": "published",
+ "templateId": "signature",
+ "branding": {
+  "displayName": "Solenne Alpine Residences",
+  "wordmark": "SOLENNE ALPINE RESIDENCES",
+  "accent": "#2f4a3c",
+  "ink": "#1a1d1a",
+  "paper": "#f4f0e6"
+ },
+ "contact": {
+  "email": "sales@solenne.example",
+  "phone": "+41 00 000 00 00",
+  "whatsapp": "41000000000",
+  "address": "Chemin des Mélèzes, Val Orsera"
+ },
+ "specs": {
+  "locationLabel": "Val Orsera, Valais, Switzerland",
+  "residenceCount": 10,
+  "buildingCount": 2,
+  "completionLabel": "winter 2028",
+  "developerName": "Maison Orsera",
+  "areaUnit": "sqm",
+  "disclaimer": "Fictional development for software testing. Every name, price, size and date is invented.",
+  "fictionalNotice": "Fictional development for software testing. Every name, price, size and date is invented."
+ },
+ "description": "Solenne Alpine Residences gathers ten residences in two larch and limestone houses around a steaming thermal pool. Every home faces the ridge, with deep timber balconies, stone hearths and windows set low enough to watch the snow from bed.",
+ "assets": [
+  {
+   "id": "asset-e0e44cb6-b8db-4449-b4b9-19037d643a01",
+   "kind": "aerial",
+   "src": "/demo/solenne/page-1-1.webp",
+   "alt": "Aerial view of Solenne from the south, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-71e18cee-d717-49ef-8fb5-3840a8d5919e",
+   "kind": "model_3d",
+   "src": "/demo/solenne/solenne-alpine-residences.glb",
+   "alt": "3D model of Solenne Alpine Residences",
+   "mimeType": "model/gltf-binary"
+  },
+  {
+   "id": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "kind": "interior",
+   "src": "/demo/solenne/page-6-8.webp",
+   "alt": "Two-bedroom residence, primary bedroom, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "kind": "interior",
+   "src": "/demo/solenne/page-5-6.webp",
+   "alt": "Two-bedroom residence, kitchen, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "kind": "interior",
+   "src": "/demo/solenne/page-5-5.webp",
+   "alt": "Two-bedroom residence, living room, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "kind": "interior",
+   "src": "/demo/solenne/page-6-10.webp",
+   "alt": "Two-bedroom residence, bathroom, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "kind": "interior",
+   "src": "/demo/solenne/page-6-7.webp",
+   "alt": "Two-bedroom residence, dining area, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "kind": "interior",
+   "src": "/demo/solenne/page-6-9.webp",
+   "alt": "Two-bedroom residence, second bedroom, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "kind": "interior",
+   "src": "/demo/solenne/page-7-11.webp",
+   "alt": "Two-bedroom residence, balcony, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "kind": "floor_plan",
+   "src": "/demo/solenne/plan-page-12.webp",
+   "alt": "Two-bedroom residence, floor plan",
+   "width": 1353,
+   "height": 999
+  },
+  {
+   "id": "asset-9ebabd00-5264-4971-aac5-34416a58c2f5",
+   "kind": "panorama",
+   "src": "/demo/solenne/penthouse-terrace-360.webp",
+   "alt": "Penthouse terrace, Solenne Alpine Residences",
+   "width": 4096,
+   "height": 2048
+  },
+  {
+   "id": "asset-5baacb08-db08-44bf-92af-ba9aa845da63",
+   "kind": "interior",
+   "src": "/demo/solenne/page-9-14.webp",
+   "alt": "Penthouse, kitchen, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-94cfa6d2-afeb-483f-8c5e-a9fb14b91908",
+   "kind": "interior",
+   "src": "/demo/solenne/page-9-15.webp",
+   "alt": "Penthouse, primary bedroom, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-96d59de1-56e4-4cb9-88f5-c10818f0c561",
+   "kind": "interior",
+   "src": "/demo/solenne/page-9-16.webp",
+   "alt": "Penthouse, guest bedroom, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-b291ac24-9c32-4725-962a-f11a3460846e",
+   "kind": "interior",
+   "src": "/demo/solenne/page-8-12.webp",
+   "alt": "Penthouse, living room, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-509e6f23-b643-40bb-83e1-1cf872d5d379",
+   "kind": "interior",
+   "src": "/demo/solenne/page-10-18.webp",
+   "alt": "Penthouse, study, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-5598cb7d-1891-44de-a3d7-39f9f2f3c13e",
+   "kind": "interior",
+   "src": "/demo/solenne/page-10-19.webp",
+   "alt": "Penthouse, bathroom, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-c36478cf-7148-4877-9597-7f8af883626a",
+   "kind": "interior",
+   "src": "/demo/solenne/page-9-13.webp",
+   "alt": "Penthouse, dining area, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-19eaf2e7-137f-4131-b2e3-505df6d8a2a4",
+   "kind": "interior",
+   "src": "/demo/solenne/page-10-17.webp",
+   "alt": "Penthouse, twin bedroom, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-0e76c099-137b-4508-a904-a14886ae1fa7",
+   "kind": "interior",
+   "src": "/demo/solenne/page-10-20.webp",
+   "alt": "Penthouse, terrace, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-901e537b-0ab5-488a-bf28-dbad6ba53301",
+   "kind": "floor_plan",
+   "src": "/demo/solenne/plan-page-13.webp",
+   "alt": "Penthouse, floor plan",
+   "width": 1153,
+   "height": 1020
+  },
+  {
+   "id": "asset-b69d0910-c7ee-4ef5-ae96-f9b9685b4ae2",
+   "kind": "exterior",
+   "src": "/demo/solenne/page-3-3.webp",
+   "alt": "Larch House, exterior at dusk, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-22fbb31a-4b40-45a1-a19d-70212e30ba6f",
+   "kind": "exterior",
+   "src": "/demo/solenne/page-4-4.webp",
+   "alt": "Cembra House, exterior at dusk, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-eb5f4202-e9cf-48d9-bbcc-f7341e443628",
+   "kind": "amenity",
+   "src": "/demo/solenne/page-11-21.webp",
+   "alt": "Outdoor thermal pool, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-e1af1a11-aca2-4464-b372-5ee16ac3672d",
+   "kind": "amenity",
+   "src": "/demo/solenne/page-11-22.webp",
+   "alt": "Spa and sauna, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  },
+  {
+   "id": "asset-20d7360c-52f7-4bdb-ae7f-27ce6fab7ce8",
+   "kind": "amenity",
+   "src": "/demo/solenne/page-11-23.webp",
+   "alt": "Residents’ library, Solenne Alpine Residences",
+   "width": 1280,
+   "height": 720
+  }
+ ],
+ "buildings": [
+  {
+   "id": "building-larch-house",
+   "name": "Larch House",
+   "floorIds": [
+    "building-larch-house-floor-1",
+    "building-larch-house-floor-2",
+    "building-larch-house-floor-3",
+    "building-larch-house-floor-4"
+   ]
+  },
+  {
+   "id": "building-cembra-house",
+   "name": "Cembra House",
+   "floorIds": [
+    "building-cembra-house-floor-1",
+    "building-cembra-house-floor-2",
+    "building-cembra-house-floor-3"
+   ]
+  }
+ ],
+ "floors": [
+  {
+   "id": "building-larch-house-floor-1",
+   "buildingId": "building-larch-house",
+   "level": 1,
+   "label": "Floor 1",
+   "residenceIds": [
+    "residence-larch-house-residence-l11",
+    "residence-larch-house-residence-l12"
+   ]
+  },
+  {
+   "id": "building-larch-house-floor-2",
+   "buildingId": "building-larch-house",
+   "level": 2,
+   "label": "Floor 2",
+   "residenceIds": [
+    "residence-larch-house-residence-l21",
+    "residence-larch-house-residence-l22"
+   ]
+  },
+  {
+   "id": "building-larch-house-floor-3",
+   "buildingId": "building-larch-house",
+   "level": 3,
+   "label": "Floor 3",
+   "residenceIds": [
+    "residence-larch-house-residence-l31",
+    "residence-larch-house-residence-l32"
+   ]
+  },
+  {
+   "id": "building-larch-house-floor-4",
+   "buildingId": "building-larch-house",
+   "level": 4,
+   "label": "Floor 4",
+   "residenceIds": [
+    "residence-larch-house-residence-l41"
+   ]
+  },
+  {
+   "id": "building-cembra-house-floor-1",
+   "buildingId": "building-cembra-house",
+   "level": 1,
+   "label": "Floor 1",
+   "residenceIds": [
+    "residence-cembra-house-residence-c1"
+   ]
+  },
+  {
+   "id": "building-cembra-house-floor-2",
+   "buildingId": "building-cembra-house",
+   "level": 2,
+   "label": "Floor 2",
+   "residenceIds": [
+    "residence-cembra-house-residence-c2"
+   ]
+  },
+  {
+   "id": "building-cembra-house-floor-3",
+   "buildingId": "building-cembra-house",
+   "level": 3,
+   "label": "Floor 3",
+   "residenceIds": [
+    "residence-cembra-house-residence-c3"
+   ]
+  }
+ ],
+ "residences": [
+  {
+   "id": "residence-larch-house-residence-l11",
+   "buildingId": "building-larch-house",
+   "floorId": "building-larch-house-floor-1",
+   "unitNumber": "L11",
+   "name": "Residence L11",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 104,
+   "exteriorSqm": 22,
+   "price": 1680000,
+   "currency": "CHF",
+   "availability": "sold",
+   "floorPlanIds": [
+    "residence-larch-house-residence-l11-plan-1"
+   ],
+   "roomIds": [
+    "residence-larch-house-residence-l11-primary-bedroom",
+    "residence-larch-house-residence-l11-kitchen",
+    "residence-larch-house-residence-l11-living-room",
+    "residence-larch-house-residence-l11-bathroom",
+    "residence-larch-house-residence-l11-dining-area",
+    "residence-larch-house-residence-l11-second-bedroom",
+    "residence-larch-house-residence-l11-balcony"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-larch-house-residence-l12",
+   "buildingId": "building-larch-house",
+   "floorId": "building-larch-house-floor-1",
+   "unitNumber": "L12",
+   "name": "Residence L12",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 104,
+   "exteriorSqm": 22,
+   "price": 1640000,
+   "currency": "CHF",
+   "availability": "available",
+   "floorPlanIds": [
+    "residence-larch-house-residence-l12-plan-1"
+   ],
+   "roomIds": [
+    "residence-larch-house-residence-l12-primary-bedroom",
+    "residence-larch-house-residence-l12-kitchen",
+    "residence-larch-house-residence-l12-living-room",
+    "residence-larch-house-residence-l12-bathroom",
+    "residence-larch-house-residence-l12-dining-area",
+    "residence-larch-house-residence-l12-second-bedroom",
+    "residence-larch-house-residence-l12-balcony"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-larch-house-residence-l21",
+   "buildingId": "building-larch-house",
+   "floorId": "building-larch-house-floor-2",
+   "unitNumber": "L21",
+   "name": "Residence L21",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 104,
+   "exteriorSqm": 22,
+   "price": 1790000,
+   "currency": "CHF",
+   "availability": "reserved",
+   "floorPlanIds": [
+    "residence-larch-house-residence-l21-plan-1"
+   ],
+   "roomIds": [
+    "residence-larch-house-residence-l21-primary-bedroom",
+    "residence-larch-house-residence-l21-kitchen",
+    "residence-larch-house-residence-l21-living-room",
+    "residence-larch-house-residence-l21-bathroom",
+    "residence-larch-house-residence-l21-dining-area",
+    "residence-larch-house-residence-l21-second-bedroom",
+    "residence-larch-house-residence-l21-balcony"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-larch-house-residence-l22",
+   "buildingId": "building-larch-house",
+   "floorId": "building-larch-house-floor-2",
+   "unitNumber": "L22",
+   "name": "Residence L22",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 104,
+   "exteriorSqm": 22,
+   "price": 1750000,
+   "currency": "CHF",
+   "availability": "available",
+   "floorPlanIds": [
+    "residence-larch-house-residence-l22-plan-1"
+   ],
+   "roomIds": [
+    "residence-larch-house-residence-l22-primary-bedroom",
+    "residence-larch-house-residence-l22-kitchen",
+    "residence-larch-house-residence-l22-living-room",
+    "residence-larch-house-residence-l22-bathroom",
+    "residence-larch-house-residence-l22-dining-area",
+    "residence-larch-house-residence-l22-second-bedroom",
+    "residence-larch-house-residence-l22-balcony"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-larch-house-residence-l31",
+   "buildingId": "building-larch-house",
+   "floorId": "building-larch-house-floor-3",
+   "unitNumber": "L31",
+   "name": "Residence L31",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 104,
+   "exteriorSqm": 22,
+   "price": 1910000,
+   "currency": "CHF",
+   "availability": "available",
+   "floorPlanIds": [
+    "residence-larch-house-residence-l31-plan-1"
+   ],
+   "roomIds": [
+    "residence-larch-house-residence-l31-primary-bedroom",
+    "residence-larch-house-residence-l31-kitchen",
+    "residence-larch-house-residence-l31-living-room",
+    "residence-larch-house-residence-l31-bathroom",
+    "residence-larch-house-residence-l31-dining-area",
+    "residence-larch-house-residence-l31-second-bedroom",
+    "residence-larch-house-residence-l31-balcony"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-larch-house-residence-l32",
+   "buildingId": "building-larch-house",
+   "floorId": "building-larch-house-floor-3",
+   "unitNumber": "L32",
+   "name": "Residence L32",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 104,
+   "exteriorSqm": 22,
+   "price": 1870000,
+   "currency": "CHF",
+   "availability": "available",
+   "floorPlanIds": [
+    "residence-larch-house-residence-l32-plan-1"
+   ],
+   "roomIds": [
+    "residence-larch-house-residence-l32-primary-bedroom",
+    "residence-larch-house-residence-l32-kitchen",
+    "residence-larch-house-residence-l32-living-room",
+    "residence-larch-house-residence-l32-bathroom",
+    "residence-larch-house-residence-l32-dining-area",
+    "residence-larch-house-residence-l32-second-bedroom",
+    "residence-larch-house-residence-l32-balcony"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-larch-house-residence-l41",
+   "buildingId": "building-larch-house",
+   "floorId": "building-larch-house-floor-4",
+   "unitNumber": "L41",
+   "name": "Residence L41",
+   "typeLabel": "Penthouse",
+   "bedrooms": 4,
+   "bathrooms": 1,
+   "interiorSqm": 198,
+   "exteriorSqm": 64,
+   "price": 4950000,
+   "currency": "CHF",
+   "availability": "available",
+   "floorPlanIds": [
+    "residence-larch-house-residence-l41-plan-1"
+   ],
+   "roomIds": [
+    "residence-larch-house-residence-l41-kitchen",
+    "residence-larch-house-residence-l41-primary-bedroom",
+    "residence-larch-house-residence-l41-guest-bedroom",
+    "residence-larch-house-residence-l41-living-room",
+    "residence-larch-house-residence-l41-study",
+    "residence-larch-house-residence-l41-bathroom",
+    "residence-larch-house-residence-l41-dining-area",
+    "residence-larch-house-residence-l41-twin-bedroom",
+    "residence-larch-house-residence-l41-terrace"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-cembra-house-residence-c1",
+   "buildingId": "building-cembra-house",
+   "floorId": "building-cembra-house-floor-1",
+   "unitNumber": "C1",
+   "name": "Residence C1",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 108,
+   "exteriorSqm": 24,
+   "price": 1720000,
+   "currency": "CHF",
+   "availability": "available",
+   "floorPlanIds": [
+    "residence-cembra-house-residence-c1-plan-1"
+   ],
+   "roomIds": [
+    "residence-cembra-house-residence-c1-primary-bedroom",
+    "residence-cembra-house-residence-c1-kitchen",
+    "residence-cembra-house-residence-c1-living-room",
+    "residence-cembra-house-residence-c1-bathroom",
+    "residence-cembra-house-residence-c1-dining-area",
+    "residence-cembra-house-residence-c1-second-bedroom",
+    "residence-cembra-house-residence-c1-balcony"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-cembra-house-residence-c2",
+   "buildingId": "building-cembra-house",
+   "floorId": "building-cembra-house-floor-2",
+   "unitNumber": "C2",
+   "name": "Residence C2",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 108,
+   "exteriorSqm": 24,
+   "price": 1840000,
+   "currency": "CHF",
+   "availability": "reserved",
+   "floorPlanIds": [
+    "residence-cembra-house-residence-c2-plan-1"
+   ],
+   "roomIds": [
+    "residence-cembra-house-residence-c2-primary-bedroom",
+    "residence-cembra-house-residence-c2-kitchen",
+    "residence-cembra-house-residence-c2-living-room",
+    "residence-cembra-house-residence-c2-bathroom",
+    "residence-cembra-house-residence-c2-dining-area",
+    "residence-cembra-house-residence-c2-second-bedroom",
+    "residence-cembra-house-residence-c2-balcony"
+   ],
+   "isDuplex": false
+  },
+  {
+   "id": "residence-cembra-house-residence-c3",
+   "buildingId": "building-cembra-house",
+   "floorId": "building-cembra-house-floor-3",
+   "unitNumber": "C3",
+   "name": "Residence C3",
+   "typeLabel": "Two-bedroom",
+   "bedrooms": 2,
+   "bathrooms": 1,
+   "interiorSqm": 108,
+   "exteriorSqm": 24,
+   "price": 1980000,
+   "currency": "CHF",
+   "availability": "available",
+   "floorPlanIds": [
+    "residence-cembra-house-residence-c3-plan-1"
+   ],
+   "roomIds": [
+    "residence-cembra-house-residence-c3-primary-bedroom",
+    "residence-cembra-house-residence-c3-kitchen",
+    "residence-cembra-house-residence-c3-living-room",
+    "residence-cembra-house-residence-c3-bathroom",
+    "residence-cembra-house-residence-c3-dining-area",
+    "residence-cembra-house-residence-c3-second-bedroom",
+    "residence-cembra-house-residence-c3-balcony"
+   ],
+   "isDuplex": false
+  }
+ ],
+ "rooms": [
+  {
+   "id": "residence-larch-house-residence-l11-primary-bedroom",
+   "residenceId": "residence-larch-house-residence-l11",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-larch-house-residence-l11-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l11-kitchen",
+   "residenceId": "residence-larch-house-residence-l11",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-larch-house-residence-l11-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l11-living-room",
+   "residenceId": "residence-larch-house-residence-l11",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-larch-house-residence-l11-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l11-bathroom",
+   "residenceId": "residence-larch-house-residence-l11",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-larch-house-residence-l11-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l11-dining-area",
+   "residenceId": "residence-larch-house-residence-l11",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-larch-house-residence-l11-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l11-second-bedroom",
+   "residenceId": "residence-larch-house-residence-l11",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-larch-house-residence-l11-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l11-balcony",
+   "residenceId": "residence-larch-house-residence-l11",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-larch-house-residence-l11-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l12-primary-bedroom",
+   "residenceId": "residence-larch-house-residence-l12",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-larch-house-residence-l12-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l12-kitchen",
+   "residenceId": "residence-larch-house-residence-l12",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-larch-house-residence-l12-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l12-living-room",
+   "residenceId": "residence-larch-house-residence-l12",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-larch-house-residence-l12-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l12-bathroom",
+   "residenceId": "residence-larch-house-residence-l12",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-larch-house-residence-l12-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l12-dining-area",
+   "residenceId": "residence-larch-house-residence-l12",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-larch-house-residence-l12-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l12-second-bedroom",
+   "residenceId": "residence-larch-house-residence-l12",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-larch-house-residence-l12-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l12-balcony",
+   "residenceId": "residence-larch-house-residence-l12",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-larch-house-residence-l12-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l21-primary-bedroom",
+   "residenceId": "residence-larch-house-residence-l21",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-larch-house-residence-l21-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l21-kitchen",
+   "residenceId": "residence-larch-house-residence-l21",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-larch-house-residence-l21-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l21-living-room",
+   "residenceId": "residence-larch-house-residence-l21",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-larch-house-residence-l21-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l21-bathroom",
+   "residenceId": "residence-larch-house-residence-l21",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-larch-house-residence-l21-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l21-dining-area",
+   "residenceId": "residence-larch-house-residence-l21",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-larch-house-residence-l21-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l21-second-bedroom",
+   "residenceId": "residence-larch-house-residence-l21",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-larch-house-residence-l21-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l21-balcony",
+   "residenceId": "residence-larch-house-residence-l21",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-larch-house-residence-l21-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l22-primary-bedroom",
+   "residenceId": "residence-larch-house-residence-l22",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-larch-house-residence-l22-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l22-kitchen",
+   "residenceId": "residence-larch-house-residence-l22",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-larch-house-residence-l22-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l22-living-room",
+   "residenceId": "residence-larch-house-residence-l22",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-larch-house-residence-l22-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l22-bathroom",
+   "residenceId": "residence-larch-house-residence-l22",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-larch-house-residence-l22-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l22-dining-area",
+   "residenceId": "residence-larch-house-residence-l22",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-larch-house-residence-l22-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l22-second-bedroom",
+   "residenceId": "residence-larch-house-residence-l22",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-larch-house-residence-l22-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l22-balcony",
+   "residenceId": "residence-larch-house-residence-l22",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-larch-house-residence-l22-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l31-primary-bedroom",
+   "residenceId": "residence-larch-house-residence-l31",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-larch-house-residence-l31-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l31-kitchen",
+   "residenceId": "residence-larch-house-residence-l31",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-larch-house-residence-l31-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l31-living-room",
+   "residenceId": "residence-larch-house-residence-l31",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-larch-house-residence-l31-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l31-bathroom",
+   "residenceId": "residence-larch-house-residence-l31",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-larch-house-residence-l31-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l31-dining-area",
+   "residenceId": "residence-larch-house-residence-l31",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-larch-house-residence-l31-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l31-second-bedroom",
+   "residenceId": "residence-larch-house-residence-l31",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-larch-house-residence-l31-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l31-balcony",
+   "residenceId": "residence-larch-house-residence-l31",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-larch-house-residence-l31-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l32-primary-bedroom",
+   "residenceId": "residence-larch-house-residence-l32",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-larch-house-residence-l32-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l32-kitchen",
+   "residenceId": "residence-larch-house-residence-l32",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-larch-house-residence-l32-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l32-living-room",
+   "residenceId": "residence-larch-house-residence-l32",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-larch-house-residence-l32-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l32-bathroom",
+   "residenceId": "residence-larch-house-residence-l32",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-larch-house-residence-l32-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l32-dining-area",
+   "residenceId": "residence-larch-house-residence-l32",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-larch-house-residence-l32-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l32-second-bedroom",
+   "residenceId": "residence-larch-house-residence-l32",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-larch-house-residence-l32-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l32-balcony",
+   "residenceId": "residence-larch-house-residence-l32",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-larch-house-residence-l32-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-kitchen",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-larch-house-residence-l41-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-5baacb08-db08-44bf-92af-ba9aa845da63"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-primary-bedroom",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-larch-house-residence-l41-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-94cfa6d2-afeb-483f-8c5e-a9fb14b91908"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-guest-bedroom",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Guest bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-larch-house-residence-l41-guest-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-96d59de1-56e4-4cb9-88f5-c10818f0c561"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-living-room",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-larch-house-residence-l41-living-room-scene",
+   "galleryAssetIds": [
+    "asset-b291ac24-9c32-4725-962a-f11a3460846e"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-study",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Study",
+   "kind": "other",
+   "sceneId": "residence-larch-house-residence-l41-study-scene",
+   "galleryAssetIds": [
+    "asset-509e6f23-b643-40bb-83e1-1cf872d5d379"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-bathroom",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-larch-house-residence-l41-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-5598cb7d-1891-44de-a3d7-39f9f2f3c13e"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-dining-area",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-larch-house-residence-l41-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-c36478cf-7148-4877-9597-7f8af883626a"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-twin-bedroom",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Twin bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-larch-house-residence-l41-twin-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-19eaf2e7-137f-4131-b2e3-505df6d8a2a4"
+   ]
+  },
+  {
+   "id": "residence-larch-house-residence-l41-terrace",
+   "residenceId": "residence-larch-house-residence-l41",
+   "name": "Terrace",
+   "kind": "terrace",
+   "sceneId": "residence-larch-house-residence-l41-terrace-scene",
+   "galleryAssetIds": [
+    "asset-0e76c099-137b-4508-a904-a14886ae1fa7"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-primary-bedroom",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-cembra-house-residence-c1-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-kitchen",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-cembra-house-residence-c1-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-living-room",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-cembra-house-residence-c1-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-bathroom",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-cembra-house-residence-c1-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-dining-area",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-cembra-house-residence-c1-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-second-bedroom",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-cembra-house-residence-c1-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-balcony",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-cembra-house-residence-c1-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-primary-bedroom",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-cembra-house-residence-c2-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-kitchen",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-cembra-house-residence-c2-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-living-room",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-cembra-house-residence-c2-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-bathroom",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-cembra-house-residence-c2-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-dining-area",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-cembra-house-residence-c2-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-second-bedroom",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-cembra-house-residence-c2-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-balcony",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-cembra-house-residence-c2-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-primary-bedroom",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "name": "Primary bedroom",
+   "kind": "primary_bedroom",
+   "sceneId": "residence-cembra-house-residence-c3-primary-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-kitchen",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "name": "Kitchen",
+   "kind": "kitchen",
+   "sceneId": "residence-cembra-house-residence-c3-kitchen-scene",
+   "galleryAssetIds": [
+    "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-living-room",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "name": "Living room",
+   "kind": "living",
+   "sceneId": "residence-cembra-house-residence-c3-living-room-scene",
+   "galleryAssetIds": [
+    "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-bathroom",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "name": "Bathroom",
+   "kind": "bathroom",
+   "sceneId": "residence-cembra-house-residence-c3-bathroom-scene",
+   "galleryAssetIds": [
+    "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-dining-area",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "name": "Dining area",
+   "kind": "dining",
+   "sceneId": "residence-cembra-house-residence-c3-dining-area-scene",
+   "galleryAssetIds": [
+    "asset-b8b5450f-39bd-45de-a991-2550274869b9"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-second-bedroom",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "name": "Second bedroom",
+   "kind": "bedroom",
+   "sceneId": "residence-cembra-house-residence-c3-second-bedroom-scene",
+   "galleryAssetIds": [
+    "asset-470851da-d421-416a-a8b8-8f26c9928b72"
+   ]
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-balcony",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "name": "Balcony",
+   "kind": "terrace",
+   "sceneId": "residence-cembra-house-residence-c3-balcony-scene",
+   "galleryAssetIds": [
+    "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa"
+   ]
+  }
+ ],
+ "floorPlans": [
+  {
+   "id": "residence-larch-house-residence-l11-plan-1",
+   "residenceId": "residence-larch-house-residence-l11",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-larch-house-residence-l11-plan-1-scene"
+  },
+  {
+   "id": "residence-larch-house-residence-l12-plan-1",
+   "residenceId": "residence-larch-house-residence-l12",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-larch-house-residence-l12-plan-1-scene"
+  },
+  {
+   "id": "residence-larch-house-residence-l21-plan-1",
+   "residenceId": "residence-larch-house-residence-l21",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-larch-house-residence-l21-plan-1-scene"
+  },
+  {
+   "id": "residence-larch-house-residence-l22-plan-1",
+   "residenceId": "residence-larch-house-residence-l22",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-larch-house-residence-l22-plan-1-scene"
+  },
+  {
+   "id": "residence-larch-house-residence-l31-plan-1",
+   "residenceId": "residence-larch-house-residence-l31",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-larch-house-residence-l31-plan-1-scene"
+  },
+  {
+   "id": "residence-larch-house-residence-l32-plan-1",
+   "residenceId": "residence-larch-house-residence-l32",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-larch-house-residence-l32-plan-1-scene"
+  },
+  {
+   "id": "residence-larch-house-residence-l41-plan-1",
+   "residenceId": "residence-larch-house-residence-l41",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-901e537b-0ab5-488a-bf28-dbad6ba53301",
+   "sceneId": "residence-larch-house-residence-l41-plan-1-scene"
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-plan-1",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-cembra-house-residence-c1-plan-1-scene"
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-plan-1",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-cembra-house-residence-c2-plan-1-scene"
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-plan-1",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "levelLabel": "Floor plan",
+   "assetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "sceneId": "residence-cembra-house-residence-c3-plan-1-scene"
+  }
+ ],
+ "amenities": [
+  {
+   "id": "amenity-outdoor-thermal-pool",
+   "name": "Outdoor thermal pool",
+   "sceneId": "scene-amenity-outdoor-thermal-pool",
+   "assetId": "asset-eb5f4202-e9cf-48d9-bbcc-f7341e443628"
+  },
+  {
+   "id": "amenity-spa-and-sauna",
+   "name": "Spa and sauna",
+   "sceneId": "scene-amenity-spa-and-sauna",
+   "assetId": "asset-e1af1a11-aca2-4464-b372-5ee16ac3672d"
+  },
+  {
+   "id": "amenity-residents-library",
+   "name": "Residents’ library",
+   "sceneId": "scene-amenity-residents-library",
+   "assetId": "asset-20d7360c-52f7-4bdb-ae7f-27ce6fab7ce8"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "scene-exterior",
+   "type": "development",
+   "title": "Solenne Alpine Residences",
+   "mediaAssetId": "asset-e0e44cb6-b8db-4449-b4b9-19037d643a01",
+   "model": {
+    "assetId": "asset-71e18cee-d717-49ef-8fb5-3840a8d5919e",
+    "nodes": [
+     {
+      "node": "Residence C1",
+      "target": {
+       "residenceId": "residence-cembra-house-residence-c1"
+      }
+     },
+     {
+      "node": "Cembra House Floor 1",
+      "target": {
+       "floorId": "building-cembra-house-floor-1"
+      }
+     },
+     {
+      "node": "Residence C2",
+      "target": {
+       "residenceId": "residence-cembra-house-residence-c2"
+      }
+     },
+     {
+      "node": "Cembra House Floor 2",
+      "target": {
+       "floorId": "building-cembra-house-floor-2"
+      }
+     },
+     {
+      "node": "Residence C3",
+      "target": {
+       "residenceId": "residence-cembra-house-residence-c3"
+      }
+     },
+     {
+      "node": "Cembra House Floor 3",
+      "target": {
+       "floorId": "building-cembra-house-floor-3"
+      }
+     },
+     {
+      "node": "Cembra House",
+      "target": {
+       "buildingId": "building-cembra-house"
+      }
+     },
+     {
+      "node": "Residence L11",
+      "target": {
+       "residenceId": "residence-larch-house-residence-l11"
+      }
+     },
+     {
+      "node": "Residence L12",
+      "target": {
+       "residenceId": "residence-larch-house-residence-l12"
+      }
+     },
+     {
+      "node": "Larch House Floor 1",
+      "target": {
+       "floorId": "building-larch-house-floor-1"
+      }
+     },
+     {
+      "node": "Residence L21",
+      "target": {
+       "residenceId": "residence-larch-house-residence-l21"
+      }
+     },
+     {
+      "node": "Residence L22",
+      "target": {
+       "residenceId": "residence-larch-house-residence-l22"
+      }
+     },
+     {
+      "node": "Larch House Floor 2",
+      "target": {
+       "floorId": "building-larch-house-floor-2"
+      }
+     },
+     {
+      "node": "Residence L31",
+      "target": {
+       "residenceId": "residence-larch-house-residence-l31"
+      }
+     },
+     {
+      "node": "Residence L32",
+      "target": {
+       "residenceId": "residence-larch-house-residence-l32"
+      }
+     },
+     {
+      "node": "Larch House Floor 3",
+      "target": {
+       "floorId": "building-larch-house-floor-3"
+      }
+     },
+     {
+      "node": "Larch House Floor 4",
+      "target": {
+       "floorId": "building-larch-house-floor-4"
+      }
+     },
+     {
+      "node": "Larch House",
+      "target": {
+       "buildingId": "building-larch-house"
+      }
+     },
+     {
+      "node": "Outdoor thermal pool",
+      "target": {
+       "amenityId": "amenity-outdoor-thermal-pool"
+      }
+     }
+    ]
+   },
+   "hotspots": [
+    {
+     "id": "mark-building-building-larch-house",
+     "label": "Larch House",
+     "kind": "building",
+     "position": {
+      "x": 0.7329077843135888,
+      "y": 0.4869412938769717
+     },
+     "polygon": [
+      {
+       "x": 0.45445736434108525,
+       "y": 0.3285960378983635
+      },
+      {
+       "x": 0.6094961240310077,
+       "y": 0.16838931955211026
+      },
+      {
+       "x": 0.939922480620155,
+       "y": 0.16838931955211026
+      },
+      {
+       "x": 0.9844961240310077,
+       "y": 0.338931955211025
+      },
+      {
+       "x": 0.9641472868217055,
+       "y": 0.7592592592592593
+      },
+      {
+       "x": 0.8294573643410853,
+       "y": 0.8695090439276486
+      },
+      {
+       "x": 0.45445736434108525,
+       "y": 0.6593453919035315
+      }
+     ],
+     "target": {
+      "buildingId": "building-larch-house"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "mark-building-building-cembra-house",
+     "label": "Cembra House",
+     "kind": "building",
+     "position": {
+      "x": 0.1959199075616614,
+      "y": 0.48896324901098337
+     },
+     "polygon": [
+      {
+       "x": 0.05910852713178295,
+       "y": 0.3992248062015504
+      },
+      {
+       "x": 0.14922480620155038,
+       "y": 0.338931955211025
+      },
+      {
+       "x": 0.33430232558139533,
+       "y": 0.4095607235142119
+      },
+      {
+       "x": 0.3246124031007752,
+       "y": 0.5990525409130061
+      },
+      {
+       "x": 0.1996124031007752,
+       "y": 0.6283376399655469
+      },
+      {
+       "x": 0.07461240310077519,
+       "y": 0.5887166236003445
+      }
+     ],
+     "target": {
+      "buildingId": "building-cembra-house"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "mark-amenity-amenity-outdoor-thermal-pool",
+     "label": "Outdoor thermal pool",
+     "kind": "amenity",
+     "position": {
+      "x": 0.3221289887328401,
+      "y": 0.6949819507711423
+     },
+     "polygon": [
+      {
+       "x": 0.23934108527131784,
+       "y": 0.6782945736434108
+      },
+      {
+       "x": 0.29941860465116277,
+       "y": 0.6541774332472007
+      },
+      {
+       "x": 0.3943798449612403,
+       "y": 0.669681309216193
+      },
+      {
+       "x": 0.38953488372093026,
+       "y": 0.7093023255813954
+      },
+      {
+       "x": 0.30910852713178294,
+       "y": 0.7489233419465977
+      }
+     ],
+     "target": {
+      "amenityId": "amenity-outdoor-thermal-pool"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "zoom",
+    "durationMs": 900
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l11-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-larch-house-residence-l11-plan-1",
+   "residenceId": "residence-larch-house-residence-l11",
+   "hotspots": [
+    {
+     "id": "residence-larch-house-residence-l11-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l11-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l11-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l11-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l11-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l11-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l11-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l11-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l11-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l11-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l11-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l11-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l11-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l11-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l11-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-larch-house-residence-l11",
+   "roomId": "residence-larch-house-residence-l11-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l11-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-larch-house-residence-l11",
+   "roomId": "residence-larch-house-residence-l11-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l11-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-larch-house-residence-l11",
+   "roomId": "residence-larch-house-residence-l11-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l11-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-larch-house-residence-l11",
+   "roomId": "residence-larch-house-residence-l11-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l11-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-larch-house-residence-l11",
+   "roomId": "residence-larch-house-residence-l11-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l11-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-larch-house-residence-l11",
+   "roomId": "residence-larch-house-residence-l11-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l11-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-larch-house-residence-l11",
+   "roomId": "residence-larch-house-residence-l11-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l12-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-larch-house-residence-l12-plan-1",
+   "residenceId": "residence-larch-house-residence-l12",
+   "hotspots": [
+    {
+     "id": "residence-larch-house-residence-l12-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l12-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l12-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l12-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l12-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l12-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l12-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l12-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l12-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l12-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l12-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l12-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l12-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l12-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l12-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-larch-house-residence-l12",
+   "roomId": "residence-larch-house-residence-l12-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l12-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-larch-house-residence-l12",
+   "roomId": "residence-larch-house-residence-l12-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l12-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-larch-house-residence-l12",
+   "roomId": "residence-larch-house-residence-l12-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l12-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-larch-house-residence-l12",
+   "roomId": "residence-larch-house-residence-l12-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l12-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-larch-house-residence-l12",
+   "roomId": "residence-larch-house-residence-l12-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l12-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-larch-house-residence-l12",
+   "roomId": "residence-larch-house-residence-l12-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l12-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-larch-house-residence-l12",
+   "roomId": "residence-larch-house-residence-l12-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l21-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-larch-house-residence-l21-plan-1",
+   "residenceId": "residence-larch-house-residence-l21",
+   "hotspots": [
+    {
+     "id": "residence-larch-house-residence-l21-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l21-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l21-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l21-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l21-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l21-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l21-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l21-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l21-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l21-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l21-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l21-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l21-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l21-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l21-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-larch-house-residence-l21",
+   "roomId": "residence-larch-house-residence-l21-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l21-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-larch-house-residence-l21",
+   "roomId": "residence-larch-house-residence-l21-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l21-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-larch-house-residence-l21",
+   "roomId": "residence-larch-house-residence-l21-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l21-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-larch-house-residence-l21",
+   "roomId": "residence-larch-house-residence-l21-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l21-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-larch-house-residence-l21",
+   "roomId": "residence-larch-house-residence-l21-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l21-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-larch-house-residence-l21",
+   "roomId": "residence-larch-house-residence-l21-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l21-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-larch-house-residence-l21",
+   "roomId": "residence-larch-house-residence-l21-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l22-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-larch-house-residence-l22-plan-1",
+   "residenceId": "residence-larch-house-residence-l22",
+   "hotspots": [
+    {
+     "id": "residence-larch-house-residence-l22-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l22-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l22-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l22-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l22-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l22-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l22-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l22-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l22-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l22-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l22-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l22-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l22-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l22-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l22-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-larch-house-residence-l22",
+   "roomId": "residence-larch-house-residence-l22-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l22-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-larch-house-residence-l22",
+   "roomId": "residence-larch-house-residence-l22-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l22-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-larch-house-residence-l22",
+   "roomId": "residence-larch-house-residence-l22-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l22-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-larch-house-residence-l22",
+   "roomId": "residence-larch-house-residence-l22-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l22-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-larch-house-residence-l22",
+   "roomId": "residence-larch-house-residence-l22-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l22-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-larch-house-residence-l22",
+   "roomId": "residence-larch-house-residence-l22-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l22-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-larch-house-residence-l22",
+   "roomId": "residence-larch-house-residence-l22-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l31-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-larch-house-residence-l31-plan-1",
+   "residenceId": "residence-larch-house-residence-l31",
+   "hotspots": [
+    {
+     "id": "residence-larch-house-residence-l31-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l31-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l31-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l31-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l31-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l31-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l31-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l31-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l31-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l31-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l31-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l31-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l31-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l31-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l31-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-larch-house-residence-l31",
+   "roomId": "residence-larch-house-residence-l31-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l31-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-larch-house-residence-l31",
+   "roomId": "residence-larch-house-residence-l31-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l31-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-larch-house-residence-l31",
+   "roomId": "residence-larch-house-residence-l31-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l31-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-larch-house-residence-l31",
+   "roomId": "residence-larch-house-residence-l31-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l31-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-larch-house-residence-l31",
+   "roomId": "residence-larch-house-residence-l31-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l31-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-larch-house-residence-l31",
+   "roomId": "residence-larch-house-residence-l31-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l31-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-larch-house-residence-l31",
+   "roomId": "residence-larch-house-residence-l31-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l32-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-larch-house-residence-l32-plan-1",
+   "residenceId": "residence-larch-house-residence-l32",
+   "hotspots": [
+    {
+     "id": "residence-larch-house-residence-l32-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l32-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l32-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l32-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l32-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l32-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l32-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l32-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l32-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l32-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l32-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l32-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l32-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l32-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l32-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-larch-house-residence-l32",
+   "roomId": "residence-larch-house-residence-l32-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l32-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-larch-house-residence-l32",
+   "roomId": "residence-larch-house-residence-l32-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l32-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-larch-house-residence-l32",
+   "roomId": "residence-larch-house-residence-l32-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l32-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-larch-house-residence-l32",
+   "roomId": "residence-larch-house-residence-l32-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l32-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-larch-house-residence-l32",
+   "roomId": "residence-larch-house-residence-l32-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l32-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-larch-house-residence-l32",
+   "roomId": "residence-larch-house-residence-l32-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l32-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-larch-house-residence-l32",
+   "roomId": "residence-larch-house-residence-l32-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-901e537b-0ab5-488a-bf28-dbad6ba53301",
+   "floorPlanId": "residence-larch-house-residence-l41-plan-1",
+   "residenceId": "residence-larch-house-residence-l41",
+   "hotspots": [
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-1",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.48836804988148425,
+      "y": 0.2601332326562732
+     },
+     "polygon": [
+      {
+       "x": 0.24166666666666667,
+       "y": 0.03977272727272727
+      },
+      {
+       "x": 0.6983333333333334,
+       "y": 0.03977272727272727
+      },
+      {
+       "x": 0.6983333333333334,
+       "y": 0.3465909090909091
+      },
+      {
+       "x": 0.24166666666666667,
+       "y": 0.3465909090909091
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-2",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.16452905355691028,
+      "y": 0.3004986407845535
+     },
+     "polygon": [
+      {
+       "x": 0.06166666666666667,
+       "y": 0.03977272727272727
+      },
+      {
+       "x": 0.23833333333333334,
+       "y": 0.03977272727272727
+      },
+      {
+       "x": 0.23833333333333334,
+       "y": 0.36174242424242425
+      },
+      {
+       "x": 0.06166666666666667,
+       "y": 0.36174242424242425
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-3",
+     "label": "Guest bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8584676450144695,
+      "y": 0.294732153909085
+     },
+     "polygon": [
+      {
+       "x": 0.735,
+       "y": 0.03977272727272727
+      },
+      {
+       "x": 0.9516666666666667,
+       "y": 0.03977272727272727
+      },
+      {
+       "x": 0.9516666666666667,
+       "y": 0.32386363636363635
+      },
+      {
+       "x": 0.735,
+       "y": 0.32386363636363635
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-guest-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-4",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.48835823324163974,
+      "y": 0.4465829749630921
+     },
+     "polygon": [
+      {
+       "x": 0.24833333333333332,
+       "y": 0.35795454545454547
+      },
+      {
+       "x": 0.705,
+       "y": 0.35795454545454547
+      },
+      {
+       "x": 0.705,
+       "y": 0.5056818181818182
+      },
+      {
+       "x": 0.24833333333333332,
+       "y": 0.5056818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-5",
+     "label": "Study",
+     "kind": "room",
+     "position": {
+      "x": 0.8353281311191508,
+      "y": 0.47157108475678944
+     },
+     "polygon": [
+      {
+       "x": 0.7083333333333334,
+       "y": 0.32007575757575757
+      },
+      {
+       "x": 0.9383333333333334,
+       "y": 0.32007575757575757
+      },
+      {
+       "x": 0.9383333333333334,
+       "y": 0.5359848484848485
+      },
+      {
+       "x": 0.7083333333333334,
+       "y": 0.5359848484848485
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-study"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-6",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.14138859159721962,
+      "y": 0.5849786599743391
+     },
+     "polygon": [
+      {
+       "x": 0.06166666666666667,
+       "y": 0.36553030303030304
+      },
+      {
+       "x": 0.245,
+       "y": 0.36553030303030304
+      },
+      {
+       "x": 0.245,
+       "y": 0.7178030303030303
+      },
+      {
+       "x": 0.06166666666666667,
+       "y": 0.7178030303030303
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-7",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.48836326334740326,
+      "y": 0.6234219058107965
+     },
+     "polygon": [
+      {
+       "x": 0.28833333333333333,
+       "y": 0.5397727272727273
+      },
+      {
+       "x": 0.6783333333333333,
+       "y": 0.5397727272727273
+      },
+      {
+       "x": 0.6783333333333333,
+       "y": 0.7708333333333334
+      },
+      {
+       "x": 0.28833333333333333,
+       "y": 0.7708333333333334
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-8",
+     "label": "Twin bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8353348713157142,
+      "y": 0.6541765024799625
+     },
+     "polygon": [
+      {
+       "x": 0.6816666666666666,
+       "y": 0.5397727272727273
+      },
+      {
+       "x": 0.9316666666666666,
+       "y": 0.5397727272727273
+      },
+      {
+       "x": 0.9316666666666666,
+       "y": 0.7784090909090909
+      },
+      {
+       "x": 0.6816666666666666,
+       "y": 0.7784090909090909
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-twin-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-larch-house-residence-l41-plan-1-hotspot-9",
+     "label": "Terrace",
+     "kind": "room",
+     "position": {
+      "x": 0.4652314055328704,
+      "y": 0.8982911012396289
+     },
+     "polygon": [
+      {
+       "x": 0.055,
+       "y": 0.7897727272727273
+      },
+      {
+       "x": 0.805,
+       "y": 0.7897727272727273
+      },
+      {
+       "x": 0.805,
+       "y": 0.9602272727272727
+      },
+      {
+       "x": 0.055,
+       "y": 0.9602272727272727
+      }
+     ],
+     "target": {
+      "roomId": "residence-larch-house-residence-l41-terrace"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-5baacb08-db08-44bf-92af-ba9aa845da63",
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-94cfa6d2-afeb-483f-8c5e-a9fb14b91908",
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-guest-bedroom-scene",
+   "type": "room",
+   "title": "Guest bedroom",
+   "mediaAssetId": "asset-96d59de1-56e4-4cb9-88f5-c10818f0c561",
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-guest-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-b291ac24-9c32-4725-962a-f11a3460846e",
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-study-scene",
+   "type": "room",
+   "title": "Study",
+   "mediaAssetId": "asset-509e6f23-b643-40bb-83e1-1cf872d5d379",
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-study",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-5598cb7d-1891-44de-a3d7-39f9f2f3c13e",
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-c36478cf-7148-4877-9597-7f8af883626a",
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-twin-bedroom-scene",
+   "type": "room",
+   "title": "Twin bedroom",
+   "mediaAssetId": "asset-19eaf2e7-137f-4131-b2e3-505df6d8a2a4",
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-twin-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-larch-house-residence-l41-terrace-scene",
+   "type": "room",
+   "title": "Terrace",
+   "mediaAssetId": "asset-0e76c099-137b-4508-a904-a14886ae1fa7",
+   "panoramaAssetId": "asset-9ebabd00-5264-4971-aac5-34416a58c2f5",
+   "panoramaHotspots": [],
+   "residenceId": "residence-larch-house-residence-l41",
+   "roomId": "residence-larch-house-residence-l41-terrace",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-cembra-house-residence-c1-plan-1",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "hotspots": [
+    {
+     "id": "residence-cembra-house-residence-c1-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c1-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c1-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c1-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c1-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c1-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c1-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c1-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c1-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c1-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c1-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c1-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c1-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c1-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "roomId": "residence-cembra-house-residence-c1-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "roomId": "residence-cembra-house-residence-c1-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "roomId": "residence-cembra-house-residence-c1-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "roomId": "residence-cembra-house-residence-c1-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "roomId": "residence-cembra-house-residence-c1-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "roomId": "residence-cembra-house-residence-c1-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c1-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-cembra-house-residence-c1",
+   "roomId": "residence-cembra-house-residence-c1-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-cembra-house-residence-c2-plan-1",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "hotspots": [
+    {
+     "id": "residence-cembra-house-residence-c2-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c2-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c2-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c2-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c2-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c2-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c2-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c2-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c2-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c2-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c2-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c2-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c2-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c2-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "roomId": "residence-cembra-house-residence-c2-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "roomId": "residence-cembra-house-residence-c2-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "roomId": "residence-cembra-house-residence-c2-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "roomId": "residence-cembra-house-residence-c2-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "roomId": "residence-cembra-house-residence-c2-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "roomId": "residence-cembra-house-residence-c2-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c2-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-cembra-house-residence-c2",
+   "roomId": "residence-cembra-house-residence-c2-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-plan-1-scene",
+   "type": "floor_plan",
+   "title": "Floor plan",
+   "mediaAssetId": "asset-7f7d9ac2-2ba6-4273-952f-0938ffc0e6b0",
+   "floorPlanId": "residence-cembra-house-residence-c3-plan-1",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "hotspots": [
+    {
+     "id": "residence-cembra-house-residence-c3-plan-1-hotspot-1",
+     "label": "Primary bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.795621579054044,
+      "y": 0.3265093406500384
+     },
+     "polygon": [
+      {
+       "x": 0.6283333333333333,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.3613636363636364
+      },
+      {
+       "x": 0.6283333333333333,
+       "y": 0.3613636363636364
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c3-primary-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c3-plan-1-hotspot-2",
+     "label": "Kitchen",
+     "kind": "room",
+     "position": {
+      "x": 0.46052512878561264,
+      "y": 0.3716578417519403
+     },
+     "polygon": [
+      {
+       "x": 0.3016666666666667,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.625,
+       "y": 0.47045454545454546
+      },
+      {
+       "x": 0.3016666666666667,
+       "y": 0.47045454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c3-kitchen"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c3-plan-1-hotspot-3",
+     "label": "Living room",
+     "kind": "room",
+     "position": {
+      "x": 0.22397064177990794,
+      "y": 0.4874735619698626
+     },
+     "polygon": [
+      {
+       "x": 0.041666666666666664,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.04772727272727273
+      },
+      {
+       "x": 0.29833333333333334,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.041666666666666664,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c3-living-room"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c3-plan-1-hotspot-4",
+     "label": "Bathroom",
+     "kind": "room",
+     "position": {
+      "x": 0.7956181967659351,
+      "y": 0.5169182366015378
+     },
+     "polygon": [
+      {
+       "x": 0.6883333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.42954545454545456
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.5795454545454546
+      },
+      {
+       "x": 0.6883333333333334,
+       "y": 0.5795454545454546
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c3-bathroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c3-plan-1-hotspot-5",
+     "label": "Dining area",
+     "kind": "room",
+     "position": {
+      "x": 0.4605210498999766,
+      "y": 0.59740034726145
+     },
+     "polygon": [
+      {
+       "x": 0.3416666666666667,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.49318181818181817
+      },
+      {
+       "x": 0.6383333333333333,
+       "y": 0.7431818181818182
+      },
+      {
+       "x": 0.3416666666666667,
+       "y": 0.7431818181818182
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c3-dining-area"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c3-plan-1-hotspot-6",
+     "label": "Second bedroom",
+     "kind": "room",
+     "position": {
+      "x": 0.8054726591199903,
+      "y": 0.8427726232956816
+     },
+     "polygon": [
+      {
+       "x": 0.635,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.6022727272727273
+      },
+      {
+       "x": 0.9583333333333334,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.635,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c3-second-bedroom"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "residence-cembra-house-residence-c3-plan-1-hotspot-7",
+     "label": "Balcony",
+     "kind": "room",
+     "position": {
+      "x": 0.3225345416562139,
+      "y": 0.9271806905731503
+     },
+     "polygon": [
+      {
+       "x": 0.08166666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.7477272727272727
+      },
+      {
+       "x": 0.6116666666666667,
+       "y": 0.9704545454545455
+      },
+      {
+       "x": 0.08166666666666667,
+       "y": 0.9704545454545455
+      }
+     ],
+     "target": {
+      "roomId": "residence-cembra-house-residence-c3-balcony"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-primary-bedroom-scene",
+   "type": "room",
+   "title": "Primary bedroom",
+   "mediaAssetId": "asset-77a31d94-c10e-43d5-9f93-7d56087a92c3",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "roomId": "residence-cembra-house-residence-c3-primary-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-kitchen-scene",
+   "type": "room",
+   "title": "Kitchen",
+   "mediaAssetId": "asset-036148ee-af93-48d9-bcba-64f19ed7f7b5",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "roomId": "residence-cembra-house-residence-c3-kitchen",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-living-room-scene",
+   "type": "room",
+   "title": "Living room",
+   "mediaAssetId": "asset-6c80001f-d40c-4962-b5f3-37b5f3dd1d31",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "roomId": "residence-cembra-house-residence-c3-living-room",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-bathroom-scene",
+   "type": "room",
+   "title": "Bathroom",
+   "mediaAssetId": "asset-a2cbd96b-130c-46cf-8a90-98b7882b36cd",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "roomId": "residence-cembra-house-residence-c3-bathroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-dining-area-scene",
+   "type": "room",
+   "title": "Dining area",
+   "mediaAssetId": "asset-b8b5450f-39bd-45de-a991-2550274869b9",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "roomId": "residence-cembra-house-residence-c3-dining-area",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-second-bedroom-scene",
+   "type": "room",
+   "title": "Second bedroom",
+   "mediaAssetId": "asset-470851da-d421-416a-a8b8-8f26c9928b72",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "roomId": "residence-cembra-house-residence-c3-second-bedroom",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "residence-cembra-house-residence-c3-balcony-scene",
+   "type": "room",
+   "title": "Balcony",
+   "mediaAssetId": "asset-578d83ae-7d5f-4456-bc4f-181c1fa2c0fa",
+   "residenceId": "residence-cembra-house-residence-c3",
+   "roomId": "residence-cembra-house-residence-c3-balcony",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "scene-building-larch-house",
+   "type": "floor_explorer",
+   "title": "Larch House",
+   "mediaAssetId": "asset-b69d0910-c7ee-4ef5-ae96-f9b9685b4ae2",
+   "buildingId": "building-larch-house",
+   "hotspots": [
+    {
+     "id": "mark-floor-building-larch-house-floor-4",
+     "label": "Floor 4",
+     "kind": "floor",
+     "position": {
+      "x": 0.5096899224806201,
+      "y": 0.31438415159345384
+     },
+     "polygon": [
+      {
+       "x": 0.2693798449612403,
+       "y": 0.24935400516795866
+      },
+      {
+       "x": 0.75,
+       "y": 0.24935400516795866
+      },
+      {
+       "x": 0.75,
+       "y": 0.3794142980189492
+      },
+      {
+       "x": 0.2693798449612403,
+       "y": 0.3794142980189492
+      }
+     ],
+     "target": {
+      "floorId": "building-larch-house-floor-4"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "mark-floor-building-larch-house-floor-3",
+     "label": "Floor 3",
+     "kind": "floor",
+     "position": {
+      "x": 0.5096899224806201,
+      "y": 0.44444444444444436
+     },
+     "polygon": [
+      {
+       "x": 0.2693798449612403,
+       "y": 0.3794142980189492
+      },
+      {
+       "x": 0.75,
+       "y": 0.3794142980189492
+      },
+      {
+       "x": 0.75,
+       "y": 0.5094745908699397
+      },
+      {
+       "x": 0.2693798449612403,
+       "y": 0.5094745908699397
+      }
+     ],
+     "target": {
+      "floorId": "building-larch-house-floor-3"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "mark-floor-building-larch-house-floor-2",
+     "label": "Floor 2",
+     "kind": "floor",
+     "position": {
+      "x": 0.5096899224806203,
+      "y": 0.5745047372954352
+     },
+     "polygon": [
+      {
+       "x": 0.2693798449612403,
+       "y": 0.5094745908699397
+      },
+      {
+       "x": 0.75,
+       "y": 0.5094745908699397
+      },
+      {
+       "x": 0.75,
+       "y": 0.6395348837209303
+      },
+      {
+       "x": 0.2693798449612403,
+       "y": 0.6395348837209303
+      }
+     ],
+     "target": {
+      "floorId": "building-larch-house-floor-2"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "mark-floor-building-larch-house-floor-1",
+     "label": "Floor 1",
+     "kind": "floor",
+     "position": {
+      "x": 0.5096899224806202,
+      "y": 0.7045650301464256
+     },
+     "polygon": [
+      {
+       "x": 0.2693798449612403,
+       "y": 0.6395348837209303
+      },
+      {
+       "x": 0.75,
+       "y": 0.6395348837209303
+      },
+      {
+       "x": 0.75,
+       "y": 0.7695951765719208
+      },
+      {
+       "x": 0.2693798449612403,
+       "y": 0.7695951765719208
+      }
+     ],
+     "target": {
+      "floorId": "building-larch-house-floor-1"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "scene-building-cembra-house",
+   "type": "floor_explorer",
+   "title": "Cembra House",
+   "mediaAssetId": "asset-22fbb31a-4b40-45a1-a19d-70212e30ba6f",
+   "buildingId": "building-cembra-house",
+   "hotspots": [
+    {
+     "id": "mark-floor-building-cembra-house-floor-3",
+     "label": "Floor 3",
+     "kind": "floor",
+     "position": {
+      "x": 0.5121124031007752,
+      "y": 0.38687912718920464
+     },
+     "polygon": [
+      {
+       "x": 0.2548449612403101,
+       "y": 0.29931093884582255
+      },
+      {
+       "x": 0.7693798449612403,
+       "y": 0.29931093884582255
+      },
+      {
+       "x": 0.7693798449612403,
+       "y": 0.4744473155325868
+      },
+      {
+       "x": 0.2548449612403101,
+       "y": 0.4744473155325868
+      }
+     ],
+     "target": {
+      "floorId": "building-cembra-house-floor-3"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "mark-floor-building-cembra-house-floor-2",
+     "label": "Floor 2",
+     "kind": "floor",
+     "position": {
+      "x": 0.5121124031007752,
+      "y": 0.5620155038759689
+     },
+     "polygon": [
+      {
+       "x": 0.2548449612403101,
+       "y": 0.4744473155325868
+      },
+      {
+       "x": 0.7693798449612403,
+       "y": 0.4744473155325868
+      },
+      {
+       "x": 0.7693798449612403,
+       "y": 0.649583692219351
+      },
+      {
+       "x": 0.2548449612403101,
+       "y": 0.649583692219351
+      }
+     ],
+     "target": {
+      "floorId": "building-cembra-house-floor-2"
+     },
+     "confidence": "verified"
+    },
+    {
+     "id": "mark-floor-building-cembra-house-floor-1",
+     "label": "Floor 1",
+     "kind": "floor",
+     "position": {
+      "x": 0.5121124031007752,
+      "y": 0.7371518805627331
+     },
+     "polygon": [
+      {
+       "x": 0.2548449612403101,
+       "y": 0.649583692219351
+      },
+      {
+       "x": 0.7693798449612403,
+       "y": 0.649583692219351
+      },
+      {
+       "x": 0.7693798449612403,
+       "y": 0.8247200689061154
+      },
+      {
+       "x": 0.2548449612403101,
+       "y": 0.8247200689061154
+      }
+     ],
+     "target": {
+      "floorId": "building-cembra-house-floor-1"
+     },
+     "confidence": "verified"
+    }
+   ],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "scene-amenity-outdoor-thermal-pool",
+   "type": "amenity",
+   "title": "Outdoor thermal pool",
+   "mediaAssetId": "asset-eb5f4202-e9cf-48d9-bbcc-f7341e443628",
+   "amenityId": "amenity-outdoor-thermal-pool",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "scene-amenity-spa-and-sauna",
+   "type": "amenity",
+   "title": "Spa and sauna",
+   "mediaAssetId": "asset-e1af1a11-aca2-4464-b372-5ee16ac3672d",
+   "amenityId": "amenity-spa-and-sauna",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  },
+  {
+   "id": "scene-amenity-residents-library",
+   "type": "amenity",
+   "title": "Residents’ library",
+   "mediaAssetId": "asset-20d7360c-52f7-4bdb-ae7f-27ce6fab7ce8",
+   "amenityId": "amenity-residents-library",
+   "hotspots": [],
+   "visualizationMode": "image_cinematic",
+   "transition": {
+    "type": "crossfade",
+    "durationMs": 700
+   }
+  }
+ ],
+ "entrySceneId": "scene-exterior"
+}
