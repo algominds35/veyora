@@ -121,11 +121,11 @@ export function parseCount(text: string): number | null {
 
 const ROOMS: Array<[RoomKind, RegExp]> = [
   ["primary_bedroom", /\b(?:primary|principal|master|main)\s+(?:bed\s?room|suite)\b/i],
-  ["bathroom", /\b(?:bath\s?room|shower\s?room|en[-\s]?suite|powder\s?room|wc|cloakroom)\b/i],
-  ["bedroom", /\b(?:bed\s?room|guest\s+suite|guest\s+room)(?:\s*\d+)?\b/i],
+  ["bathroom", /\b(?:bath\s?rooms?|shower\s?room|en[-\s]?suite|powder(?:\s?room)?|wc|cloakroom|courtesy|(?:master|guest|family)\s+bath|baths?)\b(?:\s*#?\d+)?/i],
+  ["bedroom", /\b(?:bed\s?rooms?|guest\s+suite|guest\s+room)(?:\s*\d+)?\b/i],
   ["dining", /\bdining(?:\s+(?:room|area))?\b/i],
-  ["kitchen", /\bkitchen\b/i],
-  ["living", /\b(?:living|sitting|family|reception|drawing)(?:\s*(?:room|area|space))\b|\bliving\b|\blounge\b/i],
+  ["kitchen", /\bkitchens?\b/i],
+  ["living", /\b(?:living|sitting|family|reception|drawing)(?:\s*(?:room|area|space))\b|\bliving\b|\blounge\b|\b(?:great|florida)\s+room\b/i],
   ["terrace", /\b(?:terrace|balcony|loggia|patio|deck)\b/i],
   ["gallery", /\b(?:gallery|mezzanine|landing)\b/i],
   ["other", /\b(?:study|office|utility|laundry|dressing(?:\s+room)?|wardrobe|entrance|hall(?:way)?|foyer|store|pantry|maid'?s?\s+room|cinema room)\b/i],
@@ -201,4 +201,28 @@ export function planLevelLabel(text: string): string | null {
   }
   const label = squash(match[0]).toLowerCase();
   return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+/** "Floors 2–25, 27–33" for a home that repeats through a building. */
+export function levelsLabel(levels: number[]): string | null {
+  const runs: Array<[number, number]> = [];
+  for (const level of [...new Set(levels)].sort((a, b) => a - b)) {
+    const run = runs.at(-1);
+    if (run && level === run[1] + 1) {
+      run[1] = level;
+    } else {
+      runs.push([level, level]);
+    }
+  }
+  if (runs.length === 0) {
+    return null;
+  }
+  if (levels.length === 1 && levels[0] === 0) {
+    return "Ground floor";
+  }
+  const named = (level: number) => (level === 0 ? "ground" : String(level));
+  const text = runs
+    .map(([from, to]) => (from === to ? named(from) : `${named(from)}${to === from + 1 ? ", " : "–"}${named(to)}`))
+    .join(", ");
+  return `${levels.length > 1 ? "Floors" : "Floor"} ${text}`;
 }

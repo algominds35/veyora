@@ -37,6 +37,13 @@ export const imageCategorySchema = z.enum([
   "unknown",
 ]);
 
+/** A room that is listed with the home and not placed on a plan. */
+export const residenceRoomSchema = z.object({
+  name: z.string().min(1),
+  kind: roomKindSchema,
+  areaSqm: z.number().positive().optional(),
+});
+
 export const modelResidenceSchema = z.object({
   id: z.string().min(1),
   unitNumber: z.string().min(1),
@@ -45,6 +52,8 @@ export const modelResidenceSchema = z.object({
   /** Which building it is in, when the development has more than one. */
   building: z.string().min(1).optional(),
   level: z.number().int().optional(),
+  /** Every floor it is offered on, when the same home repeats through the building. */
+  levels: z.array(z.number().int()).optional(),
   bedrooms: z.number().int().nonnegative().optional(),
   bathrooms: z.number().nonnegative().optional(),
   interiorSqm: z.number().positive().optional(),
@@ -53,6 +62,7 @@ export const modelResidenceSchema = z.object({
   currency: currencySchema.optional(),
   priceOnRequest: z.boolean().optional(),
   availability: availabilitySchema.optional(),
+  rooms: z.array(residenceRoomSchema).optional(),
   source: sourceSchema,
   confidence: confidenceLevelSchema,
   /** When the customer last edited or approved this home; a newer inventory file wins over it. */
@@ -186,6 +196,7 @@ export type ConfidenceLevel = z.infer<typeof confidenceLevelSchema>;
 export type RoomKind = z.infer<typeof roomKindSchema>;
 export type ImageCategory = z.infer<typeof imageCategorySchema>;
 export type ModelResidence = z.infer<typeof modelResidenceSchema>;
+export type ResidenceRoom = z.infer<typeof residenceRoomSchema>;
 export type ModelAmenity = z.infer<typeof modelAmenitySchema>;
 export type ModelImage = z.infer<typeof modelImageSchema>;
 export type ModelPlan = z.infer<typeof modelPlanSchema>;

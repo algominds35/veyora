@@ -1,11 +1,15 @@
 import path from "node:path";
 import sharp from "sharp";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
-import { joinRuns, type Box, type PageLayout, type Segment } from "./layout";
+import { isBroken, joinRuns, repairText, type Box, type PageLayout, type Segment } from "./layout";
 
 const MODULE_DIRECTORY = path.join(process.cwd(), "node_modules/pdfjs-dist");
 const MIN_IMAGE_WIDTH = 480;
 const MIN_PAGE_SHARE = 0.08;
+/** Larger pictures than this add download time and nothing a buyer can see. */
+const MAX_IMAGE_SIDE = 3200;
+/** Pages are measured as if their longest side were at most this many points, whatever they were designed at. */
+const MAX_PAGE_SIDE = 1200;
 
 export type PdfReader = {
   pageCount: number;
@@ -54,13 +58,31 @@ async function encodeImage(image: DecodedImage, kinds: { rgb: number; rgba: numb
     raw: { width: image.width, height: image.height, channels },
   })
     .flatten({ background: "#ffffff" })
+    .resize({ width: MAX_IMAGE_SIDE, height: MAX_IMAGE_SIDE, fit: "inside", withoutEnlargement: true })
     .jpeg({ quality: 88, mozjpeg: true })
     .toBuffer();
+}
+
+/** Different words in the same place cannot both be meant to be read. */
+function hasOverlaps(runs: Segment[]): boolean {
+  return runs.some((run, index) =>
+    runs.slice(index + 1).some((other) => {
+      const width = Math.min(run.x + run.width, other.x + other.width) - Math.max(run.x, other.x);
+      const height = Math.min(run.y + run.height, other.y + other.height) - Math.max(run.y, other.y);
+      const smaller = Math.min(run.width * run.height, other.width * other.height);
+      return width > 0 && height > 0 && run.text !== other.text && width * height > smaller * 0.6;
+    }),
+  );
 }
 
 export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const { OPS, ImageKind } = pdfjs;
+  const textOperations = new Set([OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
+  const unitViewport = (page: PDFPageProxy) => {
+    const { width, height } = page.getViewport({ scale: 1 });
+    return page.getViewport({ scale: Math.min(1, MAX_PAGE_SIDE / Math.max(width, height)) });
+  };
   const document: PDFDocumentProxy = await pdfjs.getDocument({
     data: bytes.slice(),
     standardFontDataUrl: `${MODULE_DIRECTORY}/standard_fonts/`,
@@ -103,26 +125,77 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
     return images;
   }
 
+  async function draw(pageNumber: number, longestSide: number, withoutText = false) {
+    const page = await document.getPage(pageNumber);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: longestSide / Math.max(base.width, base.height) });
+    const { createCanvas } = await import("@napi-rs/canvas");
+    const canvas = createCanvas(Math.round(viewport.width), Math.round(viewport.height));
+    await page.render({
+      canvas: canvas as unknown as HTMLCanvasElement,
+      canvasContext: canvas.getContext("2d") as unknown as CanvasRenderingContext2D,
+      viewport,
+      operationsFilter: withoutText ? (index, operators) => !textOperations.has(operators.fnArray[index]) : undefined,
+    }).promise;
+    return canvas;
+  }
+
+  /**
+   * Design software leaves text in the file that is clipped away or covered. Drawing the page once with
+   * and once without its text shows which runs a reader can actually see.
+   */
+  async function visibleRuns(pageNumber: number, width: number, runs: Segment[]): Promise<Segment[]> {
+    const [withText, without] = [await draw(pageNumber, MAX_PAGE_SIDE), await draw(pageNumber, MAX_PAGE_SIDE, true)];
+    const scale = withText.width / width;
+    return runs.filter((run) => {
+      const x = Math.max(0, Math.floor(run.x * scale));
+      const y = Math.max(0, Math.floor(run.y * scale));
+      const w = Math.min(withText.width - x, Math.ceil(run.width * scale));
+      const h = Math.min(withText.height - y, Math.ceil(run.height * scale));
+      if (w < 1 || h < 1) {
+        return false;
+      }
+      const [seen, behind] = [withText, without].map((canvas) => canvas.getContext("2d").getImageData(x, y, w, h).data);
+      // Text drawn over a hidden run changes one part of its place; the run itself would change all of it.
+      const slices = new Uint32Array(Math.max(1, Math.min(8, run.text.trim().length)));
+      for (let index = 0; index < seen!.length; index += 4) {
+        const difference = Math.abs(seen![index]! - behind![index]!) + Math.abs(seen![index + 1]! - behind![index + 1]!);
+        if (difference > 24) {
+          slices[Math.floor((((index / 4) % w) / w) * slices.length)]! += 1;
+        }
+      }
+      const enough = Math.max(1, (w * h * 0.03) / slices.length);
+      return slices.filter((count) => count >= enough).length >= slices.length * 0.7;
+    });
+  }
+
   return {
     pageCount: document.numPages,
 
     async readPage(pageNumber) {
       const page = await document.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: 1 });
+      const viewport = unitViewport(page);
       const content = await page.getTextContent();
       const runs: Segment[] = content.items.flatMap((item) => {
         if (!("str" in item) || !item.str) {
           return [];
         }
         const [x, baseline] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
-        const size = Math.hypot(item.transform[2], item.transform[3]) || item.height;
-        return [{ text: item.str, x: x!, y: baseline! - size * 0.8, width: item.width, height: size }];
+        const size = (Math.hypot(item.transform[2], item.transform[3]) || item.height) * viewport.scale;
+        return [{ text: item.str, x: x!, y: baseline! - size * 0.8, width: item.width * viewport.scale, height: size }];
       });
+      // These are signs that text was left behind under the page.
+      const outside = (run: Segment) =>
+        run.x < -2 || run.y < -2 || run.x > viewport.width || run.y + run.height > viewport.height + 2;
+      const written = runs.filter((run) => run.text.trim());
+      const visible = written.some((run) => outside(run) || isBroken(run.text)) || hasOverlaps(written)
+        ? await visibleRuns(pageNumber, viewport.width, runs)
+        : runs;
       return {
         number: pageNumber,
         width: viewport.width,
         height: viewport.height,
-        segments: joinRuns(runs),
+        segments: repairText(joinRuns(visible), visible === runs ? [] : joinRuns(runs)),
         images: await findImages(page, viewport.transform as Matrix, viewport.width * viewport.height),
       };
     },
@@ -143,17 +216,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
     },
 
     async renderPage(pageNumber, longestSide) {
-      const page = await document.getPage(pageNumber);
-      const base = page.getViewport({ scale: 1 });
-      const viewport = page.getViewport({ scale: longestSide / Math.max(base.width, base.height) });
-      const { createCanvas } = await import("@napi-rs/canvas");
-      const canvas = createCanvas(Math.round(viewport.width), Math.round(viewport.height));
-      await page.render({
-        canvas: canvas as unknown as HTMLCanvasElement,
-        canvasContext: canvas.getContext("2d") as unknown as CanvasRenderingContext2D,
-        viewport,
-      }).promise;
-      return canvas.encode("png");
+      return (await draw(pageNumber, longestSide)).encode("png");
     },
 
     async close() {

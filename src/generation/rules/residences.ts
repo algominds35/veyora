@@ -60,7 +60,7 @@ const HEADERS: Array<[Column, RegExp]> = [
   ["bedrooms", /^(?:no\.? of )?bed(?:room)?s?\b/i],
   ["bathrooms", /^(?:no\.? of )?bath(?:room)?s?\b/i],
   ["exterior", /\b(?:exterior|external|terrace|balcony|garden|outdoor)\b/i],
-  ["interior", /\b(?:interior|internal|gia|nia|area|size|living)\b/i],
+  ["interior", /\b(?:interior|internal|gia|nia|area|size|living)\b|^(?:sq\.?\s?(?:m|ft)|sqm|sqft|m2|m²)\.?$/i],
   ["building", /^(?:building|tower|block)(?: name)?$/i],
   ["level", /^(?:floor|level|storey|story)(?: (?:no\.?|number))?$/i],
   ["type", /\b(?:type|layout)\b/i],
@@ -89,7 +89,8 @@ export function residenceIdentity(raw: string): { unitNumber: string; name: stri
     const noun = /^(?:apt|unit)$/i.test(heading[1]!) ? "Residence" : titleCase(heading[1]!);
     return { unitNumber: heading[2]!.toUpperCase(), name: `${noun} ${heading[2]!.toUpperCase()}` };
   }
-  return { unitNumber: text, name: /^[\w-]{1,6}$/.test(text) ? `Residence ${text}` : text };
+  const isCode = /^[\w-]{1,6}$/.test(text) || /^(?=.*\d)[A-Z0-9][A-Z0-9./-]{1,11}$/i.test(text);
+  return { unitNumber: text, name: isCode ? `Residence ${text}` : text };
 }
 
 export function unitKey(unitNumber: string): string {
@@ -217,8 +218,14 @@ export function readRows(rows: string[][], sourceFor: (row: number) => Source): 
     if (!label || label.length > 40 || row.filter((cell) => squash(cell)).length < 2) {
       return;
     }
+    // An area given in two units is read from the first of them.
+    const seen = new Set<Column>();
     const details = mergeDetails(
-      columns.flatMap((entry, index) => (entry ? [readCell(entry.column, entry.header, row[index] ?? "")] : [])),
+      columns.flatMap((entry, index) => {
+        if (!entry || (seen.has(entry.column) && squash(row[index] ?? ""))) return [];
+        seen.add(entry.column);
+        return [readCell(entry.column, entry.header, row[index] ?? "")];
+      }),
     );
     unit ??= details.unit ?? null;
     const identity = residenceIdentity(label);
@@ -230,32 +237,75 @@ export function readRows(rows: string[][], sourceFor: (row: number) => Source): 
   return { residences, areaUnit: unit };
 }
 
-/** Assigns each cell to the header it sits under, so empty cells stay empty. */
-export function tableRows(page: PageLayout): string[][] {
-  const lines = linesOf(page.segments);
-  const headerIndex = lines.findIndex((line) => {
+const sameSize = (segments: Segment[], reference: Segment) =>
+  segments.filter((segment) => segment.height < reference.height * 1.7);
+
+/** Header rows of the tables on a page. Two lists set side by side are two tables. */
+function tableHeaders(page: PageLayout): Segment[][] {
+  const isHeader = (line: Segment[]) => {
     const columns = line.map((segment) => columnFor(segment.text));
     return columns.filter(Boolean).length >= 3 && columns.includes("unit");
-  });
-  if (headerIndex < 0) {
-    return [];
-  }
-  const header = lines[headerIndex]!;
-  const edges = header.slice(1).map((segment, index) => {
-    const previous = header[index]!;
-    return (previous.x + previous.width + segment.x) / 2;
-  });
-  const place = (line: Segment[]) => {
-    const cells = header.map(() => "");
-    for (const segment of line) {
-      const centre = segment.x + Math.min(segment.width, 24) / 2;
-      const column = edges.findIndex((edge) => centre < edge);
-      const index = column < 0 ? header.length - 1 : column;
-      cells[index] = squash(`${cells[index]} ${segment.text}`);
-    }
-    return cells;
   };
-  return [header.map((segment) => segment.text), ...lines.slice(headerIndex + 1).map(place)];
+  const middle = (segment: Segment) => segment.y + segment.height / 2;
+  const lines = page.segments
+    .filter((segment) => columnFor(segment.text) === "unit")
+    .map((start) => {
+      const line = sameSize(page.segments, start)
+        .filter((segment) => Math.abs(middle(segment) - middle(start)) < start.height * 0.6)
+        .sort((a, b) => a.x - b.x);
+      // A row of the table next to this one may sit level with the header, and rows hold numbers.
+      const isValue = (segment: Segment) => !columnFor(segment.text) && /\d/.test(segment.text);
+      const at = line.indexOf(start);
+      const end = line.findIndex((segment, index) => index > at && isValue(segment));
+      return line.slice(line.findLastIndex((segment, index) => index < at && isValue(segment)) + 1, end < 0 ? undefined : end);
+    });
+  return lines.filter((line, index) => lines.findIndex((other) => other[0] === line[0]) === index).flatMap((line) => {
+    const first = line.findIndex((segment) => columnFor(segment.text));
+    const last = line.findLastIndex((segment) => columnFor(segment.text));
+    const gaps = line.slice(1).map((segment, index) => segment.x - line[index]!.x - line[index]!.width);
+    const usual = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? 0;
+    const groups: Segment[][] = [];
+    line.slice(first, last + 1).forEach((segment, index) => {
+      if (index === 0 || gaps[first + index - 1]! > Math.max(60, usual * 4)) groups.push([]);
+      groups.at(-1)!.push(segment);
+    });
+    const separate = groups.filter(isHeader);
+    return groups.length > 1 && separate.length > 0 ? separate : isHeader(line) ? [line] : [];
+  });
+}
+
+/** Assigns each cell to the header it sits under, so empty cells stay empty. */
+export function pageTables(page: PageLayout): string[][][] {
+  const headers = tableHeaders(page);
+  const edgesOf = (header: Segment[]) => [header[0]!.x, header.at(-1)!.x + header.at(-1)!.width] as const;
+  return headers.map((header) => {
+    const [left, right] = edgesOf(header);
+    const margin = 14;
+    const within = (segment: Segment) =>
+      headers.length === 1 || (segment.x + segment.width > left - margin && segment.x < right + margin);
+    const next = headers.find((other) => {
+      const [otherLeft, otherRight] = edgesOf(other);
+      return other[0]!.y > header[0]!.y + 1 && otherLeft < right && otherRight > left;
+    });
+    const rows = linesOf(sameSize(page.segments, header[0]!).filter(within)).filter(
+      (line) => line[0]!.y > header[0]!.y + 1 && (!next || line[0]!.y < next[0]!.y - 1),
+    );
+    const edges = header.slice(1).map((segment, index) => {
+      const previous = header[index]!;
+      return (previous.x + previous.width + segment.x) / 2;
+    });
+    const place = (line: Segment[]) => {
+      const cells = header.map(() => "");
+      for (const segment of line) {
+        const centre = segment.x + Math.min(segment.width, 24) / 2;
+        const column = edges.findIndex((edge) => centre < edge);
+        const index = column < 0 ? header.length - 1 : column;
+        cells[index] = squash(`${cells[index]} ${segment.text}`);
+      }
+      return cells;
+    };
+    return [header.map((segment) => segment.text), ...rows.map(place)];
+  });
 }
 
 export function readDetailLine(line: string): Details {
@@ -349,10 +399,10 @@ export function readResidences(pages: PageLayout[], sourceFor: (page: number) =>
 
   for (const page of pages) {
     const source = sourceFor(page.number);
-    const table = readRows(tableRows(page), () => source);
+    const tables = pageTables(page).map((rows) => readRows(rows, () => source));
     const cards = readCards(page, source);
-    areaUnit ??= table.areaUnit ?? cards.areaUnit;
-    for (const residence of [...table.residences, ...cards.residences]) {
+    areaUnit ??= tables.map((table) => table.areaUnit).find(Boolean) ?? cards.areaUnit;
+    for (const residence of [...tables.flatMap((table) => table.residences), ...cards.residences]) {
       const key = residenceKey(residence);
       const existing = found.get(key);
       found.set(key, existing ? { ...residence, ...existing } : residence);

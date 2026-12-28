@@ -3,7 +3,7 @@ import { slugId } from "../model";
 import { columnBelow, headingOf, type Box, type PageLayout } from "../pdf/layout";
 import { categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
 import { withoutPanoramaWords } from "../panorama";
-import { residenceKey, tableRows, unitKey } from "./residences";
+import { residenceKey, pageTables, unitKey } from "./residences";
 
 export type MediaEvidence = {
   assetId: string;
@@ -168,7 +168,7 @@ export function planLabels(page: PageLayout): PlanLabel[] {
 }
 
 export function looksLikePlanPage(page: PageLayout, filename: string): boolean {
-  if (tableRows(page).length > 1) {
+  if (pageTables(page).some((rows) => rows.length > 1)) {
     return false;
   }
   const labels = planLabels(page);
