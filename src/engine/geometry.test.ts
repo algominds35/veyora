@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import { fitImageBox, focusBox, projectNormalizedPoint, regionBounds, zoomBox } from "./geometry";
 import { parseShowroomConfig } from "./parse";
 import { aurelisShowroom } from "../data/aurelis";
-import { selectVisualizationMode } from "./visualization-mode";
 
 describe("hotspot geometry", () => {
   it("keeps normalized points aligned when a cover image is cropped", () => {
@@ -75,7 +74,7 @@ describe("showroom configuration", () => {
     assert.equal(parsed.slug, "aurelis-residences");
     assert.equal(parsed.organizationId, "org-veyora-demo");
     assert.ok(parsed.residences.some((residence) => residence.isDuplex));
-    const regions = parsed.scenes.find((scene) => scene.id === "scene-floors")?.hotspots ?? [];
+    const regions = parsed.scenes.filter((scene) => scene.type === "floor_explorer").flatMap((scene) => scene.hotspots);
     for (const floor of parsed.floors) {
       assert.ok(regions.some((region) => region.target.floorId === floor.id && region.polygon));
     }
@@ -83,11 +82,5 @@ describe("showroom configuration", () => {
       assert.ok(regions.some((region) => region.target.residenceId === residence.id && region.polygon));
     }
     assert.match(parsed.specs.fictionalNotice ?? "", /Fictional demonstration/);
-  });
-
-  it("selects cinematic image mode when no genuine 3D or panorama assets exist", () => {
-    const selection = selectVisualizationMode(aurelisShowroom);
-    assert.equal(selection.mode, "image_cinematic");
-    assert.equal(selection.genuine3dAvailable, false);
   });
 });

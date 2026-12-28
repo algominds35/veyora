@@ -2,11 +2,10 @@
 
 import { MotionConfig } from "framer-motion";
 import { useRef, type CSSProperties } from "react";
-import { ImageCinematicShowroom } from "./modes/ImageCinematicShowroom";
+import { ShowroomExperience } from "./ShowroomExperience";
 import type { ShowroomConfig } from "./schema";
 import { TEMPLATES } from "./templates";
 import { useFullscreen } from "./use-fullscreen";
-import { selectVisualizationMode } from "./visualization-mode";
 
 type ShowroomRendererProps = {
   config: ShowroomConfig;
@@ -42,9 +41,8 @@ export function ShowroomRenderer({ config, embedded = false }: ShowroomRendererP
           fullscreen.filled ? "fixed inset-0 z-50" : `relative w-full ${embedded ? "h-full" : "h-dvh"}`
         }`}
       >
-        <ImageCinematicShowroom
+        <ShowroomExperience
           config={config}
-          modeSelection={selectVisualizationMode(config)}
           embedded={embedded}
           fullscreen={fullscreen.active}
           onToggleFullscreen={() => void fullscreen.toggle()}

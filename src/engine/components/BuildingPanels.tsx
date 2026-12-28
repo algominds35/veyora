@@ -1,10 +1,10 @@
 import { ArrowLeft } from "lucide-react";
 import type { AreaUnit } from "../format";
-import { floorSummary, formatAvailability, formatPrice, residenceFacts } from "../format";
+import { floorMarker, floorSummary, formatAvailability, formatPrice, residenceFacts } from "../format";
 import { hoverHandlers } from "../hover";
 import type { ShowroomIndex } from "../index-config";
-import { hasUnplacedResidences, residencesForView } from "../navigation";
-import type { Floor, Residence, ShowroomConfig } from "../schema";
+import { floorsOf, hasUnplacedResidences, residencesForView } from "../navigation";
+import type { Building, Floor, Residence, ShowroomConfig } from "../schema";
 import { AvailabilityDot } from "./AvailabilityDot";
 
 export function BackButton({ children, onClick }: { children: string; onClick: () => void }) {
@@ -20,15 +20,16 @@ const byLevel = (a: Floor, b: Floor) => b.level - a.level;
 type FloorListProps = {
   config: ShowroomConfig;
   index: ShowroomIndex;
+  buildingId?: string;
   activeFloorId?: string;
   onPoint: (floorId: string | null) => void;
   onSelect: (floorId: string | undefined) => void;
 };
 
-export function FloorList({ config, index, activeFloorId, onPoint, onSelect }: FloorListProps) {
+export function FloorList({ config, index, buildingId, activeFloorId, onPoint, onSelect }: FloorListProps) {
   return (
     <ul className="divide-y divide-[var(--line)]">
-      {config.floors.toSorted(byLevel).map((floor) => (
+      {floorsOf(config, buildingId).toSorted(byLevel).map((floor) => (
         <li key={floor.id}>
           <button
             type="button"
@@ -36,7 +37,7 @@ export function FloorList({ config, index, activeFloorId, onPoint, onSelect }: F
             {...hoverHandlers((over) => onPoint(over ? floor.id : null))}
             onFocus={() => onPoint(floor.id)}
             onBlur={() => onPoint(null)}
-            className={`flex w-full items-baseline justify-between gap-4 px-4 py-3 text-left transition-colors ${activeFloorId === floor.id ? "bg-accent text-paper" : ""}`}
+            className={`flex w-full items-baseline justify-between gap-4 px-4 py-3 text-left transition-colors @5xl:py-[7px] ${activeFloorId === floor.id ? "bg-accent text-paper" : ""}`}
           >
             <span className="font-serif text-lg leading-6">{floor.label}</span>{" "}
             <span className={`text-[13px] ${activeFloorId === floor.id ? "text-paper/85" : "text-muted"}`}>
@@ -53,6 +54,32 @@ export function FloorList({ config, index, activeFloorId, onPoint, onSelect }: F
         </li>
       ) : null}
     </ul>
+  );
+}
+
+export function BuildingSwitcher({
+  buildings,
+  currentId,
+  onSelect,
+}: {
+  buildings: Building[];
+  currentId?: string;
+  onSelect: (buildingId: string) => void;
+}) {
+  return (
+    <nav aria-label="Buildings" className="flex flex-wrap gap-2">
+      {buildings.map((building) => (
+        <button
+          key={building.id}
+          type="button"
+          onClick={() => onSelect(building.id)}
+          aria-current={building.id === currentId ? "true" : undefined}
+          className={`min-h-10 rounded-sm px-4 text-sm transition-colors ${building.id === currentId ? "bg-accent text-paper" : "border border-current/35"}`}
+        >
+          {building.name}
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -82,7 +109,7 @@ export function FloorSwitcher({
             floor.id === currentId ? "bg-accent text-paper" : "border border-[var(--line)] hover:bg-ink/5 @5xl:border-0"
           }`}
         >
-          {floor.level}
+          {floorMarker(floor.level)}
         </button>
       ))}
     </nav>

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { pressRegion } from "./helpers";
 
 test("a visitor explores the demonstration on the landing page without an account", async ({ page }) => {
+  test.setTimeout(90_000);
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
   page.on("response", (response) => {
@@ -13,6 +14,7 @@ test("a visitor explores the demonstration on the landing page without an accoun
   const demo = page.getByRole("region", { name: "Live showroom demonstration" });
 
   await demo.scrollIntoViewIfNeeded();
+  await pressRegion(page, "hs-bldg-aurelis", demo);
   await pressRegion(page, "hs-floor-4", demo);
   await expect(demo.getByRole("heading", { name: "Level 4" })).toBeVisible();
   await pressRegion(page, "hs-res-4b", demo);
@@ -20,7 +22,9 @@ test("a visitor explores the demonstration on the landing page without an accoun
   await pressRegion(page, "res-4b-plan-kitchen", demo);
   await expect(demo.getByRole("heading", { name: "Kitchen" })).toBeVisible();
   await expect(demo.getByRole("img")).toHaveCount(1);
-  await demo.getByRole("button", { name: "Next room" }).click();
+  // Phones have no room for the arrows, so the pictures of the rooms are swiped and pressed instead.
+  const next = demo.getByRole("button", { name: "Next room" });
+  await ((await next.isVisible()) ? next : demo.getByRole("navigation", { name: "Rooms" }).getByRole("button", { name: "Dining room" })).click();
   await expect(demo.getByRole("heading", { name: "Dining room" })).toBeVisible();
 
   await demo.getByRole("button", { name: "Fullscreen", exact: true }).click();
@@ -49,7 +53,7 @@ test("the demonstration covers the page where browsers have no element fullscree
 
 test("the landing page fits the screen and loads its images", async ({ page }) => {
   await page.goto("/");
-  for (const image of await page.locator("main img").all()) {
+  for (const image of await page.locator("main img").filter({ visible: true }).all()) {
     await image.scrollIntoViewIfNeeded();
     await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
   }

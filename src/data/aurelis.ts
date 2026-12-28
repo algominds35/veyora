@@ -1,7 +1,7 @@
 import { parseShowroomConfig } from "@/engine/parse";
 import type { Availability, Hotspot, Point, Residence, Room, Scene, ShowroomConfig } from "@/engine/schema";
 
-const FICTIONAL_NOTICE = "Fictional demonstration. Invented specifications.";
+const FICTIONAL_NOTICE = "Fictional demonstration, invented details";
 
 /** Image coordinates in pixels, as traced on the supplied picture, stored as shares of its size. */
 function traced(width: number, height: number, points: [number, number][]): Point[] {
@@ -97,6 +97,42 @@ type RoomSeed = {
   assetId: string;
   /** Doorways and views to other rooms that can be seen in the picture. */
   links?: { to: RoomKey; label: string; x: number; y: number }[];
+};
+
+type Feature = { label: string; detail: string; x: number; y: number };
+
+/** Materials and fittings that can be seen in each picture. */
+const FEATURES: Record<string, Feature[]> = {
+  "asset-living": [
+    { label: "Full-height glazing", detail: "Sliding panes in bronze frames run from floor to ceiling on both sides of the corner.", x: 0.3, y: 0.2 },
+    { label: "Travertine pier", detail: "The stone of the facade carries on indoors, so the corner reads as part of the building.", x: 0.555, y: 0.27 },
+  ],
+  "asset-kitchen": [
+    { label: "Oak cabinetry", detail: "Full-height cupboards in the same oak as the dining table.", x: 0.9, y: 0.24 },
+    { label: "Stone island", detail: "One block of veined stone, with the sink set into it and drawers on the working side.", x: 0.68, y: 0.6 },
+  ],
+  "asset-dining": [
+    { label: "Bronze pendant", detail: "A single wide lamp, hung low over a round table.", x: 0.36, y: 0.31 },
+    { label: "Folding doors", detail: "The glass opens outward, level with the terrace paving.", x: 0.765, y: 0.26 },
+  ],
+  "asset-bedroom": [
+    { label: "Rough stone wall", detail: "Split-faced stone behind the bed, lit from a slot in the ceiling.", x: 0.78, y: 0.22 },
+    { label: "Harbour window", detail: "Glass across the full width of the room, with one sliding pane.", x: 0.29, y: 0.28 },
+  ],
+  "asset-bathroom": [
+    { label: "Lit niche", detail: "A shelf cut into the travertine above the bath.", x: 0.4, y: 0.49 },
+    { label: "Backlit mirror", detail: "Light around the edge, with a bronze lamp on each side.", x: 0.82, y: 0.24 },
+  ],
+  "asset-dressing": [
+    { label: "Open wardrobes", detail: "Oak rails, shelves and drawers on both sides, each shelf with its own light.", x: 0.16, y: 0.32 },
+  ],
+  "asset-terrace": [
+    { label: "Glass balustrade", detail: "Clear panels with a slim bronze rail keep the view open from a chair.", x: 0.36, y: 0.52 },
+  ],
+  "asset-penthouse-living": [
+    { label: "Bronze staircase", detail: "One curved flight joins the living room to the upper gallery.", x: 0.42, y: 0.42 },
+    { label: "Double-height glazing", detail: "The windows rise through both levels of the home.", x: 0.72, y: 0.24 },
+  ],
 };
 
 const TYPICAL_ROOMS: RoomSeed[] = [
@@ -196,14 +232,25 @@ function roomScenesOf(residenceId: string, seeds: RoomSeed[]): Scene[] {
     roomId: `${residenceId}-${seed.key}`,
     visualizationMode: "image_cinematic",
     transition: { type: "crossfade", durationMs: 700 },
-    hotspots: (seed.links ?? []).map((link) => ({
-      id: `${residenceId}-${seed.key}-to-${link.to}`,
-      label: link.label,
-      kind: "navigation",
-      position: { x: link.x, y: link.y },
-      target: { roomId: `${residenceId}-${link.to}` },
-      confidence: "verified",
-    })),
+    hotspots: [
+      ...(seed.links ?? []).map((link) => ({
+        id: `${residenceId}-${seed.key}-to-${link.to}`,
+        label: link.label,
+        kind: "navigation" as const,
+        position: { x: link.x, y: link.y },
+        target: { roomId: `${residenceId}-${link.to}` },
+        confidence: "verified" as const,
+      })),
+      ...(FEATURES[seed.assetId] ?? []).map((feature, position) => ({
+        id: `${residenceId}-${seed.key}-feature-${position + 1}`,
+        label: feature.label,
+        detail: feature.detail,
+        kind: "feature" as const,
+        position: { x: feature.x, y: feature.y },
+        target: {},
+        confidence: "verified" as const,
+      })),
+    ],
   }));
 }
 
@@ -242,6 +289,27 @@ function planScene(
   };
 }
 
+function quayResidence(home: QuayHome): Residence {
+  return {
+    id: home.id,
+    buildingId: "bldg-quay",
+    floorId: home.floorId,
+    unitNumber: home.unitNumber,
+    name: home.name,
+    typeLabel: "Whole floor of Quay House",
+    bedrooms: 3,
+    bathrooms: 2,
+    interiorSqm: 184,
+    exteriorSqm: 24,
+    price: home.price,
+    currency: "EUR",
+    availability: home.availability,
+    floorPlanIds: [`${home.id}-plan`],
+    roomIds: TYPICAL_ROOMS.map((room) => `${home.id}-${room.key}`),
+    isDuplex: false,
+  };
+}
+
 function typicalResidence(unit: Unit): Residence {
   const left = unit.side === "A";
   return {
@@ -266,16 +334,84 @@ function typicalResidence(unit: Unit): Residence {
 
 const LEVELS = [1, 2, 3, 4, 5, 6];
 
-function buildingHotspots(): Hotspot[] {
-  const region = (kind: "floor" | "residence", id: string, label: string, polygon: Point[]): Hotspot => ({
+type QuayHome = {
+  id: string;
+  floorId: string;
+  level: number;
+  floorLabel: string;
+  unitNumber: string;
+  name: string;
+  /** Name of the floor and of the home in the 3D model. */
+  nodes: [floor: string, home: string];
+  availability: Availability;
+  price: number;
+  /** Traced on the 1024 x 576 view of Quay House. */
+  region: [number, number][];
+};
+
+const QUAY_HOMES: QuayHome[] = [
+  {
+    id: "res-q2", floorId: "quay-2", level: 2, floorLabel: "Second floor", unitNumber: "Q2", name: "Second Residence",
+    nodes: ["Second floor", "Second Residence"], availability: "coming_soon", price: 1790000,
+    region: [[347, 172], [723, 131], [740, 127], [866, 182], [866, 238], [765, 227], [723, 214], [343, 236]],
+  },
+  {
+    id: "res-q1", floorId: "quay-1", level: 1, floorLabel: "First floor", unitNumber: "Q1", name: "First Residence",
+    nodes: ["First floor", "First Residence"], availability: "available", price: 1690000,
+    region: [[343, 236], [723, 214], [765, 227], [866, 238], [874, 302], [765, 294], [725, 286], [339, 299]],
+  },
+  {
+    id: "res-q0", floorId: "quay-0", level: 0, floorLabel: "Garden level", unitNumber: "QG", name: "Garden Residence",
+    nodes: ["Garden level", "Garden Residence"], availability: "reserved", price: 1640000,
+    region: [[370, 299], [725, 287], [765, 295], [862, 303], [862, 335], [800, 340], [670, 418], [370, 408]],
+  },
+];
+
+type RegionKind = "building" | "floor" | "residence" | "amenity";
+
+function region(kind: RegionKind, id: string, label: string, polygon: Point[]): Hotspot {
+  return {
     id: `hs-${id}`,
     label,
     kind,
     position: middle(polygon),
     polygon,
-    target: kind === "floor" ? { floorId: id } : { residenceId: id },
+    target: { [`${kind}Id`]: id },
     confidence: "verified",
-  });
+  };
+}
+
+const quayHotspots = QUAY_HOMES.flatMap((home) => {
+  const polygon = traced(1024, 576, home.region);
+  return [region("floor", home.floorId, home.floorLabel, polygon), region("residence", home.id, home.name, polygon)];
+});
+
+/** Traced on the 1024 x 576 view of the whole site. */
+const aerial = (points: [number, number][]) => traced(1024, 576, points);
+
+const DEVELOPMENT_HOTSPOTS: Hotspot[] = [
+  region("building", "bldg-aurelis", "Aurelis House", aerial([
+    [557, 97], [614, 68], [850, 52], [924, 72], [968, 92], [980, 108], [980, 335], [941, 366], [912, 392], [735, 372], [585, 345], [557, 308],
+  ])),
+  region("building", "bldg-quay", "Quay House", aerial([
+    [72, 234], [92, 230], [92, 206], [135, 181], [320, 180], [360, 206], [373, 232], [373, 276], [345, 292], [240, 322], [98, 316], [72, 272],
+  ])),
+  region("amenity", "amenity-pool", "Harbour pool", aerial([[256, 383], [430, 330], [503, 331], [505, 345], [352, 395], [258, 389]])),
+  region("amenity", "amenity-gardens", "Quay gardens", aerial([[452, 405], [520, 380], [740, 410], [690, 455], [628, 462], [560, 445]])),
+];
+
+/** Metres east and south of the middle of the site, as measured in the 3D model and drawn on the site plan. */
+const site = (west: number, north: number, east: number, south: number): Point[] =>
+  ([[west, north], [east, north], [east, south], [west, south]] as const).map(([x, z]) => ({ x: (x + 56) / 112, y: (z + 46) / 84 }));
+
+const SITE_MAP_HOTSPOTS: Hotspot[] = [
+  region("building", "bldg-aurelis", "Aurelis House", site(4, -18.2, 38.2, 2.4)),
+  region("building", "bldg-quay", "Quay House", site(-40, -16.8, -21.2, 1.4)),
+  { ...region("amenity", "amenity-pool", "Harbour pool", site(-15.5, -27.4, -3, 4)), position: { x: 0.417, y: 0.27 } },
+  region("amenity", "amenity-gardens", "Quay gardens", site(2, 3.4, 47, 13)),
+].map((hotspot) => ({ ...hotspot, id: `map-${hotspot.id}` }));
+
+function buildingHotspots(): Hotspot[] {
   return [
     region("floor", "floor-7", "Penthouse", PENTHOUSE_REGION),
     region("residence", "res-ph", "Penthouse", PENTHOUSE_REGION),
@@ -289,6 +425,43 @@ function buildingHotspots(): Hotspot[] {
       ];
     }),
   ];
+}
+
+/** Parts of the 3D model, by the name they have in the file. */
+const MODEL_NODES: NonNullable<Scene["model"]>["nodes"] = [
+  { node: "Aurelis House", target: { buildingId: "bldg-aurelis" } },
+  { node: "Quay House", target: { buildingId: "bldg-quay" } },
+  { node: "Harbour pool", target: { amenityId: "amenity-pool" } },
+  ...[...LEVELS, 7].map((level) => ({ node: `Level ${level}`, target: { floorId: `floor-${level}` } })),
+  ...UNITS.map((unit) => ({ node: `Residence ${unit.level}${unit.side}`, target: { residenceId: unit.id } })),
+  { node: "Duplex Penthouse", target: { residenceId: "res-ph" } },
+  ...QUAY_HOMES.flatMap(({ nodes: [floor, home], floorId, id }) => [
+    { node: floor, target: { floorId } },
+    { node: home, target: { residenceId: id } },
+  ]),
+];
+
+/** The penthouse terrace was also rendered as a full panorama. Places are marked on that image. */
+function withTerracePanorama(scene: Scene): Scene {
+  if (scene.roomId !== "res-ph-terrace") {
+    return scene;
+  }
+  const mark = (id: string, label: string, x: number, y: number, detail: string): Hotspot => ({
+    id: `res-ph-terrace-360-${id}`, label, detail, kind: "feature", position: { x, y }, target: {}, confidence: "verified",
+  });
+  return {
+    ...scene,
+    panoramaAssetId: "asset-terrace-360",
+    panoramaHotspots: [
+      {
+        id: "res-ph-terrace-360-living", label: "Living room", kind: "navigation", position: { x: 0.24, y: 0.5 },
+        target: { roomId: "res-ph-living" }, confidence: "verified",
+      },
+      mark("seating", "Sunset seating", 0.43, 0.545, "A sofa and two deep chairs around a low table, facing west over the harbour."),
+      mark("dining", "Outdoor dining", 0.9, 0.54, "A long table beside the planted stone wall, out of the wind."),
+      mark("glass", "Glass balustrade", 0.72, 0.565, "Clear panels with a slim rail keep the harbour in view from a chair."),
+    ],
+  };
 }
 
 const rawAurelis: ShowroomConfig = {
@@ -312,14 +485,20 @@ const rawAurelis: ShowroomConfig = {
   },
   specs: {
     locationLabel: "Port Aurelia harbour — fictional",
-    residenceCount: 13,
-    buildingCount: 1,
+    residenceCount: 16,
+    buildingCount: 2,
     completionLabel: "Fictional completion 2028",
     fictionalNotice: FICTIONAL_NOTICE,
   },
   description:
-    "A fictional waterfront building of thirteen homes on a quiet harbour quay, made to show what a Veyora showroom can do.",
+    "Sixteen fictional homes in two buildings on a quiet harbour quay, made to show what a Veyora showroom can do.",
   assets: [
+    { id: "asset-development", kind: "exterior", src: "/demo/aurelis/development.jpg", alt: "Fictional waterfront development at sunset, with two stone buildings around a pool and gardens beside the harbour", width: 1280, height: 720, focalPoint: { x: 0.45, y: 0.45 } },
+    { id: "asset-model", kind: "model_3d", src: "/demo/aurelis/development.glb", alt: "The two fictional buildings, the pool, the jetty and the harbour quay", mimeType: "model/gltf-binary" },
+    { id: "asset-site-map", kind: "other", src: "/demo/aurelis/site-map.svg", alt: "Site plan of the fictional development", width: 1120, height: 840 },
+    { id: "asset-quay-house", kind: "exterior", src: "/demo/aurelis/quay-house.jpg", alt: "Quay House, a fictional three-floor building with a planted roof on the harbour", width: 1280, height: 720, focalPoint: { x: 0.6, y: 0.45 } },
+    { id: "asset-gardens", kind: "amenity", src: "/demo/aurelis/gardens.jpg", alt: "Fictional gardens and stone promenade beside the harbour", width: 1280, height: 720 },
+    { id: "asset-terrace-360", kind: "panorama", src: "/demo/aurelis/terrace-360.jpg", alt: "The whole penthouse terrace at sunset, with the harbour on one side and the living room on the other", width: 4096, height: 2048, focalPoint: { x: 0.46, y: 0.53 } },
     { id: "asset-exterior", kind: "exterior", src: "/demo/aurelis/exterior-hero.jpg", alt: "Fictional waterfront residential building with six floors of terraces and a penthouse", width: 1920, height: 1080, focalPoint: { x: 0.615, y: 0.42 } },
     { id: "asset-living", kind: "interior", src: "/demo/aurelis/living.jpg", alt: "Fictional high-floor living room with harbour view", width: 1280, height: 720 },
     { id: "asset-kitchen", kind: "interior", src: "/demo/aurelis/kitchen.jpg", alt: "Fictional kitchen and dining room", width: 1280, height: 720 },
@@ -348,6 +527,7 @@ const rawAurelis: ShowroomConfig = {
   ],
   buildings: [
     { id: "bldg-aurelis", name: "Aurelis House", floorIds: [...LEVELS.map((level) => `floor-${level}`), "floor-7"] },
+    { id: "bldg-quay", name: "Quay House", floorIds: QUAY_HOMES.map((home) => home.floorId) },
   ],
   floors: [
     ...LEVELS.map((level) => ({
@@ -358,6 +538,7 @@ const rawAurelis: ShowroomConfig = {
       residenceIds: [`res-${level}a`, `res-${level}b`],
     })),
     { id: "floor-7", buildingId: "bldg-aurelis", level: 7, label: "Penthouse", residenceIds: ["res-ph"] },
+    ...QUAY_HOMES.map((home) => ({ id: home.floorId, buildingId: "bldg-quay", level: home.level, label: home.floorLabel, residenceIds: [home.id] })),
   ],
   residences: [
     ...UNITS.map(typicalResidence),
@@ -379,9 +560,11 @@ const rawAurelis: ShowroomConfig = {
       roomIds: PENTHOUSE_ROOMS.map((room) => `res-ph-${room.key}`),
       isDuplex: true,
     },
+    ...QUAY_HOMES.map(quayResidence),
   ],
-  rooms: [...UNITS.flatMap((unit) => roomsOf(unit.id, TYPICAL_ROOMS)), ...roomsOf("res-ph", PENTHOUSE_ROOMS)],
+  rooms: [...QUAY_HOMES.flatMap((home) => roomsOf(home.id, TYPICAL_ROOMS)), ...UNITS.flatMap((unit) => roomsOf(unit.id, TYPICAL_ROOMS)), ...roomsOf("res-ph", PENTHOUSE_ROOMS)],
   floorPlans: [
+    ...QUAY_HOMES.map((home) => ({ id: `${home.id}-plan`, residenceId: home.id, levelLabel: "Residence plan", assetId: "asset-plan-a", sceneId: `${home.id}-plan-scene` })),
     ...UNITS.map((unit) => ({
       id: `${unit.id}-plan`,
       residenceId: unit.id,
@@ -394,6 +577,7 @@ const rawAurelis: ShowroomConfig = {
   ],
   amenities: [
     { id: "amenity-pool", name: "Harbour pool", summary: "A still pool on the quay, reserved for residents.", sceneId: "scene-amenity-pool", assetId: "asset-pool" },
+    { id: "amenity-gardens", name: "Quay gardens", summary: "Lawns and olive trees along the promenade, with a jetty for small boats.", sceneId: "scene-amenity-gardens", assetId: "asset-gardens" },
     { id: "amenity-lounge", name: "Residents lounge", summary: "A quiet room for reading and harbour light.", sceneId: "scene-amenity-lounge", assetId: "asset-lounge" },
     { id: "amenity-lobby", name: "Arrival lobby", summary: "A limestone hall opening to the quay.", sceneId: "scene-amenity-lobby", assetId: "asset-lobby" },
     { id: "amenity-gym", name: "Gym", summary: "A small training room with harbour windows.", sceneId: "scene-amenity-gym", assetId: "asset-gym" },
@@ -402,16 +586,38 @@ const rawAurelis: ShowroomConfig = {
   ],
   scenes: [
     {
-      id: "scene-exterior",
-      type: "exterior",
+      id: "scene-development",
+      type: "development",
       title: "Aurelis Residences",
-      summary: "Fictional harbour residence",
-      mediaAssetId: "asset-exterior",
-      buildingId: "bldg-aurelis",
+      mediaAssetId: "asset-development",
+      model: { assetId: "asset-model", nodes: MODEL_NODES },
       visualizationMode: "image_cinematic",
       transition: { type: "zoom", durationMs: 900 },
-      hotspots: [],
+      hotspots: DEVELOPMENT_HOTSPOTS,
     },
+    {
+      id: "scene-site-map",
+      type: "site_map",
+      title: "Site map",
+      mediaAssetId: "asset-site-map",
+      visualizationMode: "image_cinematic",
+      transition: { type: "crossfade", durationMs: 700 },
+      hotspots: SITE_MAP_HOTSPOTS,
+    },
+    {
+      id: "scene-quay-floors",
+      type: "floor_explorer",
+      title: "Quay House",
+      mediaAssetId: "asset-quay-house",
+      buildingId: "bldg-quay",
+      visualizationMode: "image_cinematic",
+      transition: { type: "crossfade", durationMs: 800 },
+      hotspots: quayHotspots,
+    },
+    ...QUAY_HOMES.flatMap((home) => [
+      planScene(home.id, `${home.id}-plan`, "asset-plan-a", TYPICAL_PLAN, TYPICAL_ROOMS),
+      ...roomScenesOf(home.id, TYPICAL_ROOMS),
+    ]),
     {
       id: "scene-floors",
       type: "floor_explorer",
@@ -443,8 +649,9 @@ const rawAurelis: ShowroomConfig = {
     ]),
     planScene("res-ph", "res-ph-plan-lower", "asset-plan-ph-lower", PENTHOUSE_LOWER_PLAN, PENTHOUSE_ROOMS),
     planScene("res-ph", "res-ph-plan-upper", "asset-plan-ph-upper", PENTHOUSE_UPPER_PLAN, PENTHOUSE_ROOMS),
-    ...roomScenesOf("res-ph", PENTHOUSE_ROOMS),
+    ...roomScenesOf("res-ph", PENTHOUSE_ROOMS).map(withTerracePanorama),
     { id: "scene-amenity-pool", type: "amenity", title: "Harbour pool", mediaAssetId: "asset-pool", amenityId: "amenity-pool", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
+    { id: "scene-amenity-gardens", type: "amenity", title: "Quay gardens", mediaAssetId: "asset-gardens", amenityId: "amenity-gardens", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
     { id: "scene-amenity-lounge", type: "amenity", title: "Residents lounge", mediaAssetId: "asset-lounge", amenityId: "amenity-lounge", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
     { id: "scene-amenity-lobby", type: "amenity", title: "Arrival lobby", mediaAssetId: "asset-lobby", amenityId: "amenity-lobby", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
     { id: "scene-amenity-gym", type: "amenity", title: "Gym", mediaAssetId: "asset-gym", amenityId: "amenity-gym", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
@@ -452,7 +659,7 @@ const rawAurelis: ShowroomConfig = {
     { id: "scene-amenity-rooftop", type: "amenity", title: "Rooftop terrace", mediaAssetId: "asset-rooftop", amenityId: "amenity-rooftop", hotspots: [], visualizationMode: "image_cinematic", transition: { type: "crossfade", durationMs: 700 } },
     { id: "scene-booking", type: "booking", title: "Book a viewing", visualizationMode: "image_cinematic", transition: { type: "cut", durationMs: 200 }, hotspots: [] },
   ],
-  entrySceneId: "scene-exterior",
+  entrySceneId: "scene-development",
 };
 
 export const aurelisShowroom = parseShowroomConfig(rawAurelis);

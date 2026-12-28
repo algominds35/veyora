@@ -2,7 +2,8 @@ import type { ModelAmenity, ModelImage, ModelResidence, PlanRoom, Source } from 
 import { slugId } from "../model";
 import { columnBelow, headingOf, type Box, type PageLayout } from "../pdf/layout";
 import { categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
-import { unitKey } from "./residences";
+import { withoutPanoramaWords } from "../panorama";
+import { residenceKey, unitKey } from "./residences";
 
 export type MediaEvidence = {
   assetId: string;
@@ -11,6 +12,7 @@ export type MediaEvidence = {
   heading?: string;
   filename?: string;
   isCover?: boolean;
+  isPanorama?: boolean;
   width?: number;
   height?: number;
 };
@@ -44,7 +46,8 @@ export function readableFilename(filename: string): string {
 }
 
 export function describeImage(evidence: MediaEvidence, residences: ModelResidence[]): ModelImage {
-  const filename = evidence.filename ? readableFilename(evidence.filename) : undefined;
+  const readable = evidence.filename ? readableFilename(evidence.filename) : undefined;
+  const filename = readable && evidence.isPanorama ? withoutPanoramaWords(readable) || readable : readable;
   const texts = [evidence.caption, filename, evidence.heading].filter((text): text is string => Boolean(text));
   const underAmenities = /\b(?:amenities|facilities|shared spaces)\b/i.test(evidence.heading ?? "");
   const matched = texts.map((text) => ({ text, reading: categoryIn(text) })).find(({ reading }) => reading);
@@ -58,6 +61,11 @@ export function describeImage(evidence: MediaEvidence, residences: ModelResidenc
   } else if (category === "amenity" && residenceIds.length > 0) {
     category = "interior";
     room = { kind: "other", name: matched!.text };
+  }
+
+  // A drawing cannot be stood inside.
+  if (evidence.isPanorama && ["floor_plan", "master_plan", "logo"].includes(category)) {
+    category = "unknown";
   }
 
   const isCover = category === "unknown" && evidence.isCover;
@@ -74,6 +82,7 @@ export function describeImage(evidence: MediaEvidence, residences: ModelResidenc
     roomKind: category === "interior" ? room?.kind : undefined,
     roomName: category === "interior" ? room?.name : undefined,
     residenceIds: category === "interior" ? (residenceIds.length > 0 ? residenceIds : onlyHome) : [],
+    projection: evidence.isPanorama ? "equirectangular" : undefined,
     width: evidence.width,
     height: evidence.height,
     source: evidence.source,
@@ -88,7 +97,7 @@ export function amenityFromImage(image: ModelImage): ModelAmenity | null {
   return {
     id: slugId("amenity", image.label),
     name: image.label,
-    imageAssetId: image.assetId,
+    imageAssetId: image.projection ? undefined : image.assetId,
     source: image.source,
     confidence: image.confidence,
   };
@@ -173,10 +182,13 @@ export function mergeInventory(
   brochure: ModelResidence[],
   inventory: ModelResidence[],
 ): { residences: ModelResidence[]; conflicts: string[] } {
-  const merged = new Map(brochure.map((residence) => [unitKey(residence.unitNumber), residence]));
+  const merged = new Map(brochure.map((residence) => [residenceKey(residence), residence]));
+  const sharedUnits = (unit: string) => inventory.filter((row) => unitKey(row.unitNumber) === unit).length > 1;
   const conflicts: string[] = [];
   for (const row of inventory) {
-    const key = unitKey(row.unitNumber);
+    const unit = unitKey(row.unitNumber);
+    // A brochure often leaves out the building, which the inventory then adds.
+    const key = !merged.has(residenceKey(row)) && merged.has(unit) && !sharedUnits(unit) ? unit : residenceKey(row);
     const existing = merged.get(key);
     if (existing?.price !== undefined && row.price !== undefined && existing.price !== row.price) {
       conflicts.push(row.unitNumber);

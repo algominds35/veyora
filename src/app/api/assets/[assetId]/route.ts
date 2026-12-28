@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
-import sharp from "sharp";
 import { AuthorizationError, requireIdentity } from "@/auth/authorize";
 import { getProjectRepository } from "@/persistence";
-import { isImageMime } from "@/storage/validate-upload";
-
-const THUMBNAIL_WIDTH = 640;
+import { resizedImage } from "@/storage/resize-image";
 
 export async function GET(request: Request, context: { params: Promise<{ assetId: string }> }) {
   const refuse = (status: number, code: string, message: string) =>
@@ -22,13 +19,9 @@ export async function GET(request: Request, context: { params: Promise<{ assetId
       return refuse(404, "ASSET_MISSING", "The stored original could not be read.");
     }
 
-    if (new URL(request.url).searchParams.get("size") === "thumbnail" && isImageMime(asset.mimeType)) {
-      const thumbnail = await sharp(bytes)
-        .rotate()
-        .resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
-        .webp({ quality: 78 })
-        .toBuffer();
-      return new NextResponse(new Uint8Array(thumbnail), {
+    const resized = await resizedImage(request, asset.mimeType, bytes);
+    if (resized) {
+      return new NextResponse(resized, {
         headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600" },
       });
     }

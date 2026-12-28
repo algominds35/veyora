@@ -1,12 +1,12 @@
 "use client";
 
-import { FileSpreadsheet, FileText, Trash2, UploadCloud } from "lucide-react";
+import { Box, FileSpreadsheet, FileText, Trash2, UploadCloud } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { Button } from "@/ui/controls";
 import type { WorkspaceFile } from "@/workspace/state";
 import type { Workspace } from "./use-workspace";
 
-const ACCEPTED = [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".csv", ".xlsx"];
+const ACCEPTED = [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".csv", ".xlsx", ".glb", ".gltf"];
 const PARALLEL_UPLOADS = 3;
 
 type Upload = {
@@ -50,7 +50,8 @@ function fileSize(bytes: number): string {
 }
 
 function FileIcon({ file }: { file: WorkspaceFile }) {
-  const Icon = file.mimeType === "application/pdf" ? FileText : FileSpreadsheet;
+  const Icon =
+    file.mimeType === "application/pdf" ? FileText : file.mimeType.startsWith("model/") ? Box : FileSpreadsheet;
   return (
     <span className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-stone/60 text-muted">
       {file.mimeType.startsWith("image/") ? (
@@ -118,7 +119,7 @@ export function UploadStep({ api, onGenerate }: { api: Workspace; onGenerate: ()
         file,
         progress: 0,
         status: accepted ? "waiting" : "failed",
-        message: accepted ? undefined : "This file type cannot be used. Add a PDF, JPG, PNG, WebP, CSV or Excel file.",
+        message: accepted ? undefined : "This file type cannot be used. Add a PDF, JPG, PNG, WebP, CSV, Excel, GLB or glTF file.",
       };
     });
     setUploads((current) => [...current, ...batch]);
@@ -140,8 +141,8 @@ export function UploadStep({ api, onGenerate }: { api: Workspace; onGenerate: ()
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 md:px-8 md:py-14">
       <h1 className="font-serif text-4xl md:text-5xl">Upload your property materials</h1>
       <p className="mt-4 max-w-xl text-base leading-7 text-muted">
-        A brochure is enough to start. Renders, photographs, floor plans and a price list make the
-        showroom richer.
+        A brochure is enough to start. Renders, floor plans, a price list, 360° panoramas and a 3D
+        model make the showroom richer.
       </p>
 
       <div
@@ -157,7 +158,7 @@ export function UploadStep({ api, onGenerate }: { api: Workspace; onGenerate: ()
       >
         <UploadCloud size={28} strokeWidth={1.4} className="text-accent" aria-hidden />
         <p className="mt-4 text-base">Drop your files here</p>
-        <p className="mt-1 text-sm text-muted">PDF, JPG, PNG, WebP, CSV or Excel. PDFs up to 40 MB.</p>
+        <p className="mt-1 text-sm text-muted">PDF, JPG, PNG, WebP, CSV, Excel, GLB or glTF. PDFs up to 40 MB, 3D models up to 80 MB.</p>
         <Button variant="secondary" className="mt-5" onClick={() => inputRef.current?.click()}>
           Choose files
         </Button>

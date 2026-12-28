@@ -5,6 +5,7 @@ import type { ShowroomIndex } from "../index-config";
 import { roomHasImage } from "../navigation";
 import type { Residence, Room, ShowroomConfig } from "../schema";
 import { AvailabilityDot } from "./AvailabilityDot";
+import type { ContactIntent } from "./BookingPanel";
 import { BackButton } from "./BuildingPanels";
 
 type PlanPanelProps = {
@@ -20,7 +21,7 @@ type PlanPanelProps = {
   onPlan: (planId: string) => void;
   onPoint: (roomId: string | null) => void;
   onRoom: (room: Room) => void;
-  onBook?: () => void;
+  onContact?: (intent: ContactIntent) => void;
 };
 
 export function PlanPanel({
@@ -36,7 +37,7 @@ export function PlanPanel({
   onPlan,
   onPoint,
   onRoom,
-  onBook,
+  onContact,
 }: PlanPanelProps) {
   const { areaUnit, fictionalNotice } = config.specs;
   const facts = residenceFacts(residence, areaUnit);
@@ -106,14 +107,23 @@ export function PlanPanel({
           );
         })}
       </ul>
-      {onBook ? (
-        <button
-          type="button"
-          onClick={onBook}
-          className="mt-5 w-full rounded-sm bg-accent px-4 py-3 text-[15px] text-paper"
-        >
-          Book viewing
-        </button>
+      {onContact ? (
+        <div className="mt-5 flex gap-2 text-[15px]">
+          <button
+            type="button"
+            onClick={() => onContact("viewing")}
+            className="flex-1 rounded-sm bg-accent px-4 py-3 whitespace-nowrap text-paper"
+          >
+            Book viewing
+          </button>
+          <button
+            type="button"
+            onClick={() => onContact("enquiry")}
+            className="flex-1 rounded-sm border border-current/35 px-4 py-3"
+          >
+            Enquire
+          </button>
+        </div>
       ) : null}
     </div>
   );

@@ -11,12 +11,18 @@ export async function openWorkspace(page: Page, name: string) {
   await expect(page.getByRole("heading", { name: "Your showrooms" })).toBeVisible();
 }
 
+export type UploadFile = string | { name: string; mimeType: string; buffer: Buffer };
+
 /** Uploads files to a new showroom and waits for the review screen. Returns the project id. */
-export async function createShowroom(page: Page, files: string[]): Promise<string> {
+export async function createShowroom(page: Page, files: UploadFile[]): Promise<string> {
   await page.getByRole("link", { name: "Create New Showroom" }).click();
-  await page.getByLabel("Property files").setInputFiles(files);
+  const paths = files.filter((file) => typeof file === "string");
+  const contents = files.filter((file) => typeof file !== "string");
+  if (paths.length > 0) await page.getByLabel("Property files").setInputFiles(paths);
+  if (contents.length > 0) await page.getByLabel("Property files").setInputFiles(contents);
   for (const file of files) {
-    await expect(page.getByRole("button", { name: `Remove ${path.basename(file)}` })).toBeVisible({ timeout: 20_000 });
+    const name = typeof file === "string" ? path.basename(file) : file.name;
+    await expect(page.getByRole("button", { name: `Remove ${name}` })).toBeVisible({ timeout: 20_000 });
   }
   await page.getByRole("button", { name: "Generate showroom" }).click();
   await expect(page.getByRole("heading", { name: "Review your showroom" })).toBeVisible({ timeout: 60_000 });
@@ -31,14 +37,16 @@ export async function createShowroom(page: Page, files: string[]): Promise<strin
 export async function regionPoints(scope: Page | Locator, id: string) {
   const region = scope.locator(`polygon[data-hotspot="${id}"]`);
   await expect(region).toHaveCount(1);
-  let last = "";
+  // Counted in frames, because on a slow machine the camera may not have started to move yet.
   await expect
-    .poll(async () => {
-      const box = JSON.stringify(await region.boundingBox());
-      const still = box === last;
-      last = box;
-      return still;
-    }, { intervals: [150] })
+    .poll(() =>
+      region.evaluate(async (node) => {
+        const place = () => JSON.stringify(node.getBoundingClientRect());
+        const before = place();
+        for (let frame = 0; frame < 10; frame += 1) await new Promise(requestAnimationFrame);
+        return node.isConnected && place() === before;
+      }),
+    )
     .toBe(true);
   return region.evaluate((node: SVGPolygonElement) => {
     const matrix = node.getScreenCTM()!;

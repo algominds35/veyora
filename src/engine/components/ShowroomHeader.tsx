@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Expand, Menu, Shrink, X } from "lucide-react";
+import { Expand, Map as MapIcon, Menu, Shrink, X } from "lucide-react";
 import { useState } from "react";
 
 export type NavigationItem = { label: string; current: boolean; onSelect: () => void };
@@ -11,6 +11,8 @@ type ShowroomHeaderProps = {
   notice?: string;
   items: NavigationItem[];
   onHome: () => void;
+  /** Left out when there is only one place to be. */
+  onMap?: () => void;
   onPaper: boolean;
   fullscreen: boolean;
   onToggleFullscreen: () => void;
@@ -21,6 +23,7 @@ export function ShowroomHeader({
   notice,
   items,
   onHome,
+  onMap,
   onPaper,
   fullscreen,
   onToggleFullscreen,
@@ -29,7 +32,7 @@ export function ShowroomHeader({
 
   return (
     <header
-      className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-6 px-4 py-3.5 @3xl:px-8 @3xl:py-5 [&_button]:pointer-events-auto ${onPaper ? "text-ink" : "text-paper"}`}
+      className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 py-3.5 @3xl:gap-6 @3xl:px-8 @3xl:py-5 [&_button]:pointer-events-auto ${onPaper ? "text-ink" : "text-paper"}`}
     >
       <div className="min-w-0">
         <button type="button" onClick={onHome} className="block text-sm tracking-[0.24em]">
@@ -39,7 +42,7 @@ export function ShowroomHeader({
           <p className={`mt-0.5 text-[11px] leading-4 ${onPaper ? "text-muted" : "text-paper/80"}`}>{notice}</p>
         ) : null}
       </div>
-      <nav aria-label="Showroom" className="ml-auto hidden items-center gap-7 text-sm @3xl:flex">
+      <nav aria-label="Showroom" className="ml-auto hidden items-center gap-5 text-sm whitespace-nowrap @3xl:flex @5xl:gap-7">
         {items.map((item) => (
           <button
             key={item.label}
@@ -52,7 +55,12 @@ export function ShowroomHeader({
           </button>
         ))}
       </nav>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 @3xl:gap-2">
+        {onMap ? (
+          <button type="button" onClick={onMap} aria-label="Map" className="flex size-10 items-center justify-center">
+            <MapIcon size={18} />
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={onToggleFullscreen}

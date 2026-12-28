@@ -1,10 +1,13 @@
 import type { ModelResidence, PropertyFacts, PropertyModel, Source } from "./model";
+import { matchParts } from "./model-file";
+import { buildingImage, buildingsOf, openingImage } from "./structure";
 
 export type ReviewTarget =
   | { type: "fact"; field: keyof PropertyFacts }
   | { type: "residences"; ids: string[] }
   | { type: "image"; assetId: string }
   | { type: "plan"; assetId: string }
+  | { type: "marks"; assetId: string }
   | { type: "none" };
 
 /**
@@ -202,6 +205,50 @@ export function reviewModel(model: PropertyModel): ReviewItem[] {
         detail: "No readable room names were found on the plan. Buyers use the room list instead.",
         source: plan.source,
         target: { type: "plan", assetId: plan.assetId },
+      });
+    }
+  }
+
+  const buildings = buildingsOf(model, facts.name?.value ?? "");
+  const parts = model.models.flatMap((file) => matchParts(file.nodes, buildings, model));
+  for (const file of model.models) {
+    if (matchParts(file.nodes, buildings, model).length === 0) {
+      items.push({
+        id: `model-parts-${file.assetId}`,
+        level: "suggestion",
+        area: "images",
+        title: `Buyers can look around “${file.label}” but not select anything in it`,
+        detail: "Name its parts after your floors, homes or amenities, such as “Floor 3” or “Residence 3B”, and upload it again.",
+        source: file.source,
+        target: { type: "none" },
+      });
+    }
+  }
+  const opening = openingImage(model, buildings);
+  if (buildings.length > 1 && opening && !model.marks.some((mark) => mark.kind === "building")) {
+    items.push({
+      id: "marks-buildings",
+      level: "suggestion",
+      area: "images",
+      title: "Show buyers where each building is",
+      detail: "Mark the buildings on your opening picture so buyers can select them there.",
+      target: { type: "marks", assetId: opening.assetId },
+    });
+  }
+  for (const building of buildings) {
+    const floors = new Set(building.floors.map((floor) => floor.id));
+    const image = buildingImage(model, building, buildings);
+    const marked =
+      model.marks.some((mark) => mark.kind === "floor" && floors.has(mark.targetId)) ||
+      parts.some(({ target }) => target.floorId !== undefined && floors.has(target.floorId));
+    if (image && image.category === "exterior" && floors.size > 0 && !marked) {
+      items.push({
+        id: `marks-floors-${building.id}`,
+        level: "suggestion",
+        area: "images",
+        title: buildings.length > 1 ? `Let buyers select floors on ${building.name}` : "Let buyers select floors on the building",
+        detail: "Outline the front of the building once and it is divided into floors for you to check. Until then buyers use the floor list.",
+        target: { type: "marks", assetId: image.assetId },
       });
     }
   }

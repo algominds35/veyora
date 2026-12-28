@@ -31,6 +31,8 @@ export function withCustomerDetails(project: ProjectDetail): PropertyModel | nul
     amenities: [],
     images: [],
     plans: [],
+    models: [],
+    marks: [],
     notices: [],
     dismissed: [],
     removed: [],

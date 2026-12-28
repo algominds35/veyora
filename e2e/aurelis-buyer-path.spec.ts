@@ -5,8 +5,14 @@ const SHOWROOM = "/showroom/aurelis-residences";
 
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 
-async function openResidence(page: Page, level: number, residence: string) {
+async function openBuilding(page: Page) {
   await page.goto(SHOWROOM);
+  await pressRegion(page, "hs-bldg-aurelis");
+  await expect(heading(page, "Choose a floor")).toBeVisible();
+}
+
+async function openResidence(page: Page, level: number, residence: string) {
+  await openBuilding(page);
   await pressRegion(page, `hs-floor-${level}`);
   await pressRegion(page, `hs-res-${residence}`);
 }
@@ -15,7 +21,7 @@ test("every floor opens from the building", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto(SHOWROOM);
   await expect(heading(page, "Aurelis Residences")).toBeVisible();
-  await expect(page.getByText("Fictional demonstration. Invented specifications.")).toBeVisible();
+  await expect(page.getByText("Fictional demonstration, invented details")).toBeVisible();
   await page.getByRole("button", { name: "Explore residences" }).click();
 
   for (const level of [1, 2, 3, 4, 5, 6, 7]) {
@@ -87,7 +93,7 @@ test("doorways in a picture lead to the next room", async ({ page }) => {
   await expect(heading(page, "Living room")).toBeVisible();
   const image = page.getByRole("img");
   await expect(image).toHaveCount(1);
-  const terrace = page.getByRole("button", { name: "Terrace" });
+  const terrace = page.locator('button[data-hotspot$="-terrace"]');
   const view = page.viewportSize()!;
 
   // Looking around brings a doorway into the frame, and must not open anything by itself.
@@ -105,7 +111,7 @@ test("doorways in a picture lead to the next room", async ({ page }) => {
 });
 
 test("nothing covers the floors, apartments or rooms", async ({ page }) => {
-  await page.goto(SHOWROOM);
+  await openBuilding(page);
   for (const level of [2, 3, 4, 5, 6, 7]) {
     const { reachable } = await regionPoints(page, `hs-floor-${level}`);
     expect(reachable, `level ${level}`).toBeGreaterThan(0.7);
@@ -118,7 +124,7 @@ test("nothing covers the floors, apartments or rooms", async ({ page }) => {
 
 test("pointing at a floor highlights it and says what is there", async ({ page }) => {
   test.skip(Boolean(test.info().project.use.hasTouch), "A finger cannot hover.");
-  await page.goto(SHOWROOM);
+  await openBuilding(page);
   const region = page.locator('polygon[data-hotspot="hs-floor-5"]');
   const label = page.getByRole("button", { name: "Level 5, 2 residences, 2 available" });
   await expect(region).toHaveAttribute("fill-opacity", "0");
@@ -132,7 +138,7 @@ test("pointing at a floor highlights it and says what is there", async ({ page }
 
 test("a click that starts before the label appears still opens the floor", async ({ page }) => {
   test.skip(Boolean(test.info().project.use.hasTouch), "A finger cannot hover.");
-  await page.goto(SHOWROOM);
+  await openBuilding(page);
   const { points } = await regionPoints(page, "hs-floor-4");
   await page.mouse.move(points[0]!.x, points[0]!.y);
   await page.mouse.down();
@@ -142,11 +148,132 @@ test("a click that starts before the label appears still opens the floor", async
 });
 
 test("the building works from the keyboard", async ({ page }) => {
-  await page.goto(SHOWROOM);
+  await openBuilding(page);
   await page.getByRole("button", { name: /^Level 6, / }).focus();
   await page.keyboard.press("Enter");
   await expect(heading(page, "Level 6")).toBeVisible();
   await page.getByRole("button", { name: /6A/ }).first().focus();
   await page.keyboard.press("Enter");
   await expect(heading(page, "Residence 6A")).toBeVisible();
+});
+
+test("the overview leads to each building and amenity, and back", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(SHOWROOM);
+  for (const id of ["hs-bldg-aurelis", "hs-bldg-quay"]) {
+    expect((await regionPoints(page, id)).reachable, id).toBeGreaterThan(0.4);
+  }
+  await pressRegion(page, "hs-bldg-quay");
+  await expect(page.getByRole("navigation", { name: "Buildings" }).getByRole("button", { name: "Quay House" })).toHaveAttribute("aria-current", "true");
+  await expect(page.locator('polygon[data-hotspot^="hs-quay-"]')).toHaveCount(3);
+  await pressRegion(page, "hs-quay-1");
+  await expect(heading(page, "First floor")).toBeVisible();
+  await page.getByRole("button", { name: "All floors" }).click();
+  await page.getByRole("navigation", { name: "Buildings" }).getByRole("button", { name: "Aurelis House" }).click();
+  await expect(page.locator('polygon[data-hotspot^="hs-floor-"]')).toHaveCount(7);
+
+  await page.getByRole("button", { name: "Overview" }).last().click();
+  await page.getByRole("button", { name: "Harbour pool" }).first().click();
+  await expect(heading(page, "Harbour pool")).toBeVisible();
+  await page.getByRole("button", { name: "Quay gardens" }).last().click();
+  await expect(heading(page, "Quay gardens")).toBeVisible();
+});
+
+test("the map says where the buyer is and takes them elsewhere", async ({ page }) => {
+  await openResidence(page, 3, "3a");
+  await pressRegion(page, "res-3a-plan-living");
+  await expect(heading(page, "Living room")).toBeVisible();
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  const map = page.getByRole("dialog", { name: "Map" });
+  await expect(map.getByLabel("You are here")).toContainText("Residence 3A");
+  await expect(map.locator('button[aria-current="location"]').first()).toHaveText("Aurelis House");
+  await map.getByRole("button", { name: "Second floor" }).click();
+  await expect(map).toHaveCount(0);
+  await expect(heading(page, "Second floor")).toBeVisible();
+
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  await map.getByRole("button", { name: "Spa" }).click();
+  await expect(heading(page, "Spa")).toBeVisible();
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(map).toHaveCount(0);
+});
+
+test("rooms can be browsed by thumbnail, and their details explained", async ({ page }) => {
+  await openResidence(page, 3, "3a");
+  await pressRegion(page, "res-3a-plan-living");
+  const rooms = page.getByRole("navigation", { name: "Rooms" });
+  await expect(rooms.locator('[aria-current="true"]')).toHaveText("Living room");
+  await page.getByRole("button", { name: "Travertine pier" }).click();
+  await expect(page.getByRole("status")).toContainText("The stone of the facade carries on indoors");
+  await page.getByRole("button", { name: "Close detail" }).click();
+  await expect(page.getByRole("status")).toHaveCount(0);
+
+  await rooms.getByRole("button", { name: "Kitchen" }).click();
+  await expect(heading(page, "Kitchen")).toBeVisible();
+  await expect(rooms.locator('[aria-current="true"]')).toHaveText("Kitchen");
+  await page.getByRole("button", { name: "Enquire" }).click();
+  await expect(page.getByRole("dialog")).toContainText("there is nobody to contact");
+});
+
+test("the penthouse terrace is a real panorama that turns", async ({ page }) => {
+  test.setTimeout(120_000);
+  await openResidence(page, 7, "ph");
+  await pressRegion(page, "res-ph-plan-lower-terrace");
+  await expect(heading(page, "Terrace")).toBeVisible();
+  await expect(page.locator('[data-visualization-mode="panorama"]')).toBeVisible();
+  const seating = page.locator('button[data-hotspot="res-ph-terrace-360-seating"]');
+  await expect(seating).toBeVisible({ timeout: 40_000 });
+  const across = async () => (await seating.boundingBox())?.x ?? null;
+  const before = await across();
+  const view = page.viewportSize()!;
+  await page.mouse.move(view.width * 0.5, view.height * 0.35);
+  await page.mouse.down();
+  await page.mouse.move(view.width * 0.4, view.height * 0.35, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(across, { timeout: 30_000 }).not.toBe(before);
+  await expect(heading(page, "Terrace")).toBeVisible();
+
+  await page.getByRole("button", { name: "Picture" }).click();
+  await expect(page.locator('[data-visualization-mode="image_cinematic"]')).toBeVisible();
+});
+
+test("the 3D model opens a building, a floor and a home", async ({ page }) => {
+  test.setTimeout(180_000);
+  let deliver = () => {};
+  const held = new Promise<void>((resolve) => (deliver = resolve));
+  await page.route("**/development.glb", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(SHOWROOM);
+  await page.getByRole("button", { name: "3D model" }).click();
+  // The picture stays while the model is on its way.
+  await expect(page.getByText("Loading the view")).toBeVisible();
+  await expect(page.getByTestId("while-loading").locator("img")).toBeVisible();
+  deliver();
+  const part = (name: string) => page.locator(`button[data-hotspot="model:${name}"]`);
+  const press = async (name: string) => {
+    await expect(part(name)).toBeVisible({ timeout: 60_000 });
+    await part(name).dispatchEvent("click");
+  };
+  await press("Aurelis House");
+  await expect(heading(page, "Choose a floor")).toBeVisible();
+  await press("Level 4");
+  await expect(heading(page, "Level 4")).toBeVisible();
+  await expect(part("Residence 4A")).toBeVisible({ timeout: 60_000 });
+
+  // The parts themselves are what a buyer selects, so this presses the model and not its label.
+  const canvas = page.locator("canvas");
+  await expect
+    .poll(async () => {
+      const label = await part("Residence 4B").boundingBox();
+      if (!label) return false;
+      await canvas.dispatchEvent("pointermove", { bubbles: true });
+      const point = { clientX: label.x + label.width / 2, clientY: label.y + label.height + 6, pointerId: 1, isPrimary: true, button: 0, bubbles: true };
+      await canvas.dispatchEvent("pointerdown", point);
+      await canvas.dispatchEvent("pointerup", point);
+      return page.getByRole("heading", { name: "Residence 4B", exact: true }).isVisible();
+    }, { timeout: 60_000, intervals: [2000] })
+    .toBe(true);
 });

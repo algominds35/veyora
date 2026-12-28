@@ -8,7 +8,7 @@ import {
   type PropertyFacts,
   type Source,
 } from "../model";
-import { residenceIdentity, unitKey } from "../rules/residences";
+import { residenceIdentity, residenceKey, unitKey } from "../rules/residences";
 import { toSqm } from "../vocabulary";
 import type { DocumentReading, ImageReading } from "./schema";
 
@@ -54,17 +54,20 @@ export function mergeDocumentReading(
     }
   }
 
-  const residences = new Map(base.residences.map((residence) => [unitKey(residence.unitNumber), residence]));
+  const residences = new Map(base.residences.map((residence) => [residenceKey(residence), residence]));
   for (const row of reading.residences) {
     const page = textOf(row.page);
     const identity = residenceIdentity(row.unitNumber);
-    const key = unitKey(identity.unitNumber);
-    if (page === null || !key) {
+    const unit = unitKey(identity.unitNumber);
+    const sameUnit = [...residences].filter(([, residence]) => unitKey(residence.unitNumber) === unit);
+    // Two buildings can share a unit number, and the page does not say which one is meant.
+    if (page === null || !unit || sameUnit.length > 1) {
       continue;
     }
+    const key = sameUnit[0]?.[0] ?? unit;
     const pageDigits = page.replace(/[^\d]+/g, (gap) => (/^[.,\s']$/.test(gap) ? "" : " "));
     const printed = (value: number | null) => value === null || pageDigits.includes(digits(value));
-    const unit = row.areaUnit;
+    const areaUnit = row.areaUnit;
     const currency = row.currency && /^[A-Za-z]{3}$/.test(row.currency) ? row.currency.toUpperCase() : undefined;
     const verified =
       plain(page).includes(plain(identity.unitNumber)) &&
@@ -74,8 +77,8 @@ export function mergeDocumentReading(
       level: row.level ?? undefined,
       bedrooms: row.bedrooms !== null && row.bedrooms >= 0 ? row.bedrooms : undefined,
       bathrooms: row.bathrooms !== null && row.bathrooms >= 0 ? row.bathrooms : undefined,
-      interiorSqm: unit && row.interiorArea ? toSqm(row.interiorArea, unit) : undefined,
-      exteriorSqm: unit && row.exteriorArea ? toSqm(row.exteriorArea, unit) : undefined,
+      interiorSqm: areaUnit && row.interiorArea ? toSqm(row.interiorArea, areaUnit) : undefined,
+      exteriorSqm: areaUnit && row.exteriorArea ? toSqm(row.exteriorArea, areaUnit) : undefined,
       price: row.price !== null && row.price > 0 && currency ? row.price : undefined,
       currency: row.price !== null && row.price > 0 ? currency : undefined,
       priceOnRequest: row.priceOnRequest || undefined,

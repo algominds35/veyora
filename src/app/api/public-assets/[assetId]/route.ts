@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getProjectRepository } from "@/persistence";
 import { publicAssetPath } from "@/publishing/public-config";
+import { resizedImage } from "@/storage/resize-image";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ assetId: string }> },
 ) {
   const { assetId } = await context.params;
@@ -35,6 +36,13 @@ export async function GET(
       { ok: false, code: "ASSET_MISSING", message: "The stored original could not be read." },
       { status: 404 },
     );
+  }
+
+  const resized = await resizedImage(request, asset.mimeType, bytes);
+  if (resized) {
+    return new NextResponse(resized, {
+      headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=300" },
+    });
   }
 
   return new NextResponse(Buffer.from(bytes), {

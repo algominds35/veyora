@@ -19,6 +19,9 @@ export const CAMERA_TRANSITION = "transform 1200ms cubic-bezier(0.3, 0.05, 0.15,
 /** Movement, in pixels, before a press counts as a drag and not a click. */
 const DRAG_THRESHOLD = 6;
 
+const CLOSE_UP = 1.4;
+const ARRIVAL = 1.55;
+
 export type StageFrame = { box: FittedImageBox; container: Size };
 
 type SceneStageProps = {
@@ -32,6 +35,10 @@ type SceneStageProps = {
   focusAnchor?: Point;
   /** Share of the frame the region may fill. Above 1 its far ends run past the edges. */
   focusCoverage?: number;
+  /** A detail the camera leans in to. */
+  closeUp?: Point;
+  /** Where the buyer comes back from. The camera starts there and pulls out. */
+  arriveFrom?: Point;
   /** Lets buyers drag to look around a picture that is larger than the frame. */
   pannable?: boolean;
   /** Lets a drawing on white sit directly on the page colour. */
@@ -62,6 +69,8 @@ export function SceneStage({
   focus,
   focusAnchor,
   focusCoverage,
+  closeUp,
+  arriveFrom,
   pannable = false,
   blend = false,
   className,
@@ -76,6 +85,7 @@ export function SceneStage({
   const [image, setImage] = useState<Size>({ width: 0, height: 0 });
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
+  const [arriving, setArriving] = useState(arriveFrom !== undefined);
   const press = useRef<{ x: number; y: number; from: FittedImageBox } | null>(null);
   const ready = useRef(onReady);
 
@@ -108,11 +118,26 @@ export function SceneStage({
   const base = pannable
     ? zoomBox(container, fitted, 1.08, focalPoint ?? { x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 })
     : fitted;
-  const target = focus
-    ? focusBox(container, base, regionBounds(focus), { anchor: focusAnchor, coverage: focusCoverage })
-    : keepPanned(container, base, pan, pannable);
-  const zoom = base.renderedWidth > 0 ? target.renderedWidth / base.renderedWidth : 1;
   const measured = base.renderedWidth > 0;
+  const rest = focus
+    ? focusBox(container, base, regionBounds(focus), { anchor: focusAnchor, coverage: focusCoverage })
+    : closeUp
+      ? zoomBox(container, base, CLOSE_UP, closeUp, { x: 0.5, y: 0.42 })
+      : keepPanned(container, base, pan, pannable);
+  const target = arriving && arriveFrom ? zoomBox(container, base, ARRIVAL, arriveFrom, { x: 0.5, y: 0.5 }) : rest;
+  const zoom = measured ? target.renderedWidth / base.renderedWidth : 1;
+  const still = dragging || arriving;
+
+  useEffect(() => {
+    if (!measured || !arriving) {
+      return;
+    }
+    // The close view has to be painted once before the camera can move away from it.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setArriving(false));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [measured, arriving]);
 
   useEffect(() => {
     onFrame?.({ box: target, container });
@@ -165,7 +190,7 @@ export function SceneStage({
           width: measured ? base.renderedWidth : "100%",
           height: measured ? base.renderedHeight : "100%",
           transform: `translate(${target.offsetX}px, ${target.offsetY}px) scale(${zoom})`,
-          transition: dragging ? "none" : CAMERA_TRANSITION,
+          transition: still ? "none" : CAMERA_TRANSITION,
         }}
       >
         {/* A native image reports its natural size, which hotspots are positioned against. */}
@@ -187,7 +212,7 @@ export function SceneStage({
         />
         {measured ? overlay : null}
       </div>
-      {measured ? children?.({ box: target, container }, dragging) : null}
+      {measured ? children?.({ box: target, container }, still) : null}
     </div>
   );
 }

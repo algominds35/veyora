@@ -1,4 +1,4 @@
-import { showroomConfigSchema, type ShowroomConfig } from "./schema";
+import { showroomConfigSchema, type HotspotTarget, type ShowroomConfig } from "./schema";
 
 export class ShowroomConfigError extends Error {
   readonly issues: string[];
@@ -95,23 +95,28 @@ function findReferenceIssues(config: ShowroomConfig): string[] {
     check(`amenity ${amenity.id}`, "asset", amenity.assetId);
   }
 
+  const checkTarget = (owner: string, target: HotspotTarget): void => {
+    check(owner, "scene", target.sceneId);
+    check(owner, "building", target.buildingId);
+    check(owner, "floor", target.floorId);
+    check(owner, "residence", target.residenceId);
+    check(owner, "room", target.roomId);
+    check(owner, "amenity", target.amenityId);
+  };
+
   for (const scene of config.scenes) {
     const owner = `scene ${scene.id}`;
     check(owner, "asset", scene.mediaAssetId);
+    check(owner, "asset", scene.panoramaAssetId);
+    check(owner, "asset", scene.model?.assetId);
+    scene.model?.nodes.forEach(({ node, target }) => checkTarget(`model part ${node}`, target));
     check(owner, "floor plan", scene.floorPlanId);
     check(owner, "building", scene.buildingId);
     check(owner, "floor", scene.floorId);
     check(owner, "residence", scene.residenceId);
     check(owner, "room", scene.roomId);
     check(owner, "amenity", scene.amenityId);
-    for (const hotspot of scene.hotspots) {
-      const hotspotOwner = `hotspot ${hotspot.id}`;
-      check(hotspotOwner, "scene", hotspot.target.sceneId);
-      check(hotspotOwner, "floor", hotspot.target.floorId);
-      check(hotspotOwner, "residence", hotspot.target.residenceId);
-      check(hotspotOwner, "room", hotspot.target.roomId);
-      check(hotspotOwner, "amenity", hotspot.target.amenityId);
-    }
+    [...scene.hotspots, ...(scene.panoramaHotspots ?? [])].forEach((hotspot) => checkTarget(`hotspot ${hotspot.id}`, hotspot.target));
   }
 
   return issues;

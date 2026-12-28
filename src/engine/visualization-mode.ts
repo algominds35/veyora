@@ -1,61 +1,36 @@
-import type { MediaAsset, ShowroomConfig, VisualizationMode } from "./schema";
+import type { SceneMedia } from "./navigation";
+import type { MediaAsset, VisualizationMode } from "./schema";
 
-export type ModeSelection = {
-  mode: VisualizationMode;
-  reason: string;
-  genuine3dAvailable: boolean;
-  genuinePanoramaAvailable: boolean;
-};
+/** What the buyer's device can draw. Both viewers need WebGL. */
+export type ViewerSupport = { webgl: boolean };
 
 /**
- * Modes with a working viewer. A mode is added here in the same change as its
- * viewer, so supplying a model or panorama can never take a showroom offline.
+ * The ways one view can be shown, best first. A mode is offered only when a real asset for it was
+ * supplied: a photograph is never wrapped into a panorama or presented as a model.
  */
-const RENDERABLE_MODES: ReadonlySet<VisualizationMode> = new Set(["image_cinematic"]);
-
-export function selectVisualizationMode(
-  config: Pick<ShowroomConfig, "assets" | "preferredMode">,
-  renderable: ReadonlySet<VisualizationMode> = RENDERABLE_MODES,
-): ModeSelection {
-  const genuine3dAvailable = hasGenuine3dAsset(config.assets);
-  const genuinePanoramaAvailable = hasGenuinePanorama(config.assets);
-  const select = (mode: VisualizationMode, reason: string): ModeSelection => ({
-    mode,
-    reason,
-    genuine3dAvailable,
-    genuinePanoramaAvailable,
-  });
-
-  const supported: Record<VisualizationMode, boolean> = {
-    realtime_3d: genuine3dAvailable && renderable.has("realtime_3d"),
-    panorama: genuinePanoramaAvailable && renderable.has("panorama"),
-    image_cinematic: true,
-  };
-
-  if (config.preferredMode && supported[config.preferredMode]) {
-    return select(config.preferredMode, "The preferred mode is supported by the supplied assets.");
+export function modesForMedia(media: SceneMedia | null, { webgl }: ViewerSupport): VisualizationMode[] {
+  if (!media) {
+    return [];
   }
-  if (!config.preferredMode && supported.realtime_3d) {
-    return select("realtime_3d", "A genuine architectural model is available.");
-  }
-  if (!config.preferredMode && supported.panorama) {
-    return select("panorama", "Genuine panoramic imagery is available.");
-  }
-  return select(
-    "image_cinematic",
-    genuine3dAvailable || genuinePanoramaAvailable
-      ? "The supplied model or panorama is stored, and the image-based showroom is used."
-      : "The image-based showroom is used. Photographs and floor plans are never treated as a 3D building.",
-  );
+  const modes: VisualizationMode[] = [];
+  if (media.panorama && webgl) modes.push("panorama");
+  if (media.src) modes.push("image_cinematic");
+  if (media.model && webgl) modes.push("realtime_3d");
+  return modes;
+}
+
+/** Uses the way of looking the buyer last chose where this view has it, and the best one elsewhere. */
+export function modeForMedia(
+  media: SceneMedia | null,
+  support: ViewerSupport,
+  chosen: VisualizationMode | undefined,
+): VisualizationMode {
+  const modes = modesForMedia(media, support);
+  return chosen && modes.includes(chosen) ? chosen : (modes[0] ?? "image_cinematic");
 }
 
 export function hasGenuine3dAsset(assets: MediaAsset[]): boolean {
-  return assets.some(
-    (asset) =>
-      asset.kind === "model_3d" ||
-      asset.src.endsWith(".glb") ||
-      asset.src.endsWith(".gltf"),
-  );
+  return assets.some((asset) => asset.kind === "model_3d");
 }
 
 export function hasGenuinePanorama(assets: MediaAsset[]): boolean {

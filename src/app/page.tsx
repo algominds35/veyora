@@ -69,12 +69,12 @@ const QUESTIONS = [
   {
     question: "What do I need to start?",
     answer:
-      "A PDF brochure is enough. Separate renders, photographs, floor plans and a price list in CSV or Excel make the showroom more complete.",
+      "A PDF brochure is enough. Separate renders, floor plans and a price list in CSV or Excel make the showroom more complete, and so do 360° panoramas and a 3D model if you have them.",
   },
   {
     question: "Is this a 3D model of my building?",
     answer:
-      "No. The showroom moves through your own images and floor plans. Veyora does not turn a photograph into a 3D model or draw architecture you did not supply.",
+      "Only if you upload one. A GLB or glTF model from your architect becomes a real 3D view that buyers can turn and select floors in, and 360° panoramas let them look all the way around a room. Without those files the showroom moves through your images and floor plans, and Veyora never presents that as 3D or draws architecture you did not supply.",
   },
   {
     question: "What if my brochure leaves something out?",

@@ -1,8 +1,10 @@
 import { parseShowroomConfig } from "@/engine/parse";
-import type { MediaAsset, Room, Scene, ShowroomConfig, TemplateId } from "@/engine/schema";
+import type { Hotspot, HotspotTarget, MediaAsset, Room, Scene, ShowroomConfig, TemplateId } from "@/engine/schema";
 import { TEMPLATES } from "@/engine/templates";
-import type { ModelImage, ModelPlan, ModelResidence, PropertyModel } from "./model";
+import type { MarkKind, ModelImage, ModelPlan, ModelResidence, PropertyModel } from "./model";
 import { slugId } from "./model";
+import { matchParts } from "./model-file";
+import { buildingImage, buildingsOf, openingImage, type StructureBuilding } from "./structure";
 
 export type AssembleIdentity = {
   organizationId: string;
@@ -41,18 +43,6 @@ export function chooseTemplate(model: PropertyModel): TemplateId {
   return ranked[0]![1] >= 2 ? ranked[0]![0] : "signature";
 }
 
-const HERO_ORDER: Array<ModelImage["category"]> = ["exterior", "aerial", "surroundings", "amenity", "interior"];
-
-function heroImage(images: ModelImage[]): ModelImage | undefined {
-  for (const category of HERO_ORDER) {
-    const candidates = images.filter((image) => image.category === category);
-    if (candidates.length > 0) {
-      return candidates.sort((a, b) => (b.width ?? 0) - (a.width ?? 0))[0];
-    }
-  }
-  return undefined;
-}
-
 function scene(value: Omit<Scene, "hotspots" | "visualizationMode" | "transition"> & Partial<Scene>): Scene {
   return {
     hotspots: [],
@@ -78,15 +68,63 @@ const ASSET_KIND: Record<ModelImage["category"], MediaAsset["kind"]> = {
   unknown: "other",
 };
 
-function levelLabel(level: number): string {
-  return level === 0 ? "Ground floor" : `Floor ${level}`;
+const MARK_TARGETS: Partial<Record<MarkKind, keyof HotspotTarget>> = {
+  building: "buildingId",
+  floor: "floorId",
+  residence: "residenceId",
+  amenity: "amenityId",
+};
+
+/** Turns what the customer marked into hotspots. A mark whose subject has since been removed is left out. */
+function markedHotspots(model: PropertyModel, buildings: StructureBuilding[]) {
+  const names = new Map<string, string>([
+    ...buildings.map((building) => [building.id, building.name] as const),
+    ...buildings.flatMap(({ floors }) => floors.map((floor) => [floor.id, floor.label] as const)),
+    ...model.residences.map((residence) => [residence.id, residence.name] as const),
+    ...model.amenities.map((amenity) => [amenity.id, amenity.name] as const),
+  ]);
+  return (assetId: string | undefined, kinds: MarkKind[]): Hotspot[] =>
+    model.marks.flatMap((mark) => {
+      const target = MARK_TARGETS[mark.kind];
+      const label = target ? names.get(mark.targetId) : mark.label;
+      if (mark.assetId !== assetId || !kinds.includes(mark.kind) || !label || mark.kind === "room") {
+        return [];
+      }
+      return [
+        {
+          id: `mark-${mark.kind}-${mark.targetId}`,
+          label,
+          kind: mark.kind,
+          detail: mark.detail,
+          position: mark.position,
+          polygon: mark.polygon,
+          target: target ? { [target]: mark.targetId } : {},
+          confidence: "verified" as const,
+        },
+      ];
+    });
+}
+
+const PLACES: MarkKind[] = ["building", "amenity", "feature"];
+
+/** Which building a model shows when its file is named after one. */
+function modelBuilding(label: string, buildings: StructureBuilding[]): StructureBuilding | undefined {
+  return buildings.length > 1
+    ? buildings.find((building) => label.toLowerCase().includes(building.name.toLowerCase()))
+    : undefined;
 }
 
 /** Rooms come only from plan labels and from images tied to this residence. */
-function buildRooms(residence: ModelResidence, plans: ModelPlan[], images: ModelImage[]) {
+function buildRooms(
+  residence: ModelResidence,
+  plans: ModelPlan[],
+  images: ModelImage[],
+  marks: ReturnType<typeof markedHotspots>,
+) {
   const rooms: Room[] = [];
   const scenes: Scene[] = [];
   const planRooms = new Map<string, string>();
+  const panoramas = new Map<string, string>();
   const used = new Set<string>();
   const unique = (name: string) => {
     const base = slugId(residence.id, name);
@@ -110,7 +148,8 @@ function buildRooms(residence: ModelResidence, plans: ModelPlan[], images: Model
     }),
   );
 
-  for (const image of images) {
+  // Ordinary pictures settle the rooms first, so a panorama joins the room it was taken in.
+  for (const image of images.toSorted((a, b) => Number(Boolean(a.projection)) - Number(Boolean(b.projection)))) {
     const kind = image.roomKind ?? "other";
     const label = (image.label ?? "").toLowerCase();
     const sameKind = rooms.filter((room) => room.kind === kind && kind !== "other");
@@ -118,22 +157,30 @@ function buildRooms(residence: ModelResidence, plans: ModelPlan[], images: Model
       sameKind.find((candidate) => label.includes(candidate.name.toLowerCase())) ??
       (sameKind.length === 1 ? sameKind[0] : undefined) ??
       add(image.roomName ?? image.label ?? "Interior", kind);
-    room.galleryAssetIds.push(image.assetId);
+    if (!image.projection) {
+      room.galleryAssetIds.push(image.assetId);
+    } else if (!panoramas.has(room.id)) {
+      panoramas.set(room.id, image.assetId);
+    }
   }
 
   for (const room of rooms) {
+    const panoramaAssetId = panoramas.get(room.id);
     scenes.push(
       scene({
         id: room.sceneId,
         type: "room",
         title: room.name,
         mediaAssetId: room.galleryAssetIds[0],
+        hotspots: marks(room.galleryAssetIds[0], ["feature"]),
+        panoramaAssetId,
+        panoramaHotspots: panoramaAssetId ? marks(panoramaAssetId, ["feature"]) : undefined,
         residenceId: residence.id,
         roomId: room.id,
       }),
     );
   }
-  return { rooms, scenes, planRooms };
+  return { rooms, scenes, planRooms, panoramas };
 }
 
 export function assembleShowroom(model: PropertyModel, identity: AssembleIdentity): ShowroomConfig {
@@ -141,10 +188,22 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
   const name = facts.name?.value ?? identity.fallbackName;
   const templateId = chooseTemplate(model);
   const visible = model.images.filter((image) => !image.hidden);
-  const hero = visible.find((image) => image.assetId === model.coverAssetId) ?? heroImage(visible);
-  const levels = [...new Set(model.residences.flatMap((residence) => (residence.level === undefined ? [] : [residence.level])))].sort((a, b) => a - b);
-  const buildingId = "building-main";
-  const hasFloors = levels.length > 0;
+  const buildings = buildingsOf(model, name);
+  const floors = buildings.flatMap((building) => building.floors);
+  const hasFloors = floors.length > 0;
+  const marks = markedHotspots(model, buildings);
+  const hero = openingImage(model, buildings);
+  const usedAssets = new Set<string>(hero ? [hero.assetId] : []);
+
+  const models = model.models.map((file) => ({ file, building: modelBuilding(file.label, buildings) }));
+  const sceneModel = (building: StructureBuilding | undefined): Scene["model"] => {
+    const file = models.find((entry) => entry.building === building)?.file;
+    if (!file) {
+      return undefined;
+    }
+    usedAssets.add(file.assetId);
+    return { assetId: file.assetId, nodes: matchParts(file.nodes, buildings, model) };
+  };
 
   const residences: ShowroomConfig["residences"] = [];
   const rooms: Room[] = [];
@@ -152,21 +211,27 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
   const scenes: Scene[] = [
     scene({
       id: "scene-exterior",
-      type: "exterior",
+      type: buildings.length > 1 || hero?.category === "aerial" ? "development" : "exterior",
       title: name,
-      mediaAssetId: hero?.assetId,
+      mediaAssetId: hero?.projection ? undefined : hero?.assetId,
+      hotspots: hero?.projection ? [] : marks(hero?.assetId, PLACES),
+      panoramaAssetId: hero?.projection && hero.assetId,
+      panoramaHotspots: hero?.projection && marks(hero.assetId, PLACES),
+      model: sceneModel(undefined),
       transition: { type: "zoom", durationMs: 900 },
     }),
   ];
-  const usedAssets = new Set<string>(hero ? [hero.assetId] : []);
 
   for (const source of model.residences) {
     const plans = model.plans.filter((plan) => plan.residenceIds.includes(source.id));
     const images = visible.filter(
       (image) => image.category === "interior" && image.residenceIds.includes(source.id),
     );
-    const built = buildRooms(source, plans, images);
-    const pictured = new Set(built.rooms.filter((room) => room.galleryAssetIds.length > 0).map((room) => room.id));
+    const built = buildRooms(source, plans, images, marks);
+    const pictured = new Set(
+      built.rooms.filter((room) => room.galleryAssetIds.length > 0 || built.panoramas.has(room.id)).map((room) => room.id),
+    );
+    built.panoramas.forEach((assetId) => usedAssets.add(assetId));
     built.rooms.forEach((room) => room.galleryAssetIds.forEach((id) => usedAssets.add(id)));
 
     plans.forEach((plan, planIndex) => {
@@ -196,6 +261,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
                     label: room.name,
                     kind: "room" as const,
                     position: { x: room.x, y: room.y },
+                    polygon: room.polygon,
                     target: { roomId },
                     confidence: room.confidence === "uncertain" ? ("suggested" as const) : ("verified" as const),
                   },
@@ -208,10 +274,11 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
 
     rooms.push(...built.rooms);
     scenes.push(...built.scenes);
+    const floor = floors.find((entry) => entry.residenceIds.includes(source.id));
     residences.push({
       id: source.id,
-      buildingId: hasFloors && source.level !== undefined ? buildingId : undefined,
-      floorId: source.level === undefined ? undefined : `floor-${source.level}`,
+      buildingId: floor?.buildingId,
+      floorId: floor?.id,
       unitNumber: source.unitNumber,
       name: source.name,
       typeLabel: source.typeLabel,
@@ -229,13 +296,48 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
     });
   }
 
-  if (residences.length > 0) {
+  const placed = buildings.filter((building) => building.floors.length > 0);
+  for (const building of placed) {
+    const image = buildingImage(model, building, buildings);
+    if (image) {
+      usedAssets.add(image.assetId);
+    }
+    const targets = new Set([...building.floors.map((floor) => floor.id), ...building.residenceIds]);
+    scenes.push(
+      scene({
+        id: buildings.length > 1 ? `scene-${building.id}` : "scene-residences",
+        type: "floor_explorer",
+        title: buildings.length > 1 ? building.name : "Select a floor",
+        buildingId: building.id,
+        mediaAssetId: image?.projection ? undefined : image?.assetId,
+        hotspots: marks(image?.assetId, ["floor", "residence"]).filter(({ target }) =>
+          targets.has(target.floorId ?? target.residenceId ?? ""),
+        ),
+        model: buildings.length > 1 ? sceneModel(building) : undefined,
+      }),
+    );
+  }
+  if (residences.length > 0 && placed.length === 0) {
     scenes.push(
       scene({
         id: "scene-residences",
-        type: hasFloors ? "floor_explorer" : "residence_selector",
-        title: hasFloors ? "Select a floor" : "Select a residence",
-        mediaAssetId: hero?.assetId,
+        type: "residence_selector",
+        title: "Select a residence",
+        mediaAssetId: hero?.projection ? undefined : hero?.assetId,
+      }),
+    );
+  }
+
+  const sitePlan = visible.find((image) => image.category === "master_plan");
+  if (sitePlan) {
+    usedAssets.add(sitePlan.assetId);
+    scenes.push(
+      scene({
+        id: "scene-site-map",
+        type: "site_map",
+        title: "Site plan",
+        mediaAssetId: sitePlan.assetId,
+        hotspots: marks(sitePlan.assetId, ["building", "floor", "residence", "amenity"]),
       }),
     );
   }
@@ -245,8 +347,11 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
     const imageAssetId =
       entry.imageAssetId && visibleIds.has(entry.imageAssetId) ? entry.imageAssetId : undefined;
     const amenity = { ...entry, imageAssetId };
-    if (imageAssetId) {
-      usedAssets.add(imageAssetId);
+    const panoramaAssetId = visible.find(
+      (image) => image.projection && image.category === "amenity" && slugId("amenity", image.label ?? "") === entry.id,
+    )?.assetId;
+    for (const id of [imageAssetId, panoramaAssetId]) {
+      if (id) usedAssets.add(id);
     }
     scenes.push(
       scene({
@@ -254,6 +359,9 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
         type: "amenity",
         title: amenity.name,
         mediaAssetId: amenity.imageAssetId,
+        hotspots: marks(amenity.imageAssetId, ["feature"]),
+        panoramaAssetId,
+        panoramaHotspots: panoramaAssetId ? marks(panoramaAssetId, ["feature"]) : undefined,
         amenityId: amenity.id,
       }),
     );
@@ -277,7 +385,9 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
         id: `scene-gallery-${image.assetId}`,
         type: "gallery",
         title: image.roomName ?? image.label ?? (image.category === "exterior" ? "Exterior" : name),
-        mediaAssetId: image.assetId,
+        ...(image.projection
+          ? { panoramaAssetId: image.assetId, panoramaHotspots: marks(image.assetId, PLACES) }
+          : { mediaAssetId: image.assetId, hotspots: marks(image.assetId, PLACES) }),
       }),
     );
   }
@@ -288,12 +398,17 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
   }
   const plansByAsset = new Map(model.plans.map((plan) => [plan.assetId, plan]));
   const imagesByAsset = new Map(model.images.map((image) => [image.assetId, image]));
-  const assets: MediaAsset[] = [...usedAssets].map((id) => {
+  const filesByAsset = new Map(model.models.map((file) => [file.assetId, file]));
+  const assets: MediaAsset[] = [...usedAssets].map((id): MediaAsset => {
+    const file = filesByAsset.get(id);
+    if (file) {
+      return { id, kind: "model_3d", src: assetUrl(id), alt: `3D model of ${name}`, mimeType: file.mimeType };
+    }
     const plan = plansByAsset.get(id);
     const image = imagesByAsset.get(id);
     return {
       id,
-      kind: plan ? "floor_plan" : ASSET_KIND[image?.category ?? "unknown"],
+      kind: plan ? "floor_plan" : image?.projection ? "panorama" : ASSET_KIND[image?.category ?? "unknown"],
       src: assetUrl(id),
       alt: plan ? (plan.label ?? `${name} floor plan`) : image ? altText(image, name) : name,
       width: plan?.width ?? image?.width,
@@ -331,15 +446,13 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
     description: facts.description?.value,
     assets,
     buildings: hasFloors
-      ? [{ id: buildingId, name, floorIds: levels.map((level) => `floor-${level}`) }]
+      ? buildings.map((building) => ({
+          id: building.id,
+          name: building.name,
+          floorIds: building.floors.map((floor) => floor.id),
+        }))
       : [],
-    floors: levels.map((level) => ({
-      id: `floor-${level}`,
-      buildingId,
-      level,
-      label: levelLabel(level),
-      residenceIds: model.residences.filter((residence) => residence.level === level).map((residence) => residence.id),
-    })),
+    floors,
     residences,
     rooms,
     floorPlans,
