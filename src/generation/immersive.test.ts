@@ -55,6 +55,23 @@ function glb(document: object): Uint8Array {
   return new Uint8Array(Buffer.concat([header, json]));
 }
 
+describe("open spaces", () => {
+  it("show a picture of any room they combine, and never one they do not mention", () => {
+    const rooms = (name: string, kind: string) => {
+      const config = assembleShowroom(
+        model({
+          residences: [{ ...home("1A", 1), rooms: [{ name, kind }] }, home("2A", 2)],
+          images: [image("front", "exterior"), image("cooking", "interior", { label: "Kitchen", roomKind: "kitchen", roomName: "Kitchen" })],
+        }),
+        identity,
+      );
+      return config.rooms.filter((room) => room.name === name).map((room) => [room.galleryAssetIds, room.representative]);
+    };
+    assert.deepEqual(rooms("Kitchen & dining", "dining"), [[["cooking"], true]]);
+    assert.deepEqual(rooms("Dining", "dining"), [[[], undefined]]);
+  });
+});
+
 describe("developments with several buildings", () => {
   it("opens on the whole site and gives each building its own floors and picture", () => {
     const config = assembleShowroom(model(twoBuildings), identity);

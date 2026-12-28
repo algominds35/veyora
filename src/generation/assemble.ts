@@ -124,9 +124,16 @@ function modelBuilding(label: string, buildings: StructureBuilding[]): Structure
 
 const sleeps = (kind: Room["kind"]) => kind === "bedroom" || kind === "primary_bedroom";
 
+/** An open space such as "Kitchen & dining" is several rooms in one, and a picture of any of them shows it. */
+const OPEN_SPACES: Room["kind"][] = ["living", "dining", "kitchen"];
+
 /** Pictures of this kind of room that the material does not tie to any home. */
 function representativesFor(room: Room, images: ModelImage[]): ModelImage[] {
   const named = room.name.toLowerCase();
+  if (OPEN_SPACES.includes(room.kind)) {
+    const parts = OPEN_SPACES.filter((kind) => kind === room.kind || named.includes(kind));
+    return images.filter((image) => image.roomKind && parts.includes(image.roomKind));
+  }
   const matches = images.filter((image) =>
     room.kind === "other"
       ? image.roomKind === "other" && named.includes((image.roomName ?? "\n").toLowerCase())
