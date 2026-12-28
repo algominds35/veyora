@@ -11,7 +11,7 @@ import urllib.request
 ROOT = sys.argv[1]
 MODELS = ["ceramic_vase_01", "anthurium_botany_01", "calathea_orbifolia_01", "shrub_02", "pachira_aquatica_01", "island_tree_02"]
 TEXTURES = ["marble_01", "oak_veneer_01", "poly_wool_herringbone"]
-SKY = "small_harbour_sunset"
+SKIES = ["small_harbour_sunset", "stierberg_sunrise"]
 
 
 def fetch(url):
@@ -42,8 +42,12 @@ def texture(name):
         save(entry[kind]["2k"]["jpg"]["url"], name, f"{kind}.jpg")
 
 
+def sky(name):
+    save(files(name)["hdri"]["4k"]["hdr"]["url"], f"{name}.hdr")
+
+
 with concurrent.futures.ThreadPoolExecutor(6) as pool:
     jobs = [pool.submit(model, name) for name in MODELS] + [pool.submit(texture, name) for name in TEXTURES]
-    jobs.append(pool.submit(lambda: save(files(SKY)["hdri"]["4k"]["hdr"]["url"], f"{SKY}.hdr")))
+    jobs += [pool.submit(sky, name) for name in SKIES]
     for job in jobs:
         job.result()

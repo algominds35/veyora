@@ -35,7 +35,7 @@ export function ShowroomHeader({
       className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-4 py-3.5 @3xl:gap-6 @3xl:px-8 @3xl:py-5 [&_button]:pointer-events-auto ${onPaper ? "text-ink" : "text-paper"}`}
     >
       <div className="min-w-0">
-        <button type="button" onClick={onHome} className="block text-sm tracking-[0.24em]">
+        <button type="button" onClick={onHome} className="block text-left text-xs leading-5 tracking-[0.16em] @3xl:text-sm @3xl:tracking-[0.24em]">
           {wordmark}
         </button>
         {notice ? (

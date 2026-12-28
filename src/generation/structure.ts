@@ -45,7 +45,7 @@ const ofCategory = (images: ModelImage[], category: ModelImage["category"]) =>
   images.filter((image) => image.category === category);
 
 function marksOn(model: PropertyModel, image: ModelImage, kinds: MarkKind[]) {
-  return model.marks.filter((mark) => mark.assetId === image.assetId && kinds.includes(mark.kind));
+  return model.marks.filter((mark) => !mark.suggested && mark.assetId === image.assetId && kinds.includes(mark.kind));
 }
 
 /** The picture a showroom opens with: the customer's choice, then the one that shows most of the site. */

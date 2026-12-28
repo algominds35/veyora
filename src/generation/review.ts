@@ -210,6 +210,21 @@ export function reviewModel(model: PropertyModel): ReviewItem[] {
     }
   }
 
+  for (const image of images) {
+    const count = model.marks.filter((mark) => mark.suggested && mark.assetId === image.assetId).length;
+    if (count > 0) {
+      items.push({
+        id: `marks-suggested-${image.assetId}`,
+        level: "confirm",
+        area: "images",
+        title: `Check what was marked on “${image.label ?? "this picture"}”`,
+        detail: `Image analysis suggested ${count} ${count === 1 ? "place" : "places"}. Buyers see ${count === 1 ? "it" : "them"} once you approve.`,
+        source: image.source,
+        target: { type: "marks", assetId: image.assetId },
+      });
+    }
+  }
+
   const buildings = buildingsOf(model, facts.name?.value ?? "");
   const parts = model.models.flatMap((file) => matchParts(file.nodes, buildings, model));
   for (const file of model.models) {

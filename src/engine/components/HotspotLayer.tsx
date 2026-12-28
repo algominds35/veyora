@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { projectNormalizedPoint, regionBounds } from "../geometry";
+import { clearOf, projectNormalizedPoint, regionBounds, type Rect } from "../geometry";
 import { hoverHandlers } from "../hover";
 import type { Hotspot, Point } from "../schema";
 import { AvailabilityDot } from "./AvailabilityDot";
@@ -91,7 +91,10 @@ export function HotspotLabels({
   frame,
   still,
   caption,
+  texts = [],
 }: HotspotHandlers & {
+  /** Where the page has text over the picture, which labels keep clear of. */
+  texts?: Rect[];
   frame: StageFrame;
   still: boolean;
   caption: (hotspot: Hotspot) => HotspotCaption;
@@ -176,7 +179,9 @@ export function HotspotLabels({
     const held =
       (hotspot.kind === "building" || hotspot.kind === "amenity") &&
       end.x > EDGE * 4 && start.x < container.width - EDGE * 4 && point.y > 0 && point.y < container.height;
-    const style = place(point.x, point.y, "translate(-50%, -50%)");
+    const width = Math.max(title.length * 9, (detail?.length ?? 0) * 6.5) + 60;
+    const spot = held ? clearOf(point, { width, height: 48 }, texts) : point;
+    const style = place(spot.x, spot.y, "translate(-50%, -50%)");
 
     return (
       <HotspotPill
@@ -193,7 +198,7 @@ export function HotspotLabels({
           held
             ? {
                 ...style,
-                transform: `translate(clamp(${EDGE}px, ${point.x}px - 50%, ${container.width - EDGE}px - 100%), ${point.y}px) translateY(-50%)`,
+                transform: `translate(clamp(${EDGE}px, ${spot.x}px - 50%, ${container.width - EDGE}px - 100%), ${spot.y}px) translateY(-50%)`,
               }
             : style
         }

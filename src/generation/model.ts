@@ -101,7 +101,7 @@ export const planRoomSchema = z.object({
 
 export const markKindSchema = z.enum(["building", "floor", "residence", "amenity", "room", "feature"]);
 
-/** Something the customer pointed out on one of their pictures, which buyers can then select there. */
+/** Something pointed out on a picture, which buyers can then select there. */
 export const markSchema = z.object({
   assetId: z.string().min(1),
   kind: markKindSchema,
@@ -111,6 +111,8 @@ export const markSchema = z.object({
   detail: z.string().min(1).optional(),
   position: pointSchema,
   polygon: z.array(pointSchema).min(3).max(60).optional(),
+  /** Proposed by image analysis and not yet checked by the customer, so buyers do not see it. */
+  suggested: z.boolean().optional(),
 });
 
 /** A 3D model file and the names of its parts, which tie them to floors and residences. */

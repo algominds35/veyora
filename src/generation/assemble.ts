@@ -31,7 +31,7 @@ export function chooseTemplate(model: PropertyModel): TemplateId {
   const score = (pattern: RegExp) => (text.match(pattern) ?? []).length;
   const levels = new Set(model.residences.map((residence) => residence.level).filter((level) => level !== undefined)).size;
   const coastal = score(/\b(?:sea|bay|coast\w*|costa|beach|harbou?r|marina|waterfront|island|cala|riviera|villas?|resort)\b/gi);
-  const urban = score(/\b(?:street|row|avenue|square|city|london|new york|paris|mansion block|tower|downtown|brick)\b/gi) + (levels >= 4 ? 2 : 0);
+  const urban = score(/\b(?:street|row|avenue|square|city|london|new york|paris|mansion block|tower|downtown|brick)\b/gi) + (levels >= 6 ? 2 : 0);
   const modern = score(/\b(?:contemporary|minimal\w*|modern\w*|glass|concrete)\b/gi);
   const ranked = (
     [
@@ -75,7 +75,7 @@ const MARK_TARGETS: Partial<Record<MarkKind, keyof HotspotTarget>> = {
   amenity: "amenityId",
 };
 
-/** Turns what the customer marked into hotspots. A mark whose subject has since been removed is left out. */
+/** Turns marks into hotspots. A mark whose subject has since been removed is left out. */
 function markedHotspots(model: PropertyModel, buildings: StructureBuilding[]) {
   const names = new Map<string, string>([
     ...buildings.map((building) => [building.id, building.name] as const),
@@ -99,7 +99,7 @@ function markedHotspots(model: PropertyModel, buildings: StructureBuilding[]) {
           position: mark.position,
           polygon: mark.polygon,
           target: target ? { [target]: mark.targetId } : {},
-          confidence: "verified" as const,
+          confidence: mark.suggested ? ("suggested" as const) : ("verified" as const),
         },
       ];
     });

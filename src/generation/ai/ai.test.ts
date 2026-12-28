@@ -69,7 +69,7 @@ describe("checking AI answers against the document", () => {
 
   it("keeps a caption's classification over a visual guess", () => {
     const image = { assetId: "i", category: "interior" as const, residenceIds: [], source: source(1), confidence: "supported" as const };
-    const reading = { imageId: "i", category: "exterior" as const, roomKind: null, description: "x", certain: true, planRooms: [] };
+    const reading = { imageId: "i", category: "exterior" as const, roomKind: null, description: "x", certain: true, planRooms: [], outlines: [], features: [] };
     assert.equal(mergeImageReadings([image], [reading])[0]!.category, "interior");
   });
 });
@@ -118,7 +118,7 @@ describe("OpenAI requests", () => {
 
   it("ignores images it was not asked about", async () => {
     const analyst = new OpenAiAnalyst("key", "test-model", url, 1);
-    const image = { category: "exterior", roomKind: null, description: "", certain: true, planRooms: [] };
+    const image = { category: "exterior", roomKind: null, description: "", certain: true, planRooms: [], outlines: [], features: [] };
     replies.push(answer({ images: [{ imageId: "one", ...image }, { imageId: "other", ...image }] }));
     const readings = await analyst.readImages([{ id: "one", context: "", jpeg: Buffer.from("x") }]);
     assert.deepEqual(readings.map((reading) => reading.imageId), ["one"]);

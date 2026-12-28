@@ -14,6 +14,7 @@ import {
 } from "./model";
 import { residenceIdentity, residenceKey, unitKey } from "./rules/residences";
 import { buildingsOf } from "./structure";
+import { markGroup } from "./suggestions";
 
 const factField = z.enum(
   Object.keys(propertyFactsSchema.shape) as [
@@ -79,6 +80,7 @@ export const correctionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("set_cover"), assetId: z.string() }),
   z.object({ type: z.literal("set_plan"), assetId: z.string(), residenceIds: ids }),
   z.object({ type: z.literal("set_marks"), assetId: z.string(), marks: z.array(markInputSchema).min(1).max(200) }),
+  z.object({ type: z.literal("confirm_marks"), assetId: z.string() }),
   z.object({ type: z.literal("remove_mark"), assetId: z.string(), kind: markKindSchema, targetId: z.string() }),
   z.object({ type: z.literal("add_amenity"), name: z.string().trim().min(2).max(80) }),
   z.object({ type: z.literal("remove_amenity"), id: z.string() }),
@@ -387,9 +389,15 @@ export function applyCorrection(
       }
       return { ...model, marks: [...marks.values()] };
     }
+    case "confirm_marks":
+      return {
+        ...model,
+        marks: model.marks.map((mark) => (mark.assetId === correction.assetId ? { ...mark, suggested: undefined } : mark)),
+      };
     case "remove_mark":
       return {
         ...model,
+        removed: correction.kind === "room" ? model.removed : [...without(model.removed, markGroup(correction)), markGroup(correction)],
         marks: model.marks.filter((mark) => markKey(mark) !== markKey(correction)),
         plans:
           correction.kind === "room"

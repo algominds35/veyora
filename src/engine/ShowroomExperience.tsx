@@ -15,7 +15,7 @@ import { SceneTransition, type Movement } from "./components/SceneTransition";
 import { ShowroomHeader } from "./components/ShowroomHeader";
 import { hasMap, MapDialog, MiniMap } from "./components/ShowroomMap";
 import { floorAvailability, floorMarker, floorSummary, formatArea } from "./format";
-import { projectNormalizedPoint } from "./geometry";
+import { projectNormalizedPoint, type Rect } from "./geometry";
 import { indexShowroom } from "./index-config";
 import {
   floorsOf,
@@ -72,6 +72,33 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
   const webgl = useWebgl();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<StageFrame | null>(null);
+  const [texts, setTexts] = useState<Rect[]>([]);
+  /** On a wide screen the overview is written over the picture, so its labels have to know where. */
+  const measureTexts = useCallback(
+    (section: HTMLElement | null) => {
+      if (!section || !wide) {
+        return;
+      }
+      const observer = new ResizeObserver(() => {
+        const origin = scrollerRef.current!.getBoundingClientRect();
+        const range = document.createRange();
+        setTexts(
+          [...section.children].map((child) => {
+            range.selectNodeContents(child);
+            const { left, top, right, bottom } = range.getBoundingClientRect();
+            return { left: left - origin.left, top: top - origin.top, right: right - origin.left, bottom: bottom - origin.top };
+          }),
+        );
+      });
+      observer.observe(section);
+      observer.observe(scrollerRef.current!);
+      return () => {
+        observer.disconnect();
+        setTexts([]);
+      };
+    },
+    [wide],
+  );
   const keepFrame = useCallback((frame: StageFrame) => {
     frameRef.current = frame;
   }, []);
@@ -322,7 +349,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
         {(frame, still) => (
           <>
             {shade}
-            <HotspotLabels hotspots={hotspots} {...labels} activeId={activeId ?? featureId} frame={frame} still={still} />
+            <HotspotLabels hotspots={hotspots} {...labels} activeId={activeId ?? featureId} frame={frame} still={still} texts={view.kind === "exterior" ? texts : undefined} />
           </>
         )}
       </SceneStage>
@@ -424,7 +451,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
 
           <ShowroomHeader
             wordmark={config.branding.wordmark}
-            notice={config.specs.fictionalNotice ?? shortNote}
+            notice={config.specs.fictionalNotice ?? (wide ? shortNote : undefined)}
             items={navigation}
             onHome={() => show({ kind: "exterior" })}
             onMap={mapped ? () => setMapOpen(true) : undefined}
@@ -462,7 +489,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
             {feature ? <FeatureCard feature={feature} onClose={() => setFeatureId(null)} /> : null}
 
             {view.kind === "exterior" ? (
-              <section className="@5xl:max-w-md">
+              <section ref={measureTexts} className="@5xl:max-w-md">
                 {config.specs.locationLabel ? <p className="text-sm opacity-85">{config.specs.locationLabel}</p> : null}
                 <Title className="mt-2 font-serif text-[2.75rem] leading-[0.98] tracking-[-0.01em] text-balance">
                   {config.branding.displayName}
@@ -510,7 +537,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                       : "Select any floor on the building to look inside."}
                   </p>
                 ) : null}
-                {disclaimer && !shortNote ? (
+                {disclaimer && !(wide && shortNote) ? (
                   <p className="mt-4 line-clamp-3 max-w-xs text-[12px] leading-4 opacity-75">{disclaimer}</p>
                 ) : null}
               </section>
