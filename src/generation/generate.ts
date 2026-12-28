@@ -26,7 +26,7 @@ import { openPdf, type PdfReader } from "./pdf/read-pdf";
 import { isBorneOut } from "./rules/claims";
 import { readFacts } from "./rules/facts";
 import {
-  amenityFromImage,
+  amenitiesFromImages,
   bestEvidence,
   describeImage,
   looksLikePlanPage,
@@ -607,14 +607,9 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
       }),
     );
 
-    // Ordinary pictures come first, so a panorama of the same amenity adds to it.
-    const pictured = uniqueBy(
-      images
-        .toSorted((a, b) => Number(Boolean(a.projection)) - Number(Boolean(b.projection)))
-        .map(amenityFromImage)
-        .filter((amenity) => amenity !== null),
-      (amenity) => amenity.id,
-    );
+    // A picture the material names is sure to show it. Otherwise the clearest one is used.
+    const clarity = new Map(evidence.map((item) => [item.assetId, named.has(item.assetId) ? 1 : (item.recognition?.likelihood ?? 0)]));
+    const pictured = amenitiesFromImages(images, (image) => clarity.get(image.assetId) ?? 0);
     const picturedIds = new Set(pictured.map((amenity) => amenity.id));
     amenities = uniqueBy(
       [...pictured, ...amenities.filter((amenity) => !picturedIds.has(amenity.id))],

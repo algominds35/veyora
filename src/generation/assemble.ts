@@ -440,7 +440,9 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
   });
 
   // Images with no established residence still show, without claiming one.
-  for (const image of visible) {
+  // The property comes before the area around it.
+  const isAround = (image: ModelImage) => Number(image.category === "surroundings");
+  for (const image of visible.toSorted((a, b) => isAround(a) - isAround(b))) {
     if (usedAssets.has(image.assetId) || ["logo", "unknown", "floor_plan"].includes(image.category)) {
       continue;
     }

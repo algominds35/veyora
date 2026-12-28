@@ -136,7 +136,7 @@ export function describeImage(evidence: MediaEvidence, residences: ModelResidenc
   };
 }
 
-export function amenityFromImage(image: ModelImage): ModelAmenity | null {
+function amenityFromImage(image: ModelImage): ModelAmenity | null {
   if (image.category !== "amenity" || !image.label) {
     return null;
   }
@@ -147,6 +147,21 @@ export function amenityFromImage(image: ModelImage): ModelAmenity | null {
     source: image.source,
     confidence: image.confidence,
   };
+}
+
+/** One amenity for each name, in the order of the material, with the picture that shows it best. */
+export function amenitiesFromImages(images: ModelImage[], clarity: (image: ModelImage) => number): ModelAmenity[] {
+  // A panorama only adds to an ordinary picture of the same amenity.
+  const rank = (image: ModelImage) => (image.projection ? -1 : clarity(image));
+  const best = new Map<string, { amenity: ModelAmenity; rank: number }>();
+  for (const image of images) {
+    const amenity = amenityFromImage(image);
+    const known = amenity && best.get(amenity.id);
+    if (amenity && (!known || rank(image) > known.rank)) {
+      best.set(amenity.id, { amenity, rank: rank(image) });
+    }
+  }
+  return [...best.values()].map(({ amenity }) => amenity);
 }
 
 const BULLET = /^[•·\-–—*▪]\s*/;

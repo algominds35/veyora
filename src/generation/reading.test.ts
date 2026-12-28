@@ -7,7 +7,7 @@ import { readFacts } from "./rules/facts";
 import { isBorneOut } from "./rules/claims";
 import { readHomeSheets } from "./rules/home-sheets";
 import { SUBJECTS } from "./vision/subjects";
-import { readAmenityList, describeImage, mergeInventory, residencesIn } from "./rules/media";
+import { amenitiesFromImages, readAmenityList, describeImage, mergeInventory, residencesIn } from "./rules/media";
 import { readDetailLine, readResidences } from "./rules/residences";
 import { parseArea, parseMoney, parseNumber, roomLabel } from "./vocabulary";
 
@@ -150,6 +150,15 @@ describe("reading schedules and plans", () => {
     const items = ["Integrated oven with extractor hood set in", "Bespoke black shelving beside the window", "New homes for sale in London this year"];
     assert.equal(place(items), "London");
     assert.equal(place(["The two towers are located in the lively", "Harbour Point, ten minutes from the airport", "Life at Harbour Point, in the heart of Dubai"]), "Harbour Point, Dubai");
+  });
+
+  it("shows an amenity with the clearest of its pictures", () => {
+    const pool = (assetId: string, likelihood: number, projection?: "equirectangular") => ({
+      ...describeImage({ assetId, source: file, recognition: { ...SUBJECTS.pool, certain: true, likelihood } }, []), projection,
+    });
+    const clarity = { sunset: 0.4, water: 0.9, around: 1 };
+    const list = amenitiesFromImages([pool("sunset", 0.4), pool("water", 0.9), pool("around", 1, "equirectangular")], (image) => clarity[image.assetId as keyof typeof clarity]);
+    assert.deepEqual(list.map((amenity) => amenity.imageAssetId), ["water"]);
   });
 
   it("does not take a museum nearby for a room", () => {
