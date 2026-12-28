@@ -11,12 +11,14 @@ export type Segment = {
 
 export type Box = { x: number; y: number; width: number; height: number };
 
+export type PagePicture = { id: string; box: Box };
+
 export type PageLayout = {
   number: number;
   width: number;
   height: number;
   segments: Segment[];
-  images: Array<{ id: string; box: Box }>;
+  images: PagePicture[];
 };
 
 /**
@@ -157,19 +159,24 @@ export function columnBelow(segments: Segment[], start: Segment, maxGap = 2.4): 
   return column;
 }
 
-/** Text blocks with the same left edge, size and line spacing. */
+/** Text blocks with the same left edge or the same middle, and even line spacing. */
 export function paragraphsOf(segments: Segment[]): Segment[] {
   const paragraphs: Segment[] = [];
+  const middle = (segment: Segment) => segment.x + segment.width / 2;
   for (const segment of [...segments].sort((a, b) => a.y - b.y || a.x - b.x)) {
     const paragraph = paragraphs.findLast((candidate) => {
       const gap = segment.y - (candidate.y + candidate.height);
       return (
-        Math.abs(candidate.x - segment.x) < 3 && gap > -2 && gap < segment.height * 0.95
+        (Math.abs(candidate.x - segment.x) < 3 || Math.abs(middle(candidate) - middle(segment)) < 3) &&
+        gap > -2 &&
+        gap < segment.height * 1.3
       );
     });
     if (paragraph) {
       paragraph.text = `${paragraph.text} ${segment.text}`;
-      paragraph.width = Math.max(paragraph.width, segment.width);
+      const right = Math.max(paragraph.x + paragraph.width, segment.x + segment.width);
+      paragraph.x = Math.min(paragraph.x, segment.x);
+      paragraph.width = right - paragraph.x;
       paragraph.height = segment.y + segment.height - paragraph.y;
     } else {
       paragraphs.push({ ...segment });
@@ -248,9 +255,20 @@ export function headingOf(page: PageLayout): Segment | null {
   return largest.height >= body * 1.3 || page.segments.length <= 3 ? largest : null;
 }
 
+const NOT_A_CAPTION =
+  /^[\d\s|/–-]+$|©|\bwww\.|@|\b(?:indicative|illustrative|illustration purposes|computer[-\s]generated|artist[’']?s? impression|subject to change|not to scale|all rights reserved|page \d+)\b/i;
+
+/** Short text beside a picture that names what it shows. Page numbers and legal lines are neither. */
 export function captionFor(page: PageLayout, image: Box): string | null {
   const candidates = page.segments
-    .filter((segment) => overlapX(segment, image) > 0 && segment.height <= 16 && segment.text.length <= 90)
+    .filter(
+      (segment) =>
+        overlapX(segment, image) > 0 &&
+        segment.height <= 16 &&
+        segment.text.length <= 90 &&
+        /^[\p{Lu}\d“"‘]/u.test(segment.text) &&
+        !NOT_A_CAPTION.test(segment.text),
+    )
     .map((segment) => {
       const below = segment.y - (image.y + image.height);
       const above = image.y - (segment.y + segment.height);

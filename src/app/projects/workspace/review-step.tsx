@@ -87,6 +87,50 @@ function useDisclosure() {
   });
 }
 
+/** Small pictures that open their editor when chosen. */
+function PictureGrid({
+  model,
+  items,
+  correct,
+}: {
+  model: PropertyModel;
+  items: Array<{ assetId: string; label?: string; hidden?: boolean }>;
+  correct: Correct;
+}) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const image = model.images.find((entry) => entry.assetId === selected);
+  const plan = model.plans.find((entry) => entry.assetId === selected);
+  return (
+    <div className="space-y-4">
+      {image ? <ImageEditor key={image.assetId} model={model} image={image} correct={correct} /> : null}
+      {plan ? <PlanEditor key={plan.assetId} model={model} plan={plan} correct={correct} /> : null}
+      <ul className="grid grid-cols-3 gap-2">
+        {items.map((entry) => (
+          <li key={entry.assetId}>
+            <button
+              type="button"
+              aria-pressed={selected === entry.assetId}
+              aria-label={entry.label ?? "Image without a caption"}
+              onClick={() => setSelected(entry.assetId === selected ? null : entry.assetId)}
+              className={`block w-full overflow-hidden rounded-sm border-2 ${
+                selected === entry.assetId ? "border-accent" : "border-transparent"
+              } ${entry.hidden ? "opacity-40" : ""}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/assets/${entry.assetId}?size=thumbnail`}
+                alt=""
+                loading="lazy"
+                className="aspect-[4/3] w-full bg-stone/50 object-cover"
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function ItemEditor({
   item,
   model,
@@ -109,6 +153,12 @@ function ItemEditor({
   if (target.type === "plan") {
     const plan = model.plans.find((entry) => entry.assetId === target.assetId);
     return plan ? <PlanEditor model={model} plan={plan} correct={correct} /> : null;
+  }
+  if (target.type === "images") {
+    return <PictureGrid model={model} items={model.images.filter((entry) => target.ids.includes(entry.assetId))} correct={correct} />;
+  }
+  if (target.type === "plans") {
+    return <PictureGrid model={model} items={model.plans.filter((entry) => target.ids.includes(entry.assetId))} correct={correct} />;
   }
   if (target.type === "marks") {
     return <MarksButton assetId={target.assetId} variant="primary">{item.level === "confirm" ? "Check on the picture" : "Mark this picture"}</MarksButton>;
@@ -321,46 +371,16 @@ function ResidencesTab({ model, correct }: { model: PropertyModel; correct: Corr
 }
 
 function ImagesTab({ model, correct }: { model: PropertyModel; correct: Correct }) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const image = model.images.find((entry) => entry.assetId === selected);
-  const plan = model.plans.find((entry) => entry.assetId === selected);
-  const grid = (items: Array<{ assetId: string; label?: string; hidden?: boolean }>) => (
-    <ul className="mt-2 grid grid-cols-3 gap-2">
-      {items.map((entry) => (
-        <li key={entry.assetId}>
-          <button
-            type="button"
-            aria-pressed={selected === entry.assetId}
-            aria-label={entry.label ?? "Image without a caption"}
-            onClick={() => setSelected(entry.assetId === selected ? null : entry.assetId)}
-            className={`block w-full overflow-hidden rounded-sm border-2 ${
-              selected === entry.assetId ? "border-accent" : "border-transparent"
-            } ${entry.hidden ? "opacity-40" : ""}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/api/assets/${entry.assetId}?size=thumbnail`}
-              alt=""
-              loading="lazy"
-              className="aspect-[4/3] w-full bg-stone/50 object-cover"
-            />
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
   return (
     <div className="space-y-6">
-      {image ? <ImageEditor key={image.assetId} model={model} image={image} correct={correct} /> : null}
-      {plan ? <PlanEditor key={plan.assetId} model={model} plan={plan} correct={correct} /> : null}
       <section>
-        <h2 className="text-[13px] text-muted">Images</h2>
-        {grid(model.images)}
+        <h2 className="mb-2 text-[13px] text-muted">Images</h2>
+        <PictureGrid model={model} items={model.images} correct={correct} />
       </section>
       {model.plans.length > 0 ? (
         <section>
-          <h2 className="text-[13px] text-muted">Floor plans</h2>
-          {grid(model.plans)}
+          <h2 className="mb-2 text-[13px] text-muted">Floor plans</h2>
+          <PictureGrid model={model} items={model.plans} correct={correct} />
         </section>
       ) : null}
     </div>

@@ -14,6 +14,7 @@ import type {
   RoomKind,
   Source,
 } from "@/generation/model";
+import { levelsIn, levelsLabel } from "@/generation/vocabulary";
 import { Button, Field, inputClass } from "@/ui/controls";
 import { MarksButton } from "./marks-editor";
 
@@ -168,13 +169,15 @@ function toNumber(text: string, field: NumberField, model: PropertyModel): numbe
     : value;
 }
 
+const levelsText = (levels: number[]) => (levelsLabel(levels) ?? "").replace(/^Floors? |^Ground floor$/, "").replace("ground", "0");
+
 function residenceDraft(residence: ModelResidence, model: PropertyModel) {
   const text = (value: number | undefined) => (value === undefined ? "" : String(value));
   return {
     name: residence.name,
     typeLabel: residence.typeLabel ?? "",
     building: residence.building ?? "",
-    level: text(residence.level),
+    level: residence.levels ? levelsText(residence.levels) : text(residence.level),
     bedrooms: text(residence.bedrooms),
     bathrooms: text(residence.bathrooms),
     interiorSqm: areaText(residence.interiorSqm, model),
@@ -211,6 +214,10 @@ export function ResidenceForm({
         patch[key] = values[key] || null;
       } else if (key === "name" || key === "typeLabel" || key === "building" || key === "currency" || key === "availability") {
         patch[key] = values[key].trim() || null;
+      } else if (key === "level") {
+        const levels = levelsIn(values.level);
+        patch.level = levels[0] ?? null;
+        if (levels.length > 1) patch.levels = levels;
       } else {
         patch[key] = toNumber(values[key], key, model);
       }
@@ -245,7 +252,7 @@ export function ResidenceForm({
         {input("name", "Name")}
         {input("typeLabel", "Type")}
         {input("building", "Building")}
-        {input("level", "Floor", true)}
+        {input("level", "Floor, or floors such as 2–12")}
         <Field label="Availability">
           <select
             value={values.availability}

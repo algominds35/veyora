@@ -1,21 +1,21 @@
 import path from "node:path";
 import sharp from "sharp";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
-import { isBroken, joinRuns, repairText, type Box, type PageLayout, type Segment } from "./layout";
+import { isBroken, joinRuns, repairText, type Box, type PageLayout, type PagePicture, type Segment } from "./layout";
+import { JOINED, joinPictures } from "./pictures";
 
 const MODULE_DIRECTORY = path.join(process.cwd(), "node_modules/pdfjs-dist");
-const MIN_IMAGE_WIDTH = 480;
-const MIN_PAGE_SHARE = 0.08;
 /** Larger pictures than this add download time and nothing a buyer can see. */
 const MAX_IMAGE_SIDE = 3200;
+const RENDERED_IMAGE_SIDE = 2600;
 /** Pages are measured as if their longest side were at most this many points, whatever they were designed at. */
 const MAX_PAGE_SIDE = 1200;
 
 export type PdfReader = {
   pageCount: number;
   readPage(pageNumber: number): Promise<PageLayout>;
-  /** The embedded picture at its original resolution, or null when it cannot be decoded. */
-  extractImage(pageNumber: number, imageId: string): Promise<Buffer | null>;
+  /** The embedded picture at its original resolution, or as it is drawn on the page when that is not possible. */
+  extractImage(pageNumber: number, image: PagePicture): Promise<Buffer | null>;
   renderPage(pageNumber: number, longestSide: number): Promise<Buffer>;
   close(): Promise<void>;
 };
@@ -93,9 +93,9 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
     verbosity: 0,
   }).promise;
 
-  async function findImages(page: PDFPageProxy, viewport: Matrix, pageArea: number) {
+  async function findImages(page: PDFPageProxy, viewport: Matrix, size: { width: number; height: number }) {
     const operators = await page.getOperatorList();
-    const images: PageLayout["images"] = [];
+    const images: Array<PagePicture & { pixels: number }> = [];
     const stack: Matrix[] = [];
     let current: Matrix = [1, 0, 0, 1, 0, 0];
     operators.fnArray.forEach((operation, index) => {
@@ -115,14 +115,12 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
         current = stack.pop() ?? current;
       } else if (operation === OPS.paintImageXObject) {
         const [id, width] = args as [string, number];
-        const box = boxOf(current, viewport);
-        const largeEnough = width >= MIN_IMAGE_WIDTH && box.width * box.height >= pageArea * MIN_PAGE_SHARE;
-        if (largeEnough && !images.some((image) => image.id === id)) {
-          images.push({ id, box });
+        if (!images.some((image) => image.id === id)) {
+          images.push({ id, box: boxOf(current, viewport), pixels: width });
         }
       }
     });
-    return images;
+    return joinPictures(images, size);
   }
 
   async function draw(pageNumber: number, longestSide: number, withoutText = false) {
@@ -196,23 +194,34 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfReader> {
         width: viewport.width,
         height: viewport.height,
         segments: repairText(joinRuns(visible), visible === runs ? [] : joinRuns(runs)),
-        images: await findImages(page, viewport.transform as Matrix, viewport.width * viewport.height),
+        images: await findImages(page, viewport.transform as Matrix, viewport),
       };
     },
 
-    async extractImage(pageNumber, imageId) {
+    async extractImage(pageNumber, { id, box }) {
       const page = await document.getPage(pageNumber);
-      const store = imageId.startsWith("g_") ? page.commonObjs : page.objs;
-      const image = await new Promise<DecodedImage | null>((resolve) => {
-        const timer = setTimeout(() => resolve(null), 15_000);
-        store.get(imageId, (value: DecodedImage | null) => {
-          clearTimeout(timer);
-          resolve(value);
-        });
-      });
-      return image
-        ? encodeImage(image, { rgb: ImageKind.RGB_24BPP, rgba: ImageKind.RGBA_32BPP })
-        : null;
+      const image = id.startsWith(JOINED)
+        ? null
+        : await new Promise<DecodedImage | null>((resolve) => {
+            const timer = setTimeout(() => resolve(null), 15_000);
+            (id.startsWith("g_") ? page.commonObjs : page.objs).get(id, (value: DecodedImage | null) => {
+              clearTimeout(timer);
+              resolve(value);
+            });
+          });
+      const encoded = image && (await encodeImage(image, { rgb: ImageKind.RGB_24BPP, rgba: ImageKind.RGBA_32BPP }));
+      if (encoded) {
+        return encoded;
+      }
+      const canvas = await draw(pageNumber, RENDERED_IMAGE_SIDE, true);
+      const scale = canvas.width / unitViewport(page).width;
+      const left = Math.max(0, Math.round(box.x * scale));
+      const top = Math.max(0, Math.round(box.y * scale));
+      const width = Math.min(canvas.width, Math.round((box.x + box.width) * scale)) - left;
+      const height = Math.min(canvas.height, Math.round((box.y + box.height) * scale)) - top;
+      return width < 2 || height < 2
+        ? null
+        : sharp(await canvas.encode("png")).extract({ left, top, width, height }).flatten({ background: "#ffffff" }).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
     },
 
     async renderPage(pageNumber, longestSide) {

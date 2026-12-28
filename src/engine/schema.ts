@@ -176,6 +176,8 @@ export const roomSchema = z.object({
   areaSqm: z.number().positive().optional(),
   sceneId: z.string().min(1),
   galleryAssetIds: z.array(z.string()).default([]),
+  /** The picture shows this kind of room in the development and may be of another home. */
+  representative: z.boolean().optional(),
 });
 
 export const floorPlanSchema = z.object({
@@ -190,6 +192,8 @@ export const residenceSchema = z.object({
   id: z.string().min(1),
   buildingId: z.string().min(1).optional(),
   floorId: z.string().min(1).optional(),
+  /** Said when the same home is offered on several floors, such as "Floors 2–25". */
+  floorsLabel: z.string().min(1).optional(),
   unitNumber: z.string().min(1),
   name: z.string().min(1),
   typeLabel: z.string().min(1).optional(),

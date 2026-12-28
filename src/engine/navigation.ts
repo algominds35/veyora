@@ -18,8 +18,9 @@ export type View =
   | { kind: "exterior" }
   | { kind: "floors"; buildingId?: string }
   | { kind: "residences"; floorId?: string }
-  | { kind: "plan"; residenceId: string; planId?: string }
-  | { kind: "room"; residenceId: string; roomId: string }
+  /** `floorId` is where the buyer came from, because one home can be offered on many floors. */
+  | { kind: "plan"; residenceId: string; planId?: string; floorId?: string }
+  | { kind: "room"; residenceId: string; roomId: string; floorId?: string }
   | { kind: "amenities"; amenityId: string }
   | { kind: "gallery"; sceneId: string };
 
@@ -90,8 +91,8 @@ export function hasUnplacedResidences(config: ShowroomConfig): boolean {
   return config.residences.some((residence) => !placed.has(residence.id));
 }
 
-export function residenceView(residence: Residence): View {
-  return { kind: "plan", residenceId: residence.id, planId: residence.floorPlanIds[0] };
+export function residenceView(residence: Residence, floorId?: string): View {
+  return { kind: "plan", residenceId: residence.id, planId: residence.floorPlanIds[0], floorId };
 }
 
 export function targetView(target: HotspotTarget, config: ShowroomConfig, index: ShowroomIndex): View | null {
@@ -131,7 +132,7 @@ export function placeOf(view: View, config: ShowroomConfig, index: ShowroomIndex
     case "room": {
       const residence = index.residences.get(view.residenceId);
       return {
-        ...above(index.floors.get(residence?.floorId ?? "")),
+        ...above(index.floors.get(view.floorId ?? residence?.floorId ?? "")),
         residence,
         room: view.kind === "room" ? index.rooms.get(view.roomId) : undefined,
       };
@@ -365,7 +366,7 @@ export function mediaForView(
       const media = toMedia(
         assetOf(scene?.mediaAssetId ?? entry?.mediaAssetId),
         verified(scene?.hotspots, "residence").filter(
-          (hotspot) => index.residences.get(hotspot.target.residenceId ?? "")?.floorId === view.floorId,
+          (hotspot) => residencesForView(config, index, view.floorId).some((residence) => residence.id === hotspot.target.residenceId),
         ),
         { model: modelForView(view, config, index) },
       );

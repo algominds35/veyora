@@ -93,7 +93,10 @@ describe("showroom generation from brochures", () => {
     assert.equal(unit("5B").availability, undefined);
 
     const plan = config.scenes.find((scene) => scene.id === `${unit("1A").id}-plan-1-scene`)!;
-    assert.deepEqual(plan.hotspots.map((hotspot) => hotspot.label), ["Living room", "Principal bedroom"]);
+    assert.deepEqual(plan.hotspots.map((hotspot) => hotspot.label), ["Living room", "Kitchen", "Principal bedroom"]);
+    const pictured = (name: string) => config.rooms.find((room) => room.residenceId === unit("1A").id && room.name === name)!;
+    assert.equal(pictured("Living room").representative, undefined);
+    assert.equal(pictured("Kitchen").representative, true, "a picture tied to no home is offered as representative only");
     const living = plan.hotspots[0]!.position;
     // Drawn at (200, 115) on a 660 x 360 outline that starts at (20, 20).
     assert.ok(Math.abs(living.x - 180 / 660) < 0.03, `x ${living.x}`);
@@ -126,7 +129,9 @@ describe("showroom generation from brochures", () => {
     assert.deepEqual([three!.price, three!.priceOnRequest, three!.availability], [undefined, true, undefined]);
     assert.deepEqual([four!.bathrooms, four!.exteriorSqm, four!.availability], [undefined, undefined, "coming_soon"]);
 
-    const pictured = config.rooms.filter((room) => room.residenceId === one!.id && room.galleryAssetIds.length > 0);
+    const pictured = config.rooms.filter(
+      (room) => room.residenceId === one!.id && room.galleryAssetIds.length > 0 && !room.representative,
+    );
     assert.deepEqual(pictured.map((room) => room.name).sort(), ["Kitchen", "Living room", "Pool terrace"]);
     assert.equal(one!.floorPlanIds.length, 1);
     assert.equal(two!.floorPlanIds.length, 0);

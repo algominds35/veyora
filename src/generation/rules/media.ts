@@ -3,6 +3,7 @@ import { slugId } from "../model";
 import { columnBelow, headingOf, type Box, type PageLayout } from "../pdf/layout";
 import { categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
 import { withoutPanoramaWords } from "../panorama";
+import type { Recognition } from "../vision/subjects";
 import { residenceKey, pageTables, unitKey } from "./residences";
 
 export type MediaEvidence = {
@@ -13,6 +14,8 @@ export type MediaEvidence = {
   filename?: string;
   isCover?: boolean;
   isPanorama?: boolean;
+  /** What the picture itself shows, or null when that is not clear. Left out when nothing looked at it. */
+  recognition?: Recognition | null;
   width?: number;
   height?: number;
 };
@@ -74,31 +77,54 @@ export function describeImage(evidence: MediaEvidence, residences: ModelResidenc
     category = "interior";
     room = { kind: "other", name: matched!.text };
   }
+  let label = evidence.caption ?? filename;
+  let supported = category !== "unknown";
+
+  const { recognition } = evidence;
+  // A name given to the picture says what it is. A sentence or a heading on the same page may be about something else.
+  const isNamed = matched !== undefined && matched.text !== evidence.heading && matched.text.split(" ").length <= 6;
+  const drawnAsPlan = recognition?.category === "floor_plan" && recognition.certain && category !== "master_plan";
+  if (recognition !== undefined && !evidence.isPanorama && (!isNamed || drawnAsPlan)) {
+    const agrees = recognition?.category === category;
+    if (recognition && !(agrees && !recognition.certain)) {
+      const heading = evidence.heading && evidence.heading.split(" ").length <= 5 ? evidence.heading : undefined;
+      const titled = [evidence.caption, heading].find((text) => text && text.split(" ").length <= 6 && categoryIn(text)?.category === recognition.category);
+      label = titled ?? recognition.name ?? (evidence.caption && evidence.caption.split(" ").length <= 6 ? evidence.caption : undefined);
+      category = recognition.category;
+      room = recognition.roomKind && { kind: recognition.roomKind, name: recognition.name ?? "Interior" };
+      supported = agrees || recognition.certain;
+    } else if (!recognition) {
+      supported = false;
+      category = matched ? category : "unknown";
+    }
+  }
 
   // A drawing cannot be stood inside.
   if (evidence.isPanorama && ["floor_plan", "master_plan", "logo"].includes(category)) {
     category = "unknown";
   }
 
-  const isCover = category === "unknown" && evidence.isCover;
+  const isCover = category === "unknown" && evidence.isCover && !recognition?.decorative;
   if (isCover) {
     category = "exterior";
+    // Text near a cover image is a title or a legal line, not a caption.
+    label = "Cover image";
   }
   const onlyHome = residences.length === 1 && category === "interior" ? [residences[0]!.id] : [];
 
   return {
     assetId: evidence.assetId,
     category,
-    // Text near a cover image is a title or a legal line, not a caption.
-    label: isCover ? "Cover image" : (evidence.caption ?? filename),
+    label,
     roomKind: category === "interior" ? room?.kind : undefined,
     roomName: category === "interior" ? room?.name : undefined,
     residenceIds: category === "interior" ? (residenceIds.length > 0 ? residenceIds : onlyHome) : [],
     projection: evidence.isPanorama ? "equirectangular" : undefined,
+    decorative: category === "unknown" ? recognition?.decorative : undefined,
     width: evidence.width,
     height: evidence.height,
     source: evidence.source,
-    confidence: isCover || category === "unknown" ? "uncertain" : "supported",
+    confidence: isCover || category === "unknown" || !supported ? "uncertain" : "supported",
   };
 }
 

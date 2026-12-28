@@ -77,7 +77,7 @@ describe("showrooms built from incomplete brochures", () => {
     const { hotspots } = index.scenes.get("scene-floors")!;
     const target = (id: string) => targetView(hotspots.find((entry) => entry.id === id)!.target, aurelisShowroom, index);
     assert.deepEqual(target("hs-floor-3"), { kind: "residences", floorId: "floor-3" });
-    assert.deepEqual(target("hs-res-3a"), { kind: "plan", residenceId: "res-3a", planId: "res-3a-plan" });
+    assert.deepEqual(target("hs-res-3a"), { kind: "plan", residenceId: "res-3a", planId: "res-3a-plan", floorId: undefined });
   });
 
   it("offers 360° and 3D only for real files, and only where they can be drawn", () => {

@@ -183,13 +183,13 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
     }
     const next = targetView(hotspot.target, config, index);
     if (next) {
-      show(next, hotspot.position);
+      show(next.kind === "plan" || next.kind === "room" ? { ...next, floorId: floor?.id } : next, hotspot.position);
     }
   }
 
   function openRoom(next: Room) {
     const toward = hotspots.find((hotspot) => hotspot.target.roomId === next.id);
-    show({ kind: "room", residenceId: next.residenceId, roomId: next.id }, toward?.position);
+    show({ kind: "room", residenceId: next.residenceId, roomId: next.id, floorId: floor?.id }, toward?.position);
   }
 
   function pointAt(key: "floorId" | "residenceId" | "roomId", id: string | null) {
@@ -377,7 +377,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
   const planButton = residence ? (
     <button
       type="button"
-      onClick={() => show(roomPlan ? { kind: "plan", residenceId: residence.id, planId: roomPlan.plan.id } : residenceView(residence))}
+      onClick={() => show(roomPlan ? { kind: "plan", residenceId: residence.id, planId: roomPlan.plan.id, floorId: floor?.id } : residenceView(residence, floor?.id))}
       className="min-h-11 flex-1 rounded-sm bg-paper px-3 text-sm whitespace-nowrap text-ink"
     >
       {roomPlan ? "Floor plan" : "Residence details"}
@@ -399,7 +399,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                 hotspots: index.scenes.get(roomPlan.plan.sceneId)?.hotspots ?? [],
                 here: roomPlan.hotspot,
                 onRoom: selectHotspot,
-                onOpen: () => show({ kind: "plan", residenceId: residence.id, planId: roomPlan.plan.id }),
+                onOpen: () => show({ kind: "plan", residenceId: residence.id, planId: roomPlan.plan.id, floorId: floor?.id }),
               }
             : undefined
         }
@@ -603,7 +603,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                     onPoint={(id) => pointAt("residenceId", id)}
                     onSelect={(next) =>
                       show(
-                        residenceView(next),
+                        residenceView(next, view.floorId),
                         hotspots.find((hotspot) => hotspot.target.residenceId === next.id)?.position,
                       )
                     }
@@ -622,8 +622,8 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                 activeRoomId={activeTarget?.roomId}
                 hasRegions={hotspots.length > 0}
                 heading={Heading}
-                onBack={() => show({ kind: "residences", floorId: residence.floorId })}
-                onPlan={(planId) => show({ kind: "plan", residenceId: residence.id, planId })}
+                onBack={() => show({ kind: "residences", floorId: floor?.id })}
+                onPlan={(planId) => show({ kind: "plan", residenceId: residence.id, planId, floorId: floor?.id })}
                 onPoint={(id) => pointAt("roomId", id)}
                 onRoom={openRoom}
                 onContact={setContact}
@@ -640,6 +640,11 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                     : ""}
                   {mode === "panorama" ? "Drag to look all the way around." : "Drag to look around."}
                 </p>
+                {room.representative && mode === "image_cinematic" ? (
+                  <p className="mt-1 max-w-md text-[13px] leading-5 text-paper/85">
+                    Representative picture. The {room.name.toLowerCase()} of this home may look different.
+                  </p>
+                ) : null}
                 <RoomStrip rooms={pictured} currentId={room.id} index={index} onSelect={openRoom} />
                 <div className="mt-3 flex gap-2 @3xl:hidden">
                   {planButton}

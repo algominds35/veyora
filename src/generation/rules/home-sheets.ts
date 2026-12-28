@@ -1,7 +1,7 @@
 import type { ConfidenceLevel, ModelResidence, ResidenceRoom, Source } from "../model";
 import { slugId } from "../model";
 import { halvesOf, phrasesOf, type PageLayout, type Segment } from "../pdf/layout";
-import { areaUnitIn, levelsLabel, parseArea, parseNumber, roomLabel, squash, toSqm, type AreaUnit } from "../vocabulary";
+import { areaUnitIn, levelsIn, levelsLabel, parseArea, parseNumber, roomLabel, squash, toSqm, type AreaUnit } from "../vocabulary";
 import { residenceKey, unitKey } from "./residences";
 
 /** A home described on the page of its floor plan, and the part of that page it is described on. */
@@ -37,21 +37,6 @@ const BUILDING = /^(tower|building|block)\s+([A-Z0-9]{1,3})$/i;
 const TOTAL = /\btotal\b|\bincl\b|\bgross\b/i;
 const INTERIOR = /^(?:total\s+)?(?:(?:internal|interior|indoor)(?:\s+(?:living|floor|usable))?(?:\s+area)?|(?:suite|a\/c|net|living|apartment|unit)\s+area)$/i;
 const EXTERIOR = /^(?:total\s+)?(?:(?:covered|open|private|roof|external|exterior|outdoor|outside)\s+)?(?:balcon(?:y|ies)|terraces?|garden|patio|outdoor(?:\s+living)?|exterior|external)(?:\s+(?:area|space))?$/i;
-
-/** Expands "02-25 & 27-33" to every floor it covers. */
-export function levelsIn(text: string): number[] {
-  const levels = new Set<number>();
-  for (const part of text.split(/,|&|\band\b/i)) {
-    const [from, to] = [...part.matchAll(/(?<!\d)-?\d{1,3}/g)].map((match, index) =>
-      Math.abs(Number(match[0])) * (index === 0 && match[0].startsWith("-") ? -1 : 1),
-    );
-    if (from === undefined) continue;
-    for (let level = from; level <= Math.min(to ?? from, from + 200); level += 1) {
-      levels.add(level);
-    }
-  }
-  return [...levels].sort((a, b) => a - b);
-}
 
 const digits = (code: string) => (/^\d+$/.test(code) ? code : code.toUpperCase());
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();

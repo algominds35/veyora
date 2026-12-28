@@ -158,7 +158,7 @@ export function UploadStep({ api, onGenerate }: { api: Workspace; onGenerate: ()
       >
         <UploadCloud size={28} strokeWidth={1.4} className="text-accent" aria-hidden />
         <p className="mt-4 text-base">Drop your files here</p>
-        <p className="mt-1 text-sm text-muted">PDF, JPG, PNG, WebP, CSV, Excel, GLB or glTF. PDFs up to 40 MB, 3D models up to 80 MB.</p>
+        <p className="mt-1 text-sm text-muted">PDF, JPG, PNG, WebP, CSV, Excel, GLB or glTF. PDFs up to 100 MB, 3D models up to 80 MB.</p>
         <Button variant="secondary" className="mt-5" onClick={() => inputRef.current?.click()}>
           Choose files
         </Button>

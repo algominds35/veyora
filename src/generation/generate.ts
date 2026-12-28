@@ -20,7 +20,7 @@ import type {
 } from "./model";
 import { headingOf, captionFor, pageText, type PageLayout } from "./pdf/layout";
 import { readPanorama } from "./panorama";
-import { findDrawing } from "./pdf/plan-region";
+import { drawPlan } from "./pdf/draw-plan";
 import { outlineRooms } from "./pdf/room-regions";
 import { openPdf, type PdfReader } from "./pdf/read-pdf";
 import { readFacts } from "./rules/facts";
@@ -30,20 +30,20 @@ import {
   describeImage,
   looksLikePlanPage,
   mergeInventory,
-  planLabels,
   readableFilename,
   readAmenityList,
   residencesIn,
-  toPlanRooms,
   type MediaEvidence,
 } from "./rules/media";
+import { mergeHomeSheets, readHomeSheets, type HomeSheet } from "./rules/home-sheets";
 import { readResidences, residenceKey } from "./rules/residences";
 import { addSuggestions } from "./suggestions";
+import type { PictureRecognizer } from "./vision/recognizer";
 import { planLevelLabel, type AreaUnit } from "./vocabulary";
 
 export const LIMITS = {
-  pagesPerDocument: 60,
-  imagesPerProject: 120,
+  pagesPerDocument: 150,
+  imagesPerProject: 200,
   aiPagesPerDocument: 24,
   aiImages: 40,
 };
@@ -63,6 +63,8 @@ export type GenerationDependencies = {
   assets: AssetRecord[];
   previous: PropertyModel | null;
   analyst: PropertyAnalyst | null;
+  /** Tells what a picture shows. Without it, captions and file names are all there is. */
+  recognizer?: PictureRecognizer | null;
   readAsset(asset: AssetRecord): Promise<Uint8Array | null>;
   saveDerived(asset: DerivedAsset): Promise<AssetRecord>;
   report(stage: GenerationStage, detail: string): Promise<void>;
@@ -78,7 +80,7 @@ export class GenerationInputError extends Error {
   }
 }
 
-type Document = { asset: AssetRecord; reader: PdfReader; pages: PageLayout[] };
+type Document = { asset: AssetRecord; reader: PdfReader; pages: PageLayout[]; sheets: HomeSheet[] };
 
 function documentSource(asset: AssetRecord, page: number): Source {
   return { kind: "document", assetId: asset.id, filename: asset.originalFilename, page };
@@ -225,7 +227,7 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
         });
         continue;
       }
-      const document: Document = { asset, reader, pages: [] };
+      const document: Document = { asset, reader, pages: [], sheets: [] };
       documents.push(document);
       const count = Math.min(reader.pageCount, LIMITS.pagesPerDocument);
       for (let page = 1; page <= count; page += 1) {
@@ -252,12 +254,13 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     let residences: ModelResidence[] = [];
     let amenities: ModelAmenity[] = [];
     let areaUnit: AreaUnit | null = null;
-    for (const { asset, pages } of documents) {
+    for (const document of documents) {
+      const { asset, pages } = document;
       const sourceFor = (page: number) => documentSource(asset, page);
       const reading = readResidences(pages, sourceFor);
-      areaUnit ??= reading.areaUnit;
+      document.sheets = readHomeSheets(pages, sourceFor);
+      areaUnit ??= reading.areaUnit ?? document.sheets.find((sheet) => sheet.areaUnit)?.areaUnit ?? null;
       residences = uniqueBy([...residences, ...reading.residences], residenceKey);
-      facts = { ...readFacts(pages, sourceFor), ...facts };
       amenities.push(...pages.flatMap((page) => readAmenityList(page, sourceFor(page.number))));
     }
 
@@ -285,6 +288,17 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
           detail: `The inventory price was used for ${merged.conflicts.join(", ")}.`,
         });
       }
+    }
+
+    // Lists come first, because a plan page is about homes that a list may already name.
+    const described = mergeHomeSheets(residences, documents.flatMap((document) => document.sheets));
+    residences = described.residences;
+    const observed = {
+      residences: residences.length,
+      buildings: new Set(residences.flatMap((residence) => residence.building ?? [])).size,
+    };
+    for (const { asset, pages } of documents) {
+      facts = { ...readFacts(pages, (page) => documentSource(asset, page), asset.originalFilename, observed), ...facts };
     }
 
     let method: PropertyModel["method"] = "rules";
@@ -340,48 +354,54 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     const pictures = new Map<string, Uint8Array>();
     let imageCount = 0;
 
-    for (const { asset, reader, pages } of documents) {
+    const lookAt = async (bytes: Uint8Array) =>
+      deps.recognizer ? await deps.recognizer.recognize(bytes).catch(() => null) : undefined;
+
+    for (const { asset, reader, pages, sheets } of documents) {
+      const savePlan = async (page: PageLayout, area: { x: number; width: number } | undefined, about: Pick<ModelPlan, "label" | "levelLabel" | "residenceIds">) => {
+        const drawing = await drawPlan(reader, page, area);
+        if (!drawing) {
+          return false;
+        }
+        const saved = await deps.saveDerived({
+          bytes: drawing.bytes,
+          mimeType: "image/png",
+          filename: `plan-page-${page.number}.png`,
+          kind: "floor_plan",
+          sourceAssetId: asset.id,
+          sourcePage: page.number,
+        });
+        plans.push({
+          ...about,
+          assetId: saved.id,
+          rooms: drawing.rooms,
+          width: drawing.width,
+          height: drawing.height,
+          source: documentSource(asset, page.number),
+          confidence: "supported",
+        });
+        return true;
+      };
+
       for (const page of pages) {
         await report("media", `${asset.originalFilename}, page ${page.number} of ${pages.length}`);
         const source = documentSource(asset, page.number);
         const heading = headingOf(page)?.text;
+        const onPage = sheets.filter((sheet) => sheet.page === page.number);
 
-        if (looksLikePlanPage(page, asset.originalFilename)) {
-          const labels = planLabels(page);
-          const rendered = await reader.renderPage(page.number, 2200);
-          const region = await findDrawing(
-            rendered,
-            labels.map((label) => ({ x: label.x / page.width, y: label.y / page.height })),
-          );
-          if (region) {
-            const { width: fullWidth, height: fullHeight } = await sharp(rendered).metadata();
-            const left = Math.floor(region.x * fullWidth);
-            const top = Math.floor(region.y * fullHeight);
-            const width = Math.min(fullWidth - left, Math.ceil(region.width * fullWidth));
-            const height = Math.min(fullHeight - top, Math.ceil(region.height * fullHeight));
-            const bytes = await sharp(rendered).extract({ left, top, width, height }).png().toBuffer();
-            const saved = await deps.saveDerived({
-              bytes,
-              mimeType: "image/png",
-              filename: `plan-page-${page.number}.png`,
-              kind: "floor_plan",
-              sourceAssetId: asset.id,
-              sourcePage: page.number,
-            });
-            const label = heading ?? readableFilename(asset.originalFilename);
-            const rooms = toPlanRooms(labels, page, region);
-            const outlines = await outlineRooms(bytes, rooms);
-            plans.push({
-              assetId: saved.id,
-              label,
-              levelLabel: planLevelLabel(label) ?? undefined,
-              residenceIds: residencesIn(label, residences),
-              rooms: rooms.map((room, index) => ({ ...room, polygon: outlines[index] })),
-              width,
-              height,
-              source,
-              confidence: "supported",
-            });
+        for (const sheet of onPage) {
+          const residenceIds = described.homesOn.get(sheet) ?? [];
+          const [home] = sheet.homes;
+          await savePlan(page, sheet, {
+            label: (residenceIds.length > 1 ? home?.typeLabel : undefined) ?? home?.name ?? heading,
+            levelLabel: sheet.storey ? `Level ${sheet.storey}` : undefined,
+            residenceIds,
+          });
+        }
+        if (onPage.length === 0 && looksLikePlanPage(page, asset.originalFilename)) {
+          const label = heading ?? readableFilename(asset.originalFilename);
+          const residenceIds = residencesIn(label, residences);
+          if (await savePlan(page, undefined, { label, levelLabel: planLevelLabel(label) ?? undefined, residenceIds })) {
             continue;
           }
         }
@@ -390,8 +410,13 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
           if (imageCount >= LIMITS.imagesPerProject) {
             break;
           }
-          const bytes = await reader.extractImage(page.number, image.id);
+          const bytes = await reader.extractImage(page.number, image);
           if (!bytes) {
+            continue;
+          }
+          const recognition = await lookAt(bytes);
+          // The drawing on this page has been taken already, with its names and at full sharpness.
+          if (onPage.length > 0 && (!recognition || ["floor_plan", "master_plan", "unknown"].includes(recognition.category))) {
             continue;
           }
           imageCount += 1;
@@ -410,6 +435,7 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
             caption: captionFor(page, image.box) ?? undefined,
             heading: page.number === 1 ? undefined : heading,
             isCover: page.number === 1,
+            recognition,
             ...(await dimensions(bytes)),
           });
         }
@@ -436,6 +462,7 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
         source: fileSource(asset),
         filename: asset.originalFilename,
         isPanorama: reading === "panorama",
+        recognition: reading === "panorama" ? undefined : await lookAt(bytes),
         ...(await dimensions(bytes)),
       });
     }
@@ -513,7 +540,9 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
       }
       return results;
     });
-    images = mergeImageReadings(images, readings ?? []);
+    // What a page says about a picture outranks both, and the stronger model outranks the one on this server.
+    const named = new Set(evidence.filter((item) => describeImage({ ...item, recognition: undefined }, residences).confidence === "supported").map((item) => item.assetId));
+    images = mergeImageReadings(images, readings ?? [], (image) => image.confidence === "uncertain" || !named.has(image.assetId));
     plans.push(...images.filter((image) => image.category === "floor_plan").map(toPlan));
     plans = mergePlanReadings(uniqueBy(plans, (plan) => plan.assetId), readings ?? []);
     images = images.filter((image) => image.category !== "floor_plan");

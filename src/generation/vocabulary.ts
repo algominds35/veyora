@@ -226,3 +226,18 @@ export function levelsLabel(levels: number[]): string | null {
     .join(", ");
   return `${levels.length > 1 ? "Floors" : "Floor"} ${text}`;
 }
+
+/** Expands "02-25 & 27-33" to every floor it covers. */
+export function levelsIn(text: string): number[] {
+  const levels = new Set<number>();
+  for (const part of text.split(/,|&|\band\b/i)) {
+    const [from, to] = [...part.matchAll(/(?<!\d)-?\d{1,3}/g)].map((match, index) =>
+      Math.abs(Number(match[0])) * (index === 0 && match[0].startsWith("-") ? -1 : 1),
+    );
+    if (from === undefined) continue;
+    for (let level = from; level <= Math.min(to ?? from, from + 200); level += 1) {
+      levels.add(level);
+    }
+  }
+  return [...levels].sort((a, b) => a - b);
+}

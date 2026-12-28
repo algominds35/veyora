@@ -89,6 +89,8 @@ export const modelImageSchema = z.object({
   residenceIds: z.array(z.string()),
   /** Set only on true 360° panoramas. */
   projection: z.literal("equirectangular").optional(),
+  /** Sets a mood and shows nothing of the property, so buyers never see it. */
+  decorative: z.boolean().optional(),
   /** Left out of the showroom by the customer. */
   hidden: z.boolean().optional(),
   width: z.number().int().positive().optional(),
