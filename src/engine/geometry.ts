@@ -140,3 +140,22 @@ export function focusBox(
   const center = { x: (region.minX + region.maxX) / 2, y: (region.minY + region.maxY) / 2 };
   return zoomBox(container, box, zoom, center, anchor);
 }
+
+export type Rect = { left: number; top: number; right: number; bottom: number };
+
+/** Moves a label the shortest way up or to the right that takes it off the text on the picture. */
+export function clearOf(point: Point, size: { width: number; height: number }, texts: Rect[]): Point {
+  const gap = 8;
+  const [halfWidth, halfHeight] = [size.width / 2 + gap, size.height / 2 + gap];
+  const covers = ({ x, y }: Point) =>
+    texts.some((text) => x + halfWidth > text.left && x - halfWidth < text.right && y + halfHeight > text.top && y - halfHeight < text.bottom);
+  if (!covers(point)) {
+    return point;
+  }
+  const away = (other: Point) => Math.hypot(other.x - point.x, other.y - point.y);
+  const free = texts
+    .flatMap((text) => [{ x: point.x, y: text.top - halfHeight }, { x: text.right + halfWidth, y: point.y }])
+    .filter((other) => !covers(other))
+    .sort((a, b) => away(a) - away(b));
+  return free[0] ?? point;
+}

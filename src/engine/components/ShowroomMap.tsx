@@ -3,7 +3,7 @@
 import { ChevronRight, Map as MapIcon, Maximize2 } from "lucide-react";
 import { useState } from "react";
 import type { ShowroomIndex } from "../index-config";
-import { floorsOf, hotspotToward, siteMapScene, targetView, type Place, type View } from "../navigation";
+import { floorsOf, hotspotToward, placesOn, siteMapScene, targetView, type Place, type View } from "../navigation";
 import type { Hotspot, ShowroomConfig } from "../schema";
 import { Dialog } from "./Dialog";
 
@@ -93,7 +93,7 @@ function SiteMap({ config, index, place, onGo, labelled }: MapProps & { labelled
   if (!scene || !asset) {
     return null;
   }
-  const places = scene.hotspots.filter((hotspot) => hotspot.confidence === "verified" && hotspot.kind !== "feature");
+  const places = placesOn(scene);
   return (
     <MapPicture
       src={asset.src}

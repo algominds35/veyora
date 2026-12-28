@@ -1,7 +1,7 @@
-"""Renders the 360-degree view from the fictional Aurelis penthouse terrace.
+"""Renders the 360-degree view from a fictional penthouse terrace, by the harbour or in the Alps.
 
     python get_poly_haven.py <assets>
-    python terrace_panorama.py <assets> <out.png> [width] [samples]
+    python terrace_panorama.py <assets> <out.png> [width] [samples] [harbour|alpine]
 
 Needs the `bpy` package. The result is an equirectangular render of a modelled scene, so a
 buyer can turn all the way round. Textures, plants and sky are CC0 from polyhaven.com.
@@ -15,6 +15,7 @@ import bpy
 ASSETS, OUT = sys.argv[1], sys.argv[2]
 WIDTH = int(sys.argv[3]) if len(sys.argv) > 3 else 1024
 SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 32
+ALPINE = len(sys.argv) > 5 and sys.argv[5] == "alpine"
 random.seed(4)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -66,9 +67,14 @@ def material(name, color=(0.8, 0.8, 0.8), rough=0.5, metal=0.0, texture=None, si
     return mat
 
 
+LARCH = (0.2, 0.1, 0.05, 0.72)
 STONE = material("Stone paving", texture="marble_01", size=2.4, tint=(0.6, 0.51, 0.4, 0.4))
 WALL = material("Travertine wall", texture="marble_01", size=1.5, tint=(0.62, 0.52, 0.4, 0.35), bump=1)
+if ALPINE:
+    WALL = material("Larch wall", texture="oak_veneer_01", size=1.3, tint=LARCH, bump=1)
 WHITE = material("White slab", (0.82, 0.79, 0.74), 0.6)
+if ALPINE:
+    WHITE = material("Larch slab", texture="oak_veneer_01", size=1.8, tint=(0.13, 0.07, 0.04, 0.72))
 BRONZE = material("Bronze", (0.16, 0.115, 0.075), 0.35, 0.85)
 TEAK = material("Teak", texture="oak_veneer_01", size=1.1, tint=(0.36, 0.21, 0.11, 0.45))
 OAK = material("Oak floor", texture="oak_veneer_01", size=1.6)
@@ -345,16 +351,17 @@ for x, y in ((-1.9, 2.45), (-1.62, 2.5), (0.6, -3.0)):
     bpy.ops.mesh.primitive_cylinder_add(radius=0.035, depth=0.13, location=(x, y, 0.085))
     bpy.context.object.data.materials.append(CANDLE)
 
-# The harbour, 26 m below.
-bpy.ops.mesh.primitive_plane_add(size=9000, location=(0, 0, -26))
-bpy.context.object.data.materials.append(water())
+if not ALPINE:
+    # The harbour, 26 m below.
+    bpy.ops.mesh.primitive_plane_add(size=9000, location=(0, 0, -26))
+    bpy.context.object.data.materials.append(water())
 
 world = bpy.data.worlds.new("Sky")
 scene.world = world
 world.use_nodes = True
 nodes, links = world.node_tree.nodes, world.node_tree.links
 sky = nodes.new("ShaderNodeTexEnvironment")
-sky.image = bpy.data.images.load(f"{ASSETS}/small_harbour_sunset.hdr")
+sky.image = bpy.data.images.load(f"{ASSETS}/{'stierberg_sunrise' if ALPINE else 'small_harbour_sunset'}.hdr")
 mapping = nodes.new("ShaderNodeMapping")
 mapping.inputs["Rotation"].default_value = (0, 0, math.radians(38))
 coords = nodes.new("ShaderNodeTexCoord")

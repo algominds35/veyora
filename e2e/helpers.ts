@@ -25,7 +25,8 @@ export async function createShowroom(page: Page, files: UploadFile[]): Promise<s
     await expect(page.getByRole("button", { name: `Remove ${name}` })).toBeVisible({ timeout: 20_000 });
   }
   await page.getByRole("button", { name: "Generate showroom" }).click();
-  await expect(page.getByRole("heading", { name: "Review your showroom" })).toBeVisible({ timeout: 60_000 });
+  // The server builds one showroom at a time, so this one may wait behind those of other tests.
+  await expect(page.getByRole("heading", { name: "Review your showroom" })).toBeVisible({ timeout: 180_000 });
   return new URL(page.url()).pathname.split("/")[2]!;
 }
 

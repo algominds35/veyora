@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy, Download, ExternalLink, Share2 } from "lucide-react";
+import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { renderSVG } from "uqr";
 import { Button, buttonClass } from "@/ui/controls";
@@ -128,6 +129,13 @@ export function PublishStep({
                 </Button>
               ) : null}
             </div>
+          </section>
+          <section className="py-6">
+            <h2 className="text-[13px] text-muted">Enquiries</h2>
+            <p className="mt-2 text-base">Viewing requests and questions from the showroom are kept for you.</p>
+            <Link href={`/projects/${project.id}/enquiries`} className={`${buttonClass("secondary", "small")} mt-4`}>
+              Read enquiries
+            </Link>
           </section>
           <section className="py-6">
             <h2 className="mb-3 text-[13px] text-muted">QR code</h2>

@@ -44,6 +44,8 @@ export const documentReadingSchema = z.object({
   ),
 });
 
+const position = z.object({ x: z.number(), y: z.number() });
+
 export const imageReadingSchema = z.object({
   images: z.array(
     z.object({
@@ -54,6 +56,15 @@ export const imageReadingSchema = z.object({
       certain: z.boolean(),
       planRooms: z.array(
         z.object({ name: z.string(), kind: roomKindSchema, x: z.number(), y: z.number() }),
+      ),
+      outlines: z.array(
+        z.object({
+          building: z.string().nullable(),
+          edges: z.array(z.object({ top: position, ground: position })),
+        }),
+      ),
+      features: z.array(
+        z.object({ name: z.string(), detail: z.string().nullable(), x: z.number(), y: z.number() }),
       ),
     }),
   ),

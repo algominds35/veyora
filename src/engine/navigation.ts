@@ -175,11 +175,17 @@ export function galleryScenes(config: ShowroomConfig): Scene[] {
   return config.scenes.filter((scene) => scene.type === "gallery" && (scene.mediaAssetId ?? scene.panoramaAssetId));
 }
 
-/** A drawn site plan, or the picture of the whole development when there is no plan. */
+/** Places a buyer can go to from a picture of the site. */
+export function placesOn(scene: Scene): Hotspot[] {
+  return scene.hotspots.filter((hotspot) => hotspot.confidence === "verified" && hotspot.kind !== "feature");
+}
+
+/** A drawn site plan, or the picture of the whole development once places are marked on it. */
 export function siteMapScene(config: ShowroomConfig): Scene | undefined {
   const withPicture = config.scenes.filter((scene) => scene.mediaAssetId);
   return (
-    withPicture.find((scene) => scene.type === "site_map") ?? withPicture.find((scene) => scene.type === "development")
+    withPicture.find((scene) => scene.type === "site_map") ??
+    withPicture.find((scene) => scene.type === "development" && placesOn(scene).length > 0)
   );
 }
 

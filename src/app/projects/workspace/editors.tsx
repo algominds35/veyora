@@ -79,6 +79,7 @@ export const FACT_FIELDS: Array<{ field: keyof PropertyFacts; label: string; typ
   { field: "location", label: "Location" },
   { field: "address", label: "Address" },
   { field: "description", label: "Description", type: "long" },
+  { field: "disclaimer", label: "Legal note shown to buyers", type: "long" },
   { field: "developer", label: "Developer" },
   { field: "completion", label: "Completion" },
   { field: "residenceCount", label: "Number of residences", type: "number" },

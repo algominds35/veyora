@@ -8,6 +8,7 @@ import type {
   PublicationRecord,
   UserRecord,
 } from "@/domain/project";
+import type { EnquiryRecord } from "@/domain/enquiry";
 import type { GenerationJobRecord } from "@/domain/generation";
 import type { PropertyModel } from "@/generation/model";
 import type { ShowroomConfig } from "@/engine/schema";
@@ -94,5 +95,8 @@ export interface ProjectRepository {
   getAsset(organizationId: string, assetId: string): Promise<AssetRecord | null>;
   getAssetById(assetId: string): Promise<AssetRecord | null>;
   readAssetBytes(asset: AssetRecord): Promise<Uint8Array | null>;
+  saveEnquiry(enquiry: EnquiryRecord): Promise<void>;
+  /** Newest first. */
+  listEnquiries(organizationId: string, projectId: string): Promise<EnquiryRecord[]>;
   getPublishedShowroomBySlug(slug: string): Promise<ShowroomConfig | null>;
 }

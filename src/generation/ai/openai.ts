@@ -33,7 +33,9 @@ const SHARED_RULES = [
 
 const DOCUMENT_RULES = `${SHARED_RULES} For every fact give the page number and copy the exact words that state it into "quote". List individual homes only when the document identifies them. Description must be a passage copied from the document, at most 320 characters.`;
 
-const IMAGE_RULES = `${SHARED_RULES} Classify each image by its imageId. Set certain to false when the category is a guess. For floor plans, list each room whose printed name you can read, with x and y as the position of that printed name from 0 to 1 measured from the top left of the image. Otherwise planRooms is empty.`;
+const IMAGE_RULES = `${SHARED_RULES} Classify each image by its imageId. Set certain to false when the category is a guess. For floor plans, list each room whose printed name you can read, with x and y as the position of that printed name from 0 to 1 measured from the top left of the image. Otherwise planRooms is empty. All positions run from 0 to 1, measured from the top left of the image.
+For exterior, aerial and master plan images, outlines has one entry for each residential building whose front you can trace. Set building to one of the names given in the context when the caption or image makes clear which one it is, and to null otherwise. Its edges go from left to right along the visible front: one at each end and one wherever the front turns, each with the point where the homes begin below the roof and the point directly beneath it on the ground. Leave out buildings that are mostly hidden. For other images outlines is empty.
+For interior and amenity images, features lists up to four fixed things a buyer would want pointed out, such as a fireplace, a window wall or a kitchen island, with a short plain name, one sentence that states only what can be seen, and the position of its centre. Leave out loose furniture, brands and any material you cannot be sure of. For other images features is empty.`;
 
 const responseSchema = z.object({
   status: z.string().optional(),

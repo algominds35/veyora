@@ -9,12 +9,12 @@ import type { MarkInput } from "@/generation/corrections";
 import type { MarkKind, PropertyModel, RoomKind } from "@/generation/model";
 import { buildingsOf, type StructureBuilding } from "@/generation/structure";
 import { Button, Field, inputClass } from "@/ui/controls";
-import { splitIntoFloors } from "@/workspace/split-floors";
+import { splitIntoFloors } from "@/generation/split-floors";
 import { ROOM_LABELS, type Correct } from "./editors";
 
 type Subject = { key: string; kind: MarkKind; targetId?: string; label: string; group: string };
 type Shape = { key: string; label: string; points: Point[] };
-type Existing = Shape & { kind: MarkKind; targetId: string; detail?: string; roomKind?: RoomKind };
+type Existing = Shape & { kind: MarkKind; targetId: string; detail?: string; roomKind?: RoomKind; suggested?: boolean };
 
 const OUTSIDE = ["exterior", "aerial", "master_plan", "surroundings"];
 const NEW_FEATURE: Subject = { key: "feature", kind: "feature", label: "A detail worth pointing out", group: "Other" };
@@ -82,7 +82,7 @@ function existingMarks(model: PropertyModel, assetId: string, subjects: Subject[
       const key = `${mark.kind}/${mark.targetId}`;
       const label = mark.kind === "feature" ? mark.label : subjects.find((entry) => entry.key === key)?.label;
       return label
-        ? [{ key, kind: mark.kind, targetId: mark.targetId, label, detail: mark.detail, points: mark.polygon ?? [mark.position] }]
+        ? [{ key, kind: mark.kind, targetId: mark.targetId, label, detail: mark.detail, suggested: mark.suggested, points: mark.polygon ?? [mark.position] }]
         : [];
     });
 }
@@ -453,6 +453,16 @@ function MarksDialog({
               ) : null}
             </section>
           )}
+          {!chosen && !dividing && marked.some((entry) => entry.suggested) ? (
+            <section className="space-y-3 border-y border-line py-4">
+              <p className="text-sm leading-6">
+                Image analysis suggested the places below. Correct or remove any that are wrong, then approve the rest.
+              </p>
+              <Button size="small" onClick={() => void correct({ type: "confirm_marks", assetId })}>
+                Approve these places
+              </Button>
+            </section>
+          ) : null}
           {marked.length > 0 ? (
             <section>
               <h3 className="text-[13px] text-muted">On this {isPlan ? "plan" : "picture"}</h3>
@@ -461,6 +471,7 @@ function MarksDialog({
                   <li key={entry.key} className="flex items-center gap-2 text-sm">
                     <button type="button" onClick={() => choose(entry.key)} className="flex-1 py-2 text-left hover:text-accent">
                       {entry.label}
+                      {entry.suggested ? <span className="ml-2 text-muted">Suggested</span> : null}
                     </button>
                     <button
                       type="button"

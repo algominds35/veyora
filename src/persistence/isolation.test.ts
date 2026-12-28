@@ -118,6 +118,25 @@ describe("tenant isolation and persistence", () => {
     assert.equal(await repository.getPublishedShowroomBySlug("first-name"), null);
   });
 
+  it("keeps enquiries with the project they were sent to", async () => {
+    const organizationId = "org-veyora-demo";
+    const { id: developmentId } = await repository.createProject({ organizationId, name: "Asked About", locationLabel: "" });
+    const enquiry = (id: string, createdAt: string) => ({
+      id, organizationId, developmentId, intent: "viewing" as const, residenceName: "Residence 1", name: "Buyer",
+      email: "buyer@example.com", phone: null, preferredDate: null, message: null, createdAt,
+    });
+    await repository.saveEnquiry(enquiry("first", "2026-01-01T00:00:00.000Z"));
+    await repository.saveEnquiry(enquiry("second", "2026-01-02T00:00:00.000Z"));
+    const read = async (organization: string) =>
+      (await repository.listEnquiries(organization, developmentId)).map((entry) => entry.id);
+    assert.deepEqual(await read(organizationId), ["second", "first"]);
+    assert.deepEqual(await read("org-northline-studio"), []);
+    const listed = (await repository.listProjects(organizationId)).find((project) => project.id === developmentId);
+    assert.equal(listed?.enquiryCount, 2);
+    await repository.deleteProject(organizationId, developmentId);
+    assert.deepEqual(await read(organizationId), []);
+  });
+
   it("keeps every change when separately loaded copies of the store write at once", async () => {
     const load = createRequire(import.meta.url);
     delete load.cache[load.resolve("./local-store.ts")];

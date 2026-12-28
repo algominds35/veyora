@@ -29,6 +29,10 @@ function shorten(text: string, limit: number): string {
   return squash(result) || text;
 }
 
+/** The small print of a brochure, which buyers of the showroom should see too. */
+const TERMS =
+  /\b(?:fictional|for illustration|illustrative|indicative|computer[-\s]generated|artist[’']?s? impressions?|subject to change|do(?:es)? not (?:constitute|form part))\b/i;
+
 export function readFacts(pages: PageLayout[], sourceFor: (page: number) => Source): PropertyFacts {
   const facts: PropertyFacts = {};
   const lines = pages.flatMap((page) =>
@@ -104,11 +108,15 @@ export function readFacts(pages: PageLayout[], sourceFor: (page: number) => Sour
     },
   );
   facts.email = first(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/, (match) => match[0].toLowerCase());
-  facts.whatsapp = first(/whats\s?app\D{0,12}(\+[\d\s().-]{7,20}\d)/i, (match) => squash(match[1]!));
-  facts.phone = first(
-    /(?:^|\b)(?:tel(?:ephone)?|phone|call|t)\b\W{0,3}(\+?[\d\s().-]{7,20}\d)/i,
-    (match) => squash(match[1]!),
-  );
+  // Some fonts lose the plus sign. A long number that starts with neither + nor 0 is probably one of those.
+  const dialled = (pattern: RegExp) => {
+    const fact = first(pattern, (match) => squash(match[1]!));
+    return fact && !/^(?:\+|\(?0)/.test(fact.value) && fact.value.replace(/\D/g, "").length >= 10
+      ? { ...fact, confidence: "uncertain" as const }
+      : fact;
+  };
+  facts.whatsapp = dialled(/whats\s?app[^\d+]{0,12}(\+?[1-9][\d\s().-]{7,20}\d)/i);
+  facts.phone = dialled(/(?:^|\b)(?:tel(?:ephone)?|phone|call|t)\b[^\w+]{0,3}(\+?[\d\s().-]{7,20}\d)/i);
 
   const prose = pages
     .slice(0, 8)
@@ -120,6 +128,14 @@ export function readFacts(pages: PageLayout[], sourceFor: (page: number) => Sour
       source: sourceFor(prose.page),
       confidence: "supported",
     };
+  }
+
+  const terms = pages
+    .flatMap((page) => paragraphsOf(page.segments).map((paragraph) => ({ page: page.number, text: squash(paragraph.text) })))
+    .filter(({ text }) => TERMS.test(text) && text.length >= 30 && text.length <= 900)
+    .toSorted((a, b) => b.text.length - a.text.length)[0];
+  if (terms) {
+    facts.disclaimer = { value: shorten(terms.text, 400), source: sourceFor(terms.page), confidence: "supported" };
   }
 
   return Object.fromEntries(Object.entries(facts).filter(([, fact]) => fact)) as PropertyFacts;

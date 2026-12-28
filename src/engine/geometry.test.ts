@@ -1,8 +1,25 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fitImageBox, focusBox, projectNormalizedPoint, regionBounds, zoomBox } from "./geometry";
+import { clearOf, fitImageBox, focusBox, projectNormalizedPoint, regionBounds, zoomBox } from "./geometry";
 import { parseShowroomConfig } from "./parse";
 import { aurelisShowroom } from "../data/aurelis";
+
+describe("labels beside text", () => {
+  const texts = [
+    { left: 30, top: 440, right: 300, bottom: 500 },
+    { left: 30, top: 510, right: 350, bottom: 640 },
+  ];
+  const size = { width: 180, height: 48 };
+
+  it("leaves a label where it is when nothing is in the way", () => {
+    assert.deepEqual(clearOf({ x: 900, y: 460 }, size, texts), { x: 900, y: 460 });
+  });
+
+  it("moves a label up or aside, whichever is nearer", () => {
+    assert.deepEqual(clearOf({ x: 200, y: 450 }, size, texts), { x: 200, y: 408 });
+    assert.deepEqual(clearOf({ x: 420, y: 600 }, size, texts), { x: 448, y: 600 });
+  });
+});
 
 describe("hotspot geometry", () => {
   it("keeps normalized points aligned when a cover image is cropped", () => {

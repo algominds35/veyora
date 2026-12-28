@@ -133,6 +133,35 @@ describe("showroom generation from brochures", () => {
     assert.ok(review.some((item) => item.title === "Which residences does “Bedroom” show?"));
   });
 
+  it("reads a development of two buildings with a furnished plan for each type of home", async () => {
+    const { config, model, review } = await run([await brochure("solenne-alpine")]);
+
+    assert.equal(config.branding.displayName, "Solenne Alpine Residences");
+    assert.deepEqual(config.buildings.map((building) => [building.name, building.floorIds.length]), [["Larch House", 4], ["Cembra House", 3]]);
+    assert.equal(config.residences.length, 10);
+    assert.ok(config.residences.every((home) => home.price && home.currency === "CHF" && home.availability));
+    // The brochure's font leaves the "+" out of its text, so the number needs the customer's check.
+    assert.equal(model.facts.phone?.confidence, "uncertain");
+    assert.match(config.specs.disclaimer ?? "", /fictional development/i);
+    assert.notEqual(config.templateId, "metropolitan");
+    assert.equal(model.plans.length, 2);
+
+    for (const home of config.residences) {
+      const rooms = config.rooms.filter((room) => room.residenceId === home.id);
+      assert.equal(new Set(rooms.map((room) => room.name)).size, rooms.length, `${home.name} lists a room twice`);
+      assert.deepEqual(rooms.filter((room) => room.galleryAssetIds.length === 0).map((room) => room.name), [], home.name);
+      const plan = config.scenes.find((scene) => scene.type === "floor_plan" && scene.residenceId === home.id)!;
+      assert.equal(plan.hotspots.length, rooms.length);
+      for (const { polygon, position, label } of plan.hotspots) {
+        const xs = polygon!.map((point) => point.x);
+        const ys = polygon!.map((point) => point.y);
+        assert.ok(position.x > Math.min(...xs) && position.x < Math.max(...xs), label);
+        assert.ok(position.y > Math.min(...ys) && position.y < Math.max(...ys), label);
+      }
+    }
+    assert.ok(!review.some((item) => item.area === "residences"), review.map((item) => item.title).join("; "));
+  });
+
   it("gives the same result when run twice", async () => {
     const file = await brochure("casa-miralta");
     const first = await run([file]);

@@ -94,14 +94,14 @@ export const planRoomSchema = z.object({
   /** Normalized position of the room label on the plan image. */
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
-  /** The outline of the room, when the customer drew it. */
+  /** The outline of the room, found on the drawing or drawn by the customer. */
   polygon: z.array(pointSchema).min(3).optional(),
   confidence: confidenceLevelSchema,
 });
 
 export const markKindSchema = z.enum(["building", "floor", "residence", "amenity", "room", "feature"]);
 
-/** Something the customer pointed out on one of their pictures, which buyers can then select there. */
+/** Something pointed out on a picture, which buyers can then select there. */
 export const markSchema = z.object({
   assetId: z.string().min(1),
   kind: markKindSchema,
@@ -111,6 +111,8 @@ export const markSchema = z.object({
   detail: z.string().min(1).optional(),
   position: pointSchema,
   polygon: z.array(pointSchema).min(3).max(60).optional(),
+  /** Proposed by image analysis and not yet checked by the customer, so buyers do not see it. */
+  suggested: z.boolean().optional(),
 });
 
 /** A 3D model file and the names of its parts, which tie them to floors and residences. */
@@ -146,6 +148,7 @@ export const propertyFactsSchema = z.object({
   location: fact(z.string().min(1)),
   address: fact(z.string().min(1)),
   description: fact(z.string().min(1)),
+  disclaimer: fact(z.string().min(1)),
   completion: fact(z.string().min(1)),
   residenceCount: fact(z.number().int().positive()),
   buildingCount: fact(z.number().int().positive()),

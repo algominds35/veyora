@@ -38,6 +38,7 @@ const FACT_LABELS: Partial<Record<keyof PropertyFacts, string>> = {
   buildingCount: "number of buildings",
   developer: "developer",
   description: "description",
+  disclaimer: "legal note",
   address: "address",
   email: "email address",
   phone: "phone number",
@@ -205,6 +206,21 @@ export function reviewModel(model: PropertyModel): ReviewItem[] {
         detail: "No readable room names were found on the plan. Buyers use the room list instead.",
         source: plan.source,
         target: { type: "plan", assetId: plan.assetId },
+      });
+    }
+  }
+
+  for (const image of images) {
+    const count = model.marks.filter((mark) => mark.suggested && mark.assetId === image.assetId).length;
+    if (count > 0) {
+      items.push({
+        id: `marks-suggested-${image.assetId}`,
+        level: "confirm",
+        area: "images",
+        title: `Check what was marked on “${image.label ?? "this picture"}”`,
+        detail: `Image analysis suggested ${count} ${count === 1 ? "place" : "places"}. Buyers see ${count === 1 ? "it" : "them"} once you approve.`,
+        source: image.source,
+        target: { type: "marks", assetId: image.assetId },
       });
     }
   }

@@ -111,7 +111,7 @@ function ItemEditor({
     return plan ? <PlanEditor model={model} plan={plan} correct={correct} /> : null;
   }
   if (target.type === "marks") {
-    return <MarksButton assetId={target.assetId} variant="primary">Mark this picture</MarksButton>;
+    return <MarksButton assetId={target.assetId} variant="primary">{item.level === "confirm" ? "Check on the picture" : "Mark this picture"}</MarksButton>;
   }
   if (target.type === "residences") {
     const kind = item.id.split(":")[0]!;
