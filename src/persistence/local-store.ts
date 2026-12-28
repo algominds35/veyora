@@ -8,6 +8,7 @@ import type {
   PublicationRecord,
   StoreSnapshot,
 } from "@/domain/project";
+import type { EnquiryRecord } from "@/domain/enquiry";
 import { isActiveJob, type GenerationJobRecord } from "@/domain/generation";
 import { emptySnapshot } from "@/domain/project";
 import { parseShowroomConfig } from "@/engine/parse";
@@ -172,7 +173,10 @@ export class LocalProjectRepository implements ProjectRepository {
     return snapshot.developments
       .filter((project) => project.organizationId === organizationId)
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-      .map((project) => toSummary(project, snapshot.assets));
+      .map((project) => {
+        const enquiries = snapshot.enquiries?.filter((row) => row.developmentId === project.id) ?? [];
+        return toSummary(project, snapshot.assets, enquiries.length);
+      });
   }
 
   async getProject(organizationId: string, projectId: string): Promise<ProjectDetail | null> {
@@ -224,6 +228,7 @@ export class LocalProjectRepository implements ProjectRepository {
       snapshot.assets = snapshot.assets.filter((row) => row.developmentId !== projectId);
       snapshot.jobs = snapshot.jobs?.filter((row) => row.developmentId !== projectId);
       snapshot.publications = snapshot.publications?.filter((row) => row.developmentId !== projectId);
+      snapshot.enquiries = snapshot.enquiries?.filter((row) => row.developmentId !== projectId);
       await writeSnapshot(snapshot);
       await rm(path.join(assetsDirectory(), organizationId, projectId), { recursive: true, force: true });
       return true;
@@ -439,6 +444,21 @@ export class LocalProjectRepository implements ProjectRepository {
       return readLocalAsset(publicPath);
     }
     return readLocalAsset(asset.storagePath);
+  }
+
+  async saveEnquiry(enquiry: EnquiryRecord): Promise<void> {
+    await enqueueWrite(async () => {
+      const snapshot = await loadForUpdate();
+      snapshot.enquiries = [...(snapshot.enquiries ?? []), enquiry];
+      await writeSnapshot(snapshot);
+    });
+  }
+
+  async listEnquiries(organizationId: string, projectId: string): Promise<EnquiryRecord[]> {
+    const snapshot = await loadReadySnapshot();
+    return (snapshot.enquiries ?? [])
+      .filter((row) => row.developmentId === projectId && row.organizationId === organizationId)
+      .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
   async getPublishedShowroomBySlug(slug: string): Promise<ShowroomConfig | null> {

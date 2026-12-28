@@ -93,6 +93,11 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
                   <Link href={`${href}?step=publish`} className={buttonClass("secondary", "small")}>
                     {project.publicationStatus === "published" ? "Share" : "Publish"}
                   </Link>
+                  {project.publicationStatus === "published" || project.enquiryCount > 0 ? (
+                    <Link href={`${href}/enquiries`} className={buttonClass("secondary", "small")}>
+                      Enquiries{project.enquiryCount > 0 ? ` (${project.enquiryCount})` : ""}
+                    </Link>
+                  ) : null}
                 </>
               ) : null}
               <Button variant="quiet" size="small" className="ml-auto" onClick={() => setConfirming(true)}>

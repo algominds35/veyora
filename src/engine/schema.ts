@@ -240,6 +240,8 @@ export const developmentSpecsSchema = z.object({
   developerName: z.string().min(1).optional(),
   /** Unit buyers see. Areas are always stored in square metres. */
   areaUnit: z.enum(["sqm", "sqft"]).optional(),
+  /** The small print of the supplied material, repeated for buyers as written. */
+  disclaimer: z.string().min(1).optional(),
   /** Present only for invented demonstrations; also labels prices and areas. */
   fictionalNotice: z.string().min(1).optional(),
 });

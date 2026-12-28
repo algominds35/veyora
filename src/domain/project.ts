@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PropertyModel } from "@/generation/model";
+import type { EnquiryRecord } from "./enquiry";
 import type { GenerationJobRecord } from "./generation";
 import { publicationStatusSchema, type ShowroomConfig } from "@/engine/schema";
 
@@ -83,6 +84,7 @@ export type ProjectSummary = {
   hasShowroomConfig: boolean;
   hasUnpublishedChanges: boolean;
   isDemonstration: boolean;
+  enquiryCount: number;
   updatedAt: string;
 };
 
@@ -108,6 +110,7 @@ export type StoreSnapshot = {
   assets: AssetRecord[];
   jobs?: GenerationJobRecord[];
   publications?: PublicationRecord[];
+  enquiries?: EnquiryRecord[];
 };
 
 export function emptySnapshot(): StoreSnapshot {
@@ -120,5 +123,6 @@ export function emptySnapshot(): StoreSnapshot {
     assets: [],
     jobs: [],
     publications: [],
+    enquiries: [],
   };
 }

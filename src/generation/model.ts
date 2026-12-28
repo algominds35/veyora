@@ -94,7 +94,7 @@ export const planRoomSchema = z.object({
   /** Normalized position of the room label on the plan image. */
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
-  /** The outline of the room, when the customer drew it. */
+  /** The outline of the room, found on the drawing or drawn by the customer. */
   polygon: z.array(pointSchema).min(3).optional(),
   confidence: confidenceLevelSchema,
 });
@@ -146,6 +146,7 @@ export const propertyFactsSchema = z.object({
   location: fact(z.string().min(1)),
   address: fact(z.string().min(1)),
   description: fact(z.string().min(1)),
+  disclaimer: fact(z.string().min(1)),
   completion: fact(z.string().min(1)),
   residenceCount: fact(z.number().int().positive()),
   buildingCount: fact(z.number().int().positive()),

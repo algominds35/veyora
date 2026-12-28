@@ -38,6 +38,7 @@ const FACT_LABELS: Partial<Record<keyof PropertyFacts, string>> = {
   buildingCount: "number of buildings",
   developer: "developer",
   description: "description",
+  disclaimer: "legal note",
   address: "address",
   email: "email address",
   phone: "phone number",

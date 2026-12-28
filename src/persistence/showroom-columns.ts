@@ -47,7 +47,7 @@ export function showroomColumns(
   };
 }
 
-export function toSummary(project: DevelopmentRecord, assets: AssetRecord[]): ProjectSummary {
+export function toSummary(project: DevelopmentRecord, assets: AssetRecord[], enquiryCount: number): ProjectSummary {
   return {
     id: project.id,
     organizationId: project.organizationId,
@@ -60,6 +60,7 @@ export function toSummary(project: DevelopmentRecord, assets: AssetRecord[]): Pr
     hasShowroomConfig: project.showroomConfig !== null,
     hasUnpublishedChanges: hasUnpublishedChanges(project),
     isDemonstration: Boolean(project.showroomConfig?.specs.fictionalNotice),
+    enquiryCount,
     updatedAt: project.updatedAt,
   };
 }

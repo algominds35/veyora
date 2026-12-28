@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, it } from "node:test";
 import sharp from "sharp";
-import { splitIntoFloors } from "@/workspace/split-floors";
+import { splitIntoFloors } from "./split-floors";
 import { assembleShowroom } from "./assemble";
 import { applyCorrection, CorrectionError } from "./corrections";
 import { carryConfirmed, generateShowroom } from "./generate";

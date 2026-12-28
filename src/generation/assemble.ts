@@ -152,10 +152,10 @@ function buildRooms(
   for (const image of images.toSorted((a, b) => Number(Boolean(a.projection)) - Number(Boolean(b.projection)))) {
     const kind = image.roomKind ?? "other";
     const label = (image.label ?? "").toLowerCase();
-    const sameKind = rooms.filter((room) => room.kind === kind && kind !== "other");
+    const sameKind = rooms.filter((room) => room.kind === kind);
     const room =
       sameKind.find((candidate) => label.includes(candidate.name.toLowerCase())) ??
-      (sameKind.length === 1 ? sameKind[0] : undefined) ??
+      (sameKind.length === 1 && kind !== "other" ? sameKind[0] : undefined) ??
       add(image.roomName ?? image.label ?? "Interior", kind);
     if (!image.projection) {
       room.galleryAssetIds.push(image.assetId);
@@ -442,6 +442,7 @@ export function assembleShowroom(model: PropertyModel, identity: AssembleIdentit
       completionLabel: facts.completion?.value,
       developerName: facts.developer?.value,
       areaUnit: model.areaUnit,
+      disclaimer: facts.disclaimer?.value,
     },
     description: facts.description?.value,
     assets,

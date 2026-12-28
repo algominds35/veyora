@@ -21,7 +21,7 @@ type PlanPanelProps = {
   onPlan: (planId: string) => void;
   onPoint: (roomId: string | null) => void;
   onRoom: (room: Room) => void;
-  onContact?: (intent: ContactIntent) => void;
+  onContact: (intent: ContactIntent) => void;
 };
 
 export function PlanPanel({
@@ -107,24 +107,22 @@ export function PlanPanel({
           );
         })}
       </ul>
-      {onContact ? (
-        <div className="mt-5 flex gap-2 text-[15px]">
-          <button
-            type="button"
-            onClick={() => onContact("viewing")}
-            className="flex-1 rounded-sm bg-accent px-4 py-3 whitespace-nowrap text-paper"
-          >
-            Book viewing
-          </button>
-          <button
-            type="button"
-            onClick={() => onContact("enquiry")}
-            className="flex-1 rounded-sm border border-current/35 px-4 py-3"
-          >
-            Enquire
-          </button>
-        </div>
-      ) : null}
+      <div className="mt-5 flex gap-2 text-[15px]">
+        <button
+          type="button"
+          onClick={() => onContact("viewing")}
+          className="flex-1 rounded-sm bg-accent px-4 py-3 whitespace-nowrap text-paper"
+        >
+          Book viewing
+        </button>
+        <button
+          type="button"
+          onClick={() => onContact("enquiry")}
+          className="flex-1 rounded-sm border border-current/35 px-4 py-3"
+        >
+          Enquire
+        </button>
+      </div>
     </div>
   );
 }

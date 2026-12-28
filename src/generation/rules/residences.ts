@@ -231,7 +231,7 @@ export function readRows(rows: string[][], sourceFor: (row: number) => Source): 
 }
 
 /** Assigns each cell to the header it sits under, so empty cells stay empty. */
-function tableRows(page: PageLayout): string[][] {
+export function tableRows(page: PageLayout): string[][] {
   const lines = linesOf(page.segments);
   const headerIndex = lines.findIndex((line) => {
     const columns = line.map((segment) => columnFor(segment.text));

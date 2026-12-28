@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AVAILABILITY_COLORS, AvailabilityLegend } from "./components/AvailabilityDot";
-import { BookingPanel, hasContact, whatsappUrl, type ContactIntent } from "./components/BookingPanel";
+import { BookingPanel, whatsappUrl, type ContactIntent } from "./components/BookingPanel";
 import { BackButton, BuildingSwitcher, FloorList, FloorSwitcher, ResidenceCards } from "./components/BuildingPanels";
 import { HotspotLabels, HotspotRegions } from "./components/HotspotLayer";
 import type { HotspotCaption } from "./components/HotspotPill";
@@ -121,8 +121,10 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
   const amenity = index.amenities.get(place.amenityId ?? "");
   const residenceEntry = residenceEntryView(config);
   const firstAmenityId = config.amenities[0]?.id;
-  const canBook = hasContact(config);
   const mapped = hasMap(config);
+  const { disclaimer } = config.specs;
+  // A long legal note would crowd every screen, so it stays with the overview and the forms.
+  const shortNote = disclaimer && disclaimer.length <= 120 ? disclaimer : undefined;
   const opensOnPicture = hotspots.length > 0;
   const floorResidences = view.kind === "residences" ? residencesForView(config, index, view.floorId) : [];
 
@@ -223,7 +225,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
           },
         ]
       : []),
-    ...(canBook ? [{ label: "Book viewing", current: false, onSelect: () => setContact("viewing") }] : []),
+    { label: "Book viewing", current: false, onSelect: () => setContact("viewing") },
   ];
 
   const specs = [
@@ -334,7 +336,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
         ? `model:${media?.model?.src}`
         : `picture:${media?.src ?? view.kind}`;
 
-  const contactButtons = canBook ? (
+  const contactButtons = (
     <>
       <button type="button" onClick={() => setContact("viewing")} className="min-h-11 flex-1 rounded-sm bg-accent px-3 text-sm whitespace-nowrap text-paper">
         Book viewing
@@ -343,7 +345,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
         Enquire
       </button>
     </>
-  ) : null;
+  );
 
   const planButton = residence ? (
     <button
@@ -422,7 +424,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
 
           <ShowroomHeader
             wordmark={config.branding.wordmark}
-            notice={config.specs.fictionalNotice}
+            notice={config.specs.fictionalNotice ?? shortNote}
             items={navigation}
             onHome={() => show({ kind: "exterior" })}
             onMap={mapped ? () => setMapOpen(true) : undefined}
@@ -488,15 +490,13 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                       Explore residences
                     </button>
                   ) : null}
-                  {canBook ? (
-                    <button
-                      type="button"
-                      onClick={() => setContact("viewing")}
-                      className="rounded-sm border border-current/40 px-5 py-3"
-                    >
-                      Book viewing
-                    </button>
-                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setContact("viewing")}
+                    className="rounded-sm border border-current/40 px-5 py-3"
+                  >
+                    Book viewing
+                  </button>
                   {config.contact.whatsapp ? (
                     <a href={whatsappUrl(config)} className="rounded-sm border border-current/40 px-5 py-3">
                       WhatsApp
@@ -509,6 +509,9 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                       ? "Select a building or a place to go there."
                       : "Select any floor on the building to look inside."}
                   </p>
+                ) : null}
+                {disclaimer && !shortNote ? (
+                  <p className="mt-4 line-clamp-3 max-w-xs text-[12px] leading-4 opacity-75">{disclaimer}</p>
                 ) : null}
               </section>
             ) : null}
@@ -596,7 +599,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                 onPlan={(planId) => show({ kind: "plan", residenceId: residence.id, planId })}
                 onPoint={(id) => pointAt("roomId", id)}
                 onRoom={openRoom}
-                onContact={canBook ? setContact : undefined}
+                onContact={setContact}
               />
             ) : null}
 

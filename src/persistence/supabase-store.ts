@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { GENERATION_STALE_MS, type GenerationJobRecord } from "@/domain/generation";
+import type { EnquiryRecord } from "@/domain/enquiry";
 import type { PropertyModel } from "@/generation/model";
 import type {
   AssetRecord,
@@ -299,7 +300,18 @@ export class SupabaseProjectRepository implements ProjectRepository {
       .order("updated_at", { ascending: false });
     await throwIfError(error, "Could not list developments");
     const assets = await this.assetsForOrganization(organizationId);
-    return (data ?? []).map((row) => toSummary(mapDevelopment(row as DevelopmentRow), assets));
+    const { data: enquiries, error: enquiryError } = await this.supabase
+      .from("enquiries")
+      .select("development_id")
+      .eq("organization_id", organizationId);
+    await throwIfError(enquiryError, "Could not count enquiries");
+    return (data ?? []).map((row) =>
+      toSummary(
+        mapDevelopment(row as DevelopmentRow),
+        assets,
+        (enquiries ?? []).filter((enquiry) => enquiry.development_id === row.id).length,
+      ),
+    );
   }
 
   async getProject(organizationId: string, projectId: string): Promise<ProjectDetail | null> {
@@ -655,6 +667,46 @@ export class SupabaseProjectRepository implements ProjectRepository {
       return null;
     }
     return new Uint8Array(await download.data.arrayBuffer());
+  }
+
+  async saveEnquiry(enquiry: EnquiryRecord): Promise<void> {
+    const { error } = await this.supabase.from("enquiries").insert({
+      id: enquiry.id,
+      organization_id: enquiry.organizationId,
+      development_id: enquiry.developmentId,
+      intent: enquiry.intent,
+      residence_name: enquiry.residenceName,
+      name: enquiry.name,
+      email: enquiry.email,
+      phone: enquiry.phone,
+      preferred_date: enquiry.preferredDate,
+      message: enquiry.message,
+      created_at: enquiry.createdAt,
+    });
+    await throwIfError(error, "Could not save the enquiry");
+  }
+
+  async listEnquiries(organizationId: string, projectId: string): Promise<EnquiryRecord[]> {
+    const { data, error } = await this.supabase
+      .from("enquiries")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("development_id", projectId)
+      .order("created_at", { ascending: false });
+    await throwIfError(error, "Could not read enquiries");
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      organizationId: row.organization_id,
+      developmentId: row.development_id,
+      intent: row.intent,
+      residenceName: row.residence_name,
+      name: row.name,
+      email: row.email,
+      phone: row.phone,
+      preferredDate: row.preferred_date,
+      message: row.message,
+      createdAt: row.created_at,
+    }));
   }
 
   async getPublishedShowroomBySlug(slug: string): Promise<ShowroomConfig | null> {

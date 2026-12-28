@@ -21,10 +21,12 @@ import type {
 import { headingOf, captionFor, pageText, type PageLayout } from "./pdf/layout";
 import { readPanorama } from "./panorama";
 import { findDrawing } from "./pdf/plan-region";
+import { outlineRooms } from "./pdf/room-regions";
 import { openPdf, type PdfReader } from "./pdf/read-pdf";
 import { readFacts } from "./rules/facts";
 import {
   amenityFromImage,
+  bestEvidence,
   describeImage,
   looksLikePlanPage,
   mergeInventory,
@@ -366,12 +368,14 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
               sourcePage: page.number,
             });
             const label = heading ?? readableFilename(asset.originalFilename);
+            const rooms = toPlanRooms(labels, page, region);
+            const outlines = await outlineRooms(bytes, rooms);
             plans.push({
               assetId: saved.id,
               label,
               levelLabel: planLevelLabel(label) ?? undefined,
               residenceIds: residencesIn(label, residences),
-              rooms: toPlanRooms(labels, page, region),
+              rooms: rooms.map((room, index) => ({ ...room, polygon: outlines[index] })),
               width,
               height,
               source,
@@ -458,7 +462,7 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     }
 
     await report("analysis", "Captions, file names and page headings");
-    let images: ModelImage[] = uniqueBy(evidence, (item) => item.assetId).map((item) => describeImage(item, residences));
+    let images: ModelImage[] = bestEvidence(evidence).map((item) => describeImage(item, residences));
 
     // Raster floor plans carry no text positions, so rooms come from vision or not at all.
     const toPlan = (image: ModelImage): ModelPlan => {
@@ -505,6 +509,13 @@ export async function generateShowroom(deps: GenerationDependencies): Promise<Ge
     plans.push(...images.filter((image) => image.category === "floor_plan").map(toPlan));
     plans = mergePlanReadings(uniqueBy(plans, (plan) => plan.assetId), readings ?? []);
     images = images.filter((image) => image.category !== "floor_plan");
+    plans = await Promise.all(
+      plans.map(async (plan) => {
+        const drawing = pictures.get(plan.assetId);
+        const outlines = drawing ? await outlineRooms(drawing, plan.rooms) : [];
+        return { ...plan, rooms: plan.rooms.map((room, index) => ({ ...room, polygon: room.polygon ?? outlines[index] })) };
+      }),
+    );
 
     // Ordinary pictures come first, so a panorama of the same amenity adds to it.
     const pictured = uniqueBy(

@@ -6,7 +6,7 @@ export const SQFT_PER_SQM = 10.763910416709722;
 export type AreaUnit = "sqm" | "sqft";
 
 export function squash(text: string): string {
-  return text.replace(/[\s\u00a0]+/g, " ").trim();
+  return text.replace(/[\s\u00a0]+/g, " ").replaceAll("\u02bc", "\u2019").trim();
 }
 
 /** Accepts 1,042 / 1.042,50 / 2 450 000 / 286.5 without knowing the locale. */
@@ -131,9 +131,13 @@ const ROOMS: Array<[RoomKind, RegExp]> = [
   ["other", /\b(?:study|office|utility|laundry|dressing(?:\s+room)?|wardrobe|entrance|hall(?:way)?|foyer|store|pantry|maid'?s?\s+room|cinema room)\b/i],
 ];
 
+/** "Two-bedroom" says what kind of home it is, not which room is shown. */
+const HOME_SIZE = new RegExp(`\\b(?:${COUNT_PATTERN})[-\\s]*(?:double[-\\s]+)?bed\\s?rooms?\\b`, "gi");
+
 export function roomIn(text: string): { kind: RoomKind; name: string } | null {
+  const place = text.replace(HOME_SIZE, " ");
   for (const [kind, pattern] of ROOMS) {
-    const match = text.match(pattern);
+    const match = place.match(pattern);
     if (match) {
       const name = squash(match[0]);
       return { kind, name: name.charAt(0).toUpperCase() + name.slice(1).toLowerCase() };
@@ -149,7 +153,8 @@ export function roomLabel(text: string): { kind: RoomKind; name: string } | null
     return null;
   }
   const room = roomIn(label);
-  if (!room) {
+  // A unit with no number is the heading of a column, such as "Terrace m²".
+  if (!room || (areaUnitIn(label) && !/\d/.test(label.replace(/[mt]2/gi, "")))) {
     return null;
   }
   const name = label === label.toUpperCase() ? label.toLowerCase() : label;

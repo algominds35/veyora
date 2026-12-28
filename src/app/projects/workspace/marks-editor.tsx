@@ -9,7 +9,7 @@ import type { MarkInput } from "@/generation/corrections";
 import type { MarkKind, PropertyModel, RoomKind } from "@/generation/model";
 import { buildingsOf, type StructureBuilding } from "@/generation/structure";
 import { Button, Field, inputClass } from "@/ui/controls";
-import { splitIntoFloors } from "@/workspace/split-floors";
+import { splitIntoFloors } from "@/generation/split-floors";
 import { ROOM_LABELS, type Correct } from "./editors";
 
 type Subject = { key: string; kind: MarkKind; targetId?: string; label: string; group: string };

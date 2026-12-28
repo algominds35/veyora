@@ -3,7 +3,7 @@ import { slugId } from "../model";
 import { columnBelow, headingOf, type Box, type PageLayout } from "../pdf/layout";
 import { categoryIn, mentionsAmenity, parseArea, roomLabel, squash } from "../vocabulary";
 import { withoutPanoramaWords } from "../panorama";
-import { residenceKey, unitKey } from "./residences";
+import { residenceKey, tableRows, unitKey } from "./residences";
 
 export type MediaEvidence = {
   assetId: string;
@@ -16,6 +16,18 @@ export type MediaEvidence = {
   width?: number;
   height?: number;
 };
+
+/** One picture is often used twice, and only one of the uses may say what it shows. */
+export function bestEvidence(evidence: MediaEvidence[]): MediaEvidence[] {
+  const byAsset = new Map<string, MediaEvidence>();
+  for (const item of evidence) {
+    const known = byAsset.get(item.assetId);
+    if (!known || (!categoryIn(known.caption ?? "") && categoryIn(item.caption ?? ""))) {
+      byAsset.set(item.assetId, item);
+    }
+  }
+  return [...byAsset.values()];
+}
 
 /** Residences named in a piece of text by unit, name or apartment type. */
 export function residencesIn(text: string, residences: ModelResidence[]): string[] {
@@ -156,6 +168,9 @@ export function planLabels(page: PageLayout): PlanLabel[] {
 }
 
 export function looksLikePlanPage(page: PageLayout, filename: string): boolean {
+  if (tableRows(page).length > 1) {
+    return false;
+  }
   const labels = planLabels(page);
   const heading = headingOf(page)?.text ?? "";
   const titled = /\bplans?\b|\b(?:ground|first|second|third|lower|upper)\s+(?:floor|level)\b/i.test(
