@@ -19,6 +19,8 @@ type SceneStageProps = {
   className?: string;
   /** Lets a drawing on white sit directly on the page colour. */
   blend?: boolean;
+  /** Called once the picture can be shown. */
+  onReady?: () => void;
   children?: (box: FittedImageBox, container: Size) => ReactNode;
 };
 
@@ -37,12 +39,19 @@ export function SceneStage({
   focalPoint,
   className,
   blend = false,
+  onReady,
   children,
 }: SceneStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [container, setContainer] = useState<Size>({ width: 0, height: 0 });
   const [image, setImage] = useState<Size>({ width: 0, height: 0 });
+
+  const ready = useRef(onReady);
+
+  useEffect(() => {
+    ready.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     const node = containerRef.current;
@@ -63,6 +72,9 @@ export function SceneStage({
   useEffect(() => {
     const measured = readNaturalSize(imageRef.current);
     setImage(measured ?? { width: 0, height: 0 });
+    if (measured) {
+      ready.current?.();
+    }
   }, [src]);
 
   const box = fitImageBox(container, image, fit, align, focalPoint);
@@ -80,7 +92,9 @@ export function SceneStage({
           if (measured) {
             setImage(measured);
           }
+          onReady?.();
         }}
+        onError={onReady}
         className={`absolute max-w-none select-none ${blend ? "mix-blend-multiply" : ""}`}
         style={{
           left: box.offsetX,

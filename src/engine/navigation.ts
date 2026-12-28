@@ -136,3 +136,40 @@ export function mediaForView(
       return toMedia(assetOf(index.scenes.get(view.sceneId)?.mediaAssetId));
   }
 }
+
+/** Images one step away from this view, so they can be fetched before a buyer asks for them. */
+export function upcomingImages(view: View, config: ShowroomConfig, index: ShowroomIndex): string[] {
+  const next: (View | null)[] = [];
+  const add = (residence: Residence | undefined) => {
+    if (residence) next.push(residenceView(residence));
+  };
+  switch (view.kind) {
+    case "exterior":
+      next.push(residenceEntryView(config));
+      break;
+    case "floors":
+      config.floors.forEach((floor) => add(index.residences.get(floor.residenceIds[0] ?? "")));
+      break;
+    case "residences":
+      residencesForView(config, index, view.floorId).slice(0, 6).forEach(add);
+      break;
+    case "plan":
+    case "room": {
+      const residence = index.residences.get(view.residenceId);
+      residence?.roomIds.forEach((roomId) => next.push({ kind: "room", residenceId: residence.id, roomId }));
+      break;
+    }
+    case "amenities":
+      config.amenities.forEach((amenity) => next.push({ kind: "amenities", amenityId: amenity.id }));
+      break;
+    case "gallery": {
+      const scenes = galleryScenes(config);
+      const position = scenes.findIndex((scene) => scene.id === view.sceneId);
+      const following = scenes[position + 1];
+      if (following) next.push({ kind: "gallery", sceneId: following.id });
+      break;
+    }
+  }
+  const sources = next.flatMap((entry) => (entry ? (mediaForView(entry, config, index)?.src ?? []) : []));
+  return [...new Set(sources)];
+}
