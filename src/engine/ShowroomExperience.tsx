@@ -397,6 +397,19 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                   : "absolute inset-0 overflow-hidden"
             }
           >
+            {mode !== "image_cinematic" && media?.src ? (
+              // Stays in view while a panorama or model loads, so the screen is never empty.
+              <div data-testid="while-loading" className="absolute inset-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={media.src}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: `${(media.focalPoint?.x ?? 0.5) * 100}% ${(media.focalPoint?.y ?? 0.5) * 100}%` }}
+                />
+                {shade}
+              </div>
+            ) : null}
             <SceneTransition sceneKey={sceneKey} movement={step.movement}>
               {(onReady) => <Suspense fallback={null}>{scene(onReady)}</Suspense>}
             </SceneTransition>

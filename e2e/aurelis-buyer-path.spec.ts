@@ -240,8 +240,18 @@ test("the penthouse terrace is a real panorama that turns", async ({ page }) => 
 
 test("the 3D model opens a building, a floor and a home", async ({ page }) => {
   test.setTimeout(180_000);
+  let deliver = () => {};
+  const held = new Promise<void>((resolve) => (deliver = resolve));
+  await page.route("**/development.glb", async (route) => {
+    await held;
+    await route.continue();
+  });
   await page.goto(SHOWROOM);
   await page.getByRole("button", { name: "3D model" }).click();
+  // The picture stays while the model is on its way.
+  await expect(page.getByText("Loading the view")).toBeVisible();
+  await expect(page.getByTestId("while-loading").locator("img")).toBeVisible();
+  deliver();
   const part = (name: string) => page.locator(`button[data-hotspot="model:${name}"]`);
   const press = async (name: string) => {
     await expect(part(name)).toBeVisible({ timeout: 60_000 });
