@@ -11,24 +11,25 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000/projects](http://localhost:3000/projects), choose a workspace, and drop a brochure into **Create New Showroom**. Two samples are in `fixtures/brochures`.
+Open [http://localhost:3000/projects](http://localhost:3000/projects), choose a workspace, and drop a brochure into **Create New Showroom**. Three samples are in `fixtures/brochures`.
 
 There is no registration or login yet: anyone who can open the app can choose any workspace. Do not put customer material on a public deployment until accounts are in place.
 
 The fictional Aurelis Residences demonstration is at [/showroom/aurelis-residences](http://localhost:3000/showroom/aurelis-residences). Its prices, measurements, plans and images are invented.
 
-Every showroom uses the same renderer in `src/engine`. Floors and apartments can be selected on a building only where a `floor_explorer` scene has regions marked `verified`; otherwise buyers use the lists. Rooms are pictures joined by hotspots. There is no 3D viewer, so none is offered.
+Every showroom uses the same renderer in `src/engine`. Floors and apartments can be selected on a building only where a `floor_explorer` scene has regions marked `verified`; otherwise buyers use the lists. Rooms are pictures joined by hotspots. A 360° view is offered only for an uploaded equirectangular picture, and a 3D view only for an uploaded GLB or glTF model.
 
 ## How it works
 
-1. **Upload.** PDF, JPG, PNG, WebP, CSV and Excel. Originals are stored privately.
+1. **Upload.** PDF, JPG, PNG, WebP, CSV, Excel, GLB and glTF. Originals are stored privately.
 2. **Generate.** `src/generation` reads text, embedded images, floor plans and inventory, matches them to rooms and residences, and assembles a configuration. One showroom is generated at a time per server process.
 3. **Review.** Missing or uncertain information is listed beside the live showroom and can be fixed in place. Every fact keeps its source page and confidence. Missing facts stay empty; nothing is filled in. Corrections survive regeneration.
 4. **Publish.** The draft is copied to a numbered version at `/showroom/{name}`. Later edits stay private until the next publish. Earlier versions can be made live again. The address never changes after the first publish.
+5. **Hear from buyers.** Viewing requests and enquiries sent from a published showroom are stored and listed under **Enquiries** on the project. Nobody is notified by email yet.
 
 Buyers can load only the images used by the live version. Brochures, inventories and unused images are never public.
 
-Set `OPENAI_API_KEY` to add image understanding and scanned brochures (`OPENAI_MODEL` overrides the default model). AI answers count as supported only when the cited page contains them. Without a key, generation uses document text, captions and file names, and asks the customer about the rest.
+Set `OPENAI_API_KEY` to add image understanding and scanned brochures (`OPENAI_MODEL` overrides the default model). AI answers count as supported only when the cited page contains them. It also suggests outlines for buildings and floors and details worth pointing out in interiors; buyers see those only after the customer approves them. Without a key, generation uses document text, captions and file names, and asks the customer about the rest.
 
 ## Checks
 

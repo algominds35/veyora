@@ -14,6 +14,7 @@ test("a brochure becomes a showroom whose buyers can explore and write to the de
   const { viewport, hasTouch, isMobile, userAgent, deviceScaleFactor } = test.info().project.use;
   const buyer = await browser.newContext({ viewport, hasTouch, isMobile, userAgent, deviceScaleFactor });
   const visit = await buyer.newPage();
+  visit.setDefaultTimeout(30_000);
   const failures: string[] = [];
   visit.on("pageerror", (error) => failures.push(error.message));
   visit.on("response", (response) => {
@@ -24,6 +25,7 @@ test("a brochure becomes a showroom whose buyers can explore and write to the de
   await visit.goto(new URL(href!).pathname);
   await expect(visit.getByText(/Fictional development for software testing/).first()).toBeVisible();
   await visit.getByRole("button", { name: "Explore residences" }).click();
+  await visit.getByRole("button", { name: /^Floor 4/ }).last().click();
   await visit.getByRole("button", { name: /Residence L41/ }).last().click();
   await expect(heading("Residence L41")).toBeVisible();
 
