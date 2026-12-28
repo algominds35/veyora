@@ -46,6 +46,8 @@ test("two brochures become two different published showrooms", async ({ page, br
     await expect(visit.getByRole("heading", { name })).toBeVisible();
     themes.add(await visit.locator("[data-template]").getAttribute("data-template"));
     await visit.getByRole("button", { name: "Explore residences" }).click();
+    // Nobody has marked the floors on these buildings, so none may be drawn on them.
+    await expect(visit.locator("polygon")).toHaveCount(0);
     await visit.waitForLoadState("networkidle");
     const broken = await visit.locator("img").evaluateAll(
       (images) => images.filter((image) => (image as HTMLImageElement).naturalWidth === 0).length,

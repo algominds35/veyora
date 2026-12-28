@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pressRegion } from "./helpers";
 
 test("a visitor explores the demonstration on the landing page without an account", async ({ page }) => {
   const failures: string[] = [];
@@ -11,21 +12,20 @@ test("a visitor explores the demonstration on the landing page without an accoun
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   const demo = page.getByRole("region", { name: "Live showroom demonstration" });
 
-  await demo.getByRole("button", { name: "Explore residences" }).click();
-  await demo.getByRole("button", { name: "Level 12 2 residences" }).click();
-  await demo.getByRole("button", { name: /12A/ }).click();
-  await expect(demo.getByRole("heading", { name: "Residence 12A" })).toBeVisible();
-
-  // The first match is the label on the plan itself.
-  await demo.getByRole("button", { name: "Kitchen" }).first().click();
+  await demo.scrollIntoViewIfNeeded();
+  await pressRegion(page, "hs-floor-4", demo);
+  await expect(demo.getByRole("heading", { name: "Level 4" })).toBeVisible();
+  await pressRegion(page, "hs-res-4b", demo);
+  await expect(demo.getByRole("heading", { name: "Residence 4B" })).toBeVisible();
+  await pressRegion(page, "res-4b-plan-kitchen", demo);
   await expect(demo.getByRole("heading", { name: "Kitchen" })).toBeVisible();
   await expect(demo.getByRole("img")).toHaveCount(1);
   await demo.getByRole("button", { name: "Next room" }).click();
-  await expect(demo.getByRole("heading", { name: "Primary bedroom" })).toBeVisible();
+  await expect(demo.getByRole("heading", { name: "Dining room" })).toBeVisible();
 
   await demo.getByRole("button", { name: "Fullscreen", exact: true }).click();
   await expect(demo.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
-  await expect(demo.getByRole("heading", { name: "Primary bedroom" })).toBeVisible();
+  await expect(demo.getByRole("heading", { name: "Dining room" })).toBeVisible();
   await demo.getByRole("button", { name: "Exit fullscreen" }).click();
   await expect(demo.getByRole("button", { name: "Fullscreen", exact: true })).toBeVisible();
 

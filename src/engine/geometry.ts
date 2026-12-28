@@ -70,11 +70,54 @@ export function projectNormalizedPoint(
   };
 }
 
-export function polygonToSvgPoints(points: Point[], box: FittedImageBox): string {
-  return points
-    .map((point) => {
-      const projected = projectNormalizedPoint(point, box);
-      return `${projected.x},${projected.y}`;
-    })
-    .join(" ");
+export type Region = { minX: number; minY: number; maxX: number; maxY: number };
+
+export function regionBounds(polygon: Point[]): Region {
+  const xs = polygon.map((point) => point.x);
+  const ys = polygon.map((point) => point.y);
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+}
+
+/** Keeps a picture that is larger than its frame from showing an empty edge. */
+export function keepCovered(container: Size, box: FittedImageBox): FittedImageBox {
+  const settle = (offset: number, rendered: number, available: number) =>
+    rendered <= available ? (available - rendered) / 2 : clamp(offset, available - rendered, 0);
+  return {
+    ...box,
+    offsetX: settle(box.offsetX, box.renderedWidth, container.width),
+    offsetY: settle(box.offsetY, box.renderedHeight, container.height),
+  };
+}
+
+export function zoomBox(container: Size, box: FittedImageBox, zoom: number, center: Point, anchor: Point): FittedImageBox {
+  const renderedWidth = box.renderedWidth * zoom;
+  const renderedHeight = box.renderedHeight * zoom;
+  return keepCovered(container, {
+    offsetX: container.width * anchor.x - center.x * renderedWidth,
+    offsetY: container.height * anchor.y - center.y * renderedHeight,
+    renderedWidth,
+    renderedHeight,
+  });
+}
+
+/** Moves the camera toward part of the picture, as close as it can go while showing all of it. */
+export function focusBox(
+  container: Size,
+  box: FittedImageBox,
+  region: Region,
+  { anchor = { x: 0.5, y: 0.5 }, maxZoom = 1.8, coverage = 0.94 } = {},
+): FittedImageBox {
+  if (box.renderedWidth <= 0 || box.renderedHeight <= 0) {
+    return box;
+  }
+  const zoom = clamp(
+    Math.min(
+      (container.width * coverage) / ((region.maxX - region.minX) * box.renderedWidth),
+      (container.height * coverage) / ((region.maxY - region.minY) * box.renderedHeight),
+    ),
+    1,
+    maxZoom,
+  );
+  const center = { x: (region.minX + region.maxX) / 2, y: (region.minY + region.maxY) / 2 };
+  return zoomBox(container, box, zoom, center, anchor);
 }

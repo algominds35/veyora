@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import {
   fitImageBox,
+  focusBox,
+  keepCovered,
+  regionBounds,
+  zoomBox,
   type FittedImageBox,
   type ImageAlign,
   type ImageFit,
@@ -10,18 +14,36 @@ import {
 } from "../geometry";
 import type { Point } from "../schema";
 
+export const CAMERA_TRANSITION = "transform 1200ms cubic-bezier(0.3, 0.05, 0.15, 1)";
+
+/** Movement, in pixels, before a press counts as a drag and not a click. */
+const DRAG_THRESHOLD = 6;
+
+export type StageFrame = { box: FittedImageBox; container: Size };
+
 type SceneStageProps = {
   src: string;
   alt: string;
   fit?: ImageFit;
   align?: ImageAlign;
   focalPoint?: Point;
-  className?: string;
+  /** Region the camera moves to, and where in the frame it should come to rest. */
+  focus?: Point[];
+  focusAnchor?: Point;
+  /** Share of the frame the region may fill. Above 1 its far ends run past the edges. */
+  focusCoverage?: number;
+  /** Lets buyers drag to look around a picture that is larger than the frame. */
+  pannable?: boolean;
   /** Lets a drawing on white sit directly on the page colour. */
   blend?: boolean;
+  className?: string;
   /** Called once the picture can be shown. */
   onReady?: () => void;
-  children?: (box: FittedImageBox, container: Size) => ReactNode;
+  onFrame?: (frame: StageFrame) => void;
+  /** Drawn on the picture and moved by the camera with it. */
+  overlay?: ReactNode;
+  /** Drawn over the picture at a constant size. */
+  children?: (frame: StageFrame, still: boolean) => ReactNode;
 };
 
 function readNaturalSize(node: HTMLImageElement | null): Size | null {
@@ -37,16 +59,24 @@ export function SceneStage({
   fit = "cover",
   align = "center",
   focalPoint,
-  className,
+  focus,
+  focusAnchor,
+  focusCoverage,
+  pannable = false,
   blend = false,
+  className,
   onReady,
+  onFrame,
+  overlay,
   children,
 }: SceneStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const [container, setContainer] = useState<Size>({ width: 0, height: 0 });
   const [image, setImage] = useState<Size>({ width: 0, height: 0 });
-
+  const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const press = useRef<{ x: number; y: number; from: FittedImageBox } | null>(null);
   const ready = useRef(onReady);
 
   useEffect(() => {
@@ -58,11 +88,7 @@ export function SceneStage({
     if (!node) {
       return;
     }
-
-    const update = () => {
-      setContainer({ width: node.clientWidth, height: node.clientHeight });
-    };
-
+    const update = () => setContainer({ width: node.clientWidth, height: node.clientHeight });
     update();
     const observer = new ResizeObserver(update);
     observer.observe(node);
@@ -77,34 +103,97 @@ export function SceneStage({
     }
   }, [src]);
 
-  const box = fitImageBox(container, image, fit, align, focalPoint);
+  const fitted = fitImageBox(container, image, fit, align, focalPoint);
+  // A little closer than the frame, so there is always something to look around at.
+  const base = pannable
+    ? zoomBox(container, fitted, 1.08, focalPoint ?? { x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 })
+    : fitted;
+  const target = focus
+    ? focusBox(container, base, regionBounds(focus), { anchor: focusAnchor, coverage: focusCoverage })
+    : keepPanned(container, base, pan, pannable);
+  const zoom = base.renderedWidth > 0 ? target.renderedWidth / base.renderedWidth : 1;
+  const measured = base.renderedWidth > 0;
+
+  useEffect(() => {
+    onFrame?.({ box: target, container });
+  });
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (pannable && event.isPrimary && event.button === 0) {
+      press.current = { x: event.clientX, y: event.clientY, from: target };
+    }
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (!press.current || !event.isPrimary) {
+      return;
+    }
+    const moved = { x: event.clientX - press.current.x, y: event.clientY - press.current.y };
+    if (!dragging) {
+      if (Math.hypot(moved.x, moved.y) < DRAG_THRESHOLD) {
+        return;
+      }
+      // Capturing the pointer also stops the drag from ending as a click on a hotspot.
+      event.currentTarget.setPointerCapture(event.pointerId);
+      setDragging(true);
+    }
+    setPan({
+      x: press.current.from.offsetX + moved.x - base.offsetX,
+      y: press.current.from.offsetY + moved.y - base.offsetY,
+    });
+  }
+
+  function endDrag() {
+    press.current = null;
+    setDragging(false);
+  }
 
   return (
-    <div ref={containerRef} className={`relative overflow-hidden bg-ink ${className ?? ""}`}>
-      {/* Native img keeps SVG plans and measured natural size aligned with hotspots. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        ref={imageRef}
-        src={src}
-        alt={alt}
-        onLoad={(event) => {
-          const measured = readNaturalSize(event.currentTarget);
-          if (measured) {
-            setImage(measured);
-          }
-          onReady?.();
-        }}
-        onError={onReady}
-        className={`absolute max-w-none select-none ${blend ? "mix-blend-multiply" : ""}`}
+    <div
+      ref={containerRef}
+      className={`relative overflow-hidden ${pannable ? `touch-pan-y ${dragging ? "cursor-grabbing" : "cursor-grab"}` : ""} ${className ?? ""}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+    >
+      <div
+        className={`absolute origin-top-left ${blend ? "bg-paper" : ""}`}
         style={{
-          left: box.offsetX,
-          top: box.offsetY,
-          width: box.renderedWidth || "100%",
-          height: box.renderedHeight || "100%",
+          left: 0,
+          top: 0,
+          width: measured ? base.renderedWidth : "100%",
+          height: measured ? base.renderedHeight : "100%",
+          transform: `translate(${target.offsetX}px, ${target.offsetY}px) scale(${zoom})`,
+          transition: dragging ? "none" : CAMERA_TRANSITION,
         }}
-        draggable={false}
-      />
-      {children?.(box, container)}
+      >
+        {/* A native image reports its natural size, which hotspots are positioned against. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          ref={imageRef}
+          src={src}
+          alt={alt}
+          onLoad={(event) => {
+            const loaded = readNaturalSize(event.currentTarget);
+            if (loaded) {
+              setImage(loaded);
+            }
+            onReady?.();
+          }}
+          onError={onReady}
+          className={`block h-full w-full max-w-none select-none ${measured ? "" : fit === "cover" ? "object-cover" : "object-contain"} ${blend ? "mix-blend-multiply" : ""}`}
+          draggable={false}
+        />
+        {measured ? overlay : null}
+      </div>
+      {measured ? children?.({ box: target, container }, dragging) : null}
     </div>
   );
+}
+
+function keepPanned(container: Size, base: FittedImageBox, pan: Point, pannable: boolean): FittedImageBox {
+  return pannable
+    ? keepCovered(container, { ...base, offsetX: base.offsetX + pan.x, offsetY: base.offsetY + pan.y })
+    : base;
 }

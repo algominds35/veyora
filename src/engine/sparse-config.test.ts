@@ -75,8 +75,10 @@ describe("showrooms built from incomplete brochures", () => {
 
   it("follows hotspots by target rather than by scene id", () => {
     const index = indexShowroom(aurelisShowroom);
-    const entry = index.scenes.get(aurelisShowroom.entrySceneId)!;
-    assert.deepEqual(hotspotView(entry.hotspots[0]!, aurelisShowroom, index), { kind: "floors" });
+    const { hotspots } = index.scenes.get("scene-floors")!;
+    const target = (id: string) => hotspotView(hotspots.find((entry) => entry.id === id)!, aurelisShowroom, index);
+    assert.deepEqual(target("hs-floor-3"), { kind: "residences", floorId: "floor-3" });
+    assert.deepEqual(target("hs-res-3a"), { kind: "plan", residenceId: "res-3a", planId: "res-3a-plan" });
   });
 
   it("keeps a showroom usable when a 3D model has no viewer", () => {

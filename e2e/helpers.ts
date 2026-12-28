@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 export function brochure(name: string): string {
   return path.join(process.cwd(), "fixtures/brochures", `${name}.pdf`);
@@ -21,4 +21,58 @@ export async function createShowroom(page: Page, files: string[]): Promise<strin
   await page.getByRole("button", { name: "Generate showroom" }).click();
   await expect(page.getByRole("heading", { name: "Review your showroom" })).toBeVisible({ timeout: 60_000 });
   return new URL(page.url()).pathname.split("/")[2]!;
+}
+
+/**
+ * Points inside a clickable region, in page coordinates, where the region itself is on top.
+ * Waits for the camera to settle first. `reachable` is the share of the visible region not
+ * covered by anything else. Points nearest the middle come first.
+ */
+export async function regionPoints(scope: Page | Locator, id: string) {
+  const region = scope.locator(`polygon[data-hotspot="${id}"]`);
+  await expect(region).toHaveCount(1);
+  let last = "";
+  await expect
+    .poll(async () => {
+      const box = JSON.stringify(await region.boundingBox());
+      const still = box === last;
+      last = box;
+      return still;
+    }, { intervals: [150] })
+    .toBe(true);
+  return region.evaluate((node: SVGPolygonElement) => {
+    const matrix = node.getScreenCTM()!;
+    const { x, y, width, height } = node.getBBox();
+    const points: Array<{ x: number; y: number }> = [];
+    let inside = 0;
+    for (let row = 1; row < 16; row += 1) {
+      for (let column = 1; column < 24; column += 1) {
+        const local = new DOMPoint(x + (width * column) / 24, y + (height * row) / 16);
+        if (!node.isPointInFill(local)) continue;
+        const point = local.matrixTransform(matrix);
+        const top = document.elementFromPoint(point.x, point.y);
+        if (!top) continue;
+        inside += 1;
+        if (top === node) points.push({ x: point.x, y: point.y });
+      }
+    }
+    const middle = new DOMPoint(x + width / 2, y + height / 2).matrixTransform(matrix);
+    const away = (point: { x: number; y: number }) => Math.hypot(point.x - middle.x, point.y - middle.y);
+    points.sort((a, b) => away(a) - away(b));
+    return { points, reachable: inside ? points.length / inside : 0 };
+  });
+}
+
+/** Presses a real point inside a region with a finger where the device has one, or the mouse. */
+export async function pressRegion(page: Page, id: string, scope: Page | Locator = page) {
+  let points: Array<{ x: number; y: number }> = [];
+  await expect
+    .poll(async () => (points = (await regionPoints(scope, id)).points).length, { message: `${id} can be pressed` })
+    .toBeGreaterThan(0);
+  const { x, y } = points[0]!;
+  if (test.info().project.use.hasTouch) {
+    await page.touchscreen.tap(x, y);
+  } else {
+    await page.mouse.click(x, y);
+  }
 }

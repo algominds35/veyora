@@ -17,6 +17,8 @@ There is no registration or login yet: anyone who can open the app can choose an
 
 The fictional Aurelis Residences demonstration is at [/showroom/aurelis-residences](http://localhost:3000/showroom/aurelis-residences). Its prices, measurements, plans and images are invented.
 
+Every showroom uses the same renderer in `src/engine`. Floors and apartments can be selected on a building only where a `floor_explorer` scene has regions marked `verified`; otherwise buyers use the lists. Rooms are pictures joined by hotspots. There is no 3D viewer, so none is offered.
+
 ## How it works
 
 1. **Upload.** PDF, JPG, PNG, WebP, CSV and Excel. Originals are stored privately.

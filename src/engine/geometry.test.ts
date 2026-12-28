@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { fitImageBox, projectNormalizedPoint } from "./geometry";
+import { fitImageBox, focusBox, projectNormalizedPoint, regionBounds, zoomBox } from "./geometry";
 import { parseShowroomConfig } from "./parse";
 import { aurelisShowroom } from "../data/aurelis";
 import { selectVisualizationMode } from "./visualization-mode";
@@ -46,6 +46,27 @@ describe("hotspot geometry", () => {
     const point = projectNormalizedPoint({ x: 0.5, y: 0 }, box);
     assert.equal(Math.round(point.y), 0);
   });
+
+  it("moves the camera to a floor and keeps all of it in the frame", () => {
+    const container = { width: 1440, height: 900 };
+    const fitted = fitImageBox(container, { width: 1280, height: 720 }, "cover");
+    const floor = regionBounds([{ x: 0.35, y: 0.3 }, { x: 0.85, y: 0.28 }, { x: 0.85, y: 0.38 }, { x: 0.35, y: 0.4 }]);
+    const box = focusBox(container, fitted, floor);
+    assert.ok(box.renderedWidth > fitted.renderedWidth);
+    const start = projectNormalizedPoint({ x: floor.minX, y: floor.minY }, box);
+    const end = projectNormalizedPoint({ x: floor.maxX, y: floor.maxY }, box);
+    assert.ok(start.x >= 0 && end.x <= container.width && start.y >= 0 && end.y <= container.height);
+  });
+
+  it("never uncovers the edge of the picture", () => {
+    const container = { width: 400, height: 300 };
+    const fitted = fitImageBox(container, { width: 800, height: 600 }, "cover");
+    for (const corner of [{ x: 0, y: 0 }, { x: 1, y: 1 }]) {
+      const box = zoomBox(container, fitted, 1.5, corner, { x: 0.5, y: 0.5 });
+      assert.ok(box.offsetX <= 0 && box.offsetX + box.renderedWidth >= container.width);
+      assert.ok(box.offsetY <= 0 && box.offsetY + box.renderedHeight >= container.height);
+    }
+  });
 });
 
 describe("showroom configuration", () => {
@@ -54,8 +75,13 @@ describe("showroom configuration", () => {
     assert.equal(parsed.slug, "aurelis-residences");
     assert.equal(parsed.organizationId, "org-veyora-demo");
     assert.ok(parsed.residences.some((residence) => residence.isDuplex));
-    const floors = parsed.scenes.find((scene) => scene.id === "scene-floors");
-    assert.equal(floors?.hotspots.length, 0);
+    const regions = parsed.scenes.find((scene) => scene.id === "scene-floors")?.hotspots ?? [];
+    for (const floor of parsed.floors) {
+      assert.ok(regions.some((region) => region.target.floorId === floor.id && region.polygon));
+    }
+    for (const residence of parsed.residences) {
+      assert.ok(regions.some((region) => region.target.residenceId === residence.id && region.polygon));
+    }
     assert.match(parsed.specs.fictionalNotice ?? "", /Fictional demonstration/);
   });
 

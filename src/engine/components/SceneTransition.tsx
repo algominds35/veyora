@@ -1,34 +1,30 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
-import type { FittedImageBox, ImageAlign, Size } from "../geometry";
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
+import { useState, type ReactNode } from "react";
+import type { ImageAlign } from "../geometry";
 import type { SceneMedia } from "../navigation";
-import type { Hotspot, Point } from "../schema";
-import { HotspotLayer } from "./HotspotLayer";
-import { SceneStage } from "./SceneStage";
+import type { Point } from "../schema";
+import { SceneStage, type StageFrame } from "./SceneStage";
 
 type SceneTransitionProps = {
   media: SceneMedia | null;
-  /** Where the buyer clicked, as a share of the outgoing image. The camera moves toward it. */
+  /** Where the buyer clicked, as a share of the frame. The camera moves toward it. */
   origin: Point;
   plan: boolean;
   align: ImageAlign;
-  activeHotspotId: string | null;
-  onSelect: (hotspot: Hotspot) => void;
+  focusAnchor?: Point;
+  focusCoverage?: number;
+  pannable: boolean;
+  onFrame: (frame: StageFrame) => void;
+  overlay: ReactNode;
+  children: (frame: StageFrame, still: boolean) => ReactNode;
 };
 
-const EASE = [0.22, 0.7, 0.2, 1] as const;
+const EASE = [0.3, 0.05, 0.15, 1] as const;
 
 /** Moves into the outgoing picture while the next one settles over it. */
-export function SceneTransition({
-  media,
-  origin,
-  plan,
-  align,
-  activeHotspotId,
-  onSelect,
-}: SceneTransitionProps) {
+export function SceneTransition({ media, origin, plan, ...stage }: SceneTransitionProps) {
   return (
     <AnimatePresence initial={false} custom={origin}>
       <motion.div
@@ -37,13 +33,11 @@ export function SceneTransition({
         variants={{
           leave: (toward: Point) => ({
             opacity: 0,
-            scale: 1.16,
+            scale: plan ? 1.9 : 1.3,
             transformOrigin: `${toward.x * 100}% ${toward.y * 100}%`,
-            zIndex: 0,
             transition: {
-              duration: 0.9,
+              duration: 1,
               ease: EASE,
-              zIndex: { duration: 0 },
               transformOrigin: { duration: 0 },
             },
           }),
@@ -51,13 +45,7 @@ export function SceneTransition({
         exit="leave"
       >
         {media ? (
-          <ArrivingScene
-            media={media}
-            plan={plan}
-            align={align}
-            activeHotspotId={activeHotspotId}
-            onSelect={onSelect}
-          />
+          <ArrivingScene media={media} plan={plan} {...stage} />
         ) : (
           <div className="flex h-full items-center justify-center bg-paper text-ink">
             <p className="max-w-xs px-6 text-center text-sm leading-6 text-muted">
@@ -75,41 +63,31 @@ export function SceneTransition({
 function ArrivingScene({
   media,
   plan,
-  align,
-  activeHotspotId,
-  onSelect,
+  children,
+  ...stage
 }: Omit<SceneTransitionProps, "origin" | "media"> & { media: SceneMedia }) {
   const [loaded, setLoaded] = useState(false);
-
-  const hotspots = (box: FittedImageBox, container: Size) =>
-    media.hotspots.length > 0 ? (
-      <HotspotLayer
-        hotspots={media.hotspots}
-        box={box}
-        container={container}
-        activeId={activeHotspotId}
-        onSelect={onSelect}
-      />
-    ) : null;
-
+  const present = useIsPresent();
   return (
     <motion.div
-      className="h-full"
-      initial={{ opacity: 0, scale: plan ? 1 : 1.06 }}
+      // While pictures change, a press would land on something the buyer is not looking at.
+      className={`h-full ${loaded && present ? "" : "pointer-events-none [&_*]:!pointer-events-none"}`}
+      initial={{ opacity: 0, scale: plan ? 0.94 : 1.08 }}
       animate={loaded ? { opacity: 1, scale: 1 } : undefined}
-      transition={{ duration: plan ? 0.5 : 0.9, ease: EASE }}
+      transition={{ duration: 1.1, ease: EASE, opacity: { duration: 0.7 } }}
     >
       <SceneStage
         src={media.src}
         alt={media.alt}
         fit={plan ? "contain" : "cover"}
-        align={align}
         focalPoint={media.focalPoint}
+        focus={media.focus}
         blend={plan}
+        className={`h-full w-full ${plan ? "bg-paper" : "bg-ink"}`}
         onReady={() => setLoaded(true)}
-        className={`h-full w-full ${plan ? "bg-paper" : ""}`}
+        {...stage}
       >
-        {hotspots}
+        {children}
       </SceneStage>
     </motion.div>
   );
