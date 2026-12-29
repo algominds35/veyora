@@ -25,6 +25,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { approach, CAMERA_MS } from "../camera";
 import type { ModelMedia } from "../navigation";
 import { placeLabel, ViewerFrame, ViewerLabels, type ViewerProps } from "./ViewerFrame";
 
@@ -40,6 +41,7 @@ const CLICK_SLOP = 6;
 const MOVE_MS = 1500;
 /** The direction buyers first see a building from: its front, a little from the side and above. */
 const FIRST_LOOK = new Spherical(1, 1.24, 0.5);
+const FLYOVER_START = new Spherical(1.72, 0.78, FIRST_LOOK.theta - 0.62);
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -123,12 +125,14 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
     let root: Object3D | null = null;
     let request = 0;
     let disposed = false;
-    let travel: { from: Spherical; to: Spherical; start: Vector3; end: Vector3; began: number } | null = null;
+    let travel: { from: Spherical; to: Spherical; start: Vector3; end: Vector3; began: number; duration: number } | null = null;
+    const glow = new Map<string, number>();
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const draw = (now: number) => {
       request = 0;
       if (travel) {
-        const progress = Math.min(1, (now - travel.began) / MOVE_MS);
+        const progress = Math.min(1, (now - travel.began) / travel.duration);
         const t = ease(Math.max(0, progress));
         const { from, to } = travel;
         controls.target.lerpVectors(travel.start, travel.end, t);
@@ -148,8 +152,24 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
         controls.update();
       }
       controls.enabled = travel === null;
+      let glowing = false;
+      for (const { hotspot } of latest.current.model.regions) {
+        const want = hotspot.id === latest.current.activeId ? 1 : 0;
+        const now = glow.get(hotspot.id) ?? 0;
+        const next = calm ? want : approach(now, want, 0.07);
+        if (next !== now) {
+          glow.set(hotspot.id, next);
+          glowing = true;
+        }
+      }
+      if (glowing) {
+        paint();
+      }
       renderer.render(scene, camera);
       placeLabels();
+      if (glowing) {
+        invalidate();
+      }
     };
     const invalidate = () => {
       if (!request && !disposed) request = requestAnimationFrame(draw);
@@ -193,7 +213,7 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
       }
     }
 
-    function frameParts(focus: string[], immediately = false) {
+    function frameParts(focus: string[], immediately = false, duration = MOVE_MS) {
       if (!root) return;
       const { model: shown } = latest.current;
       const names = focus.length > 0 ? focus : shown.regions.map((region) => region.node);
@@ -223,7 +243,14 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
         camera.position.setFromSpherical(to).add(end);
         travel = null;
       } else {
-        travel = { from, to, start: controls.target.clone(), end, began: performance.now() };
+        travel = {
+          from,
+          to,
+          start: controls.target.clone(),
+          end,
+          began: performance.now(),
+          duration,
+        };
       }
       invalidate();
     }
@@ -233,7 +260,8 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
       for (const [mesh, material] of own) mesh.material = material;
       const { model: shown, activeId: active, tint: colourOf } = latest.current;
       for (const { node, hotspot } of shown.regions) {
-        const strength = hotspot.id === active ? 0.42 : hotspot.kind === "residence" ? 0.14 : 0;
+        const lit = glow.get(hotspot.id) ?? (hotspot.id === active ? 1 : 0);
+        const strength = lit > 0.01 ? 0.14 + lit * 0.28 : hotspot.kind === "residence" ? 0.14 : 0;
         const part = parts.get(node);
         if (!strength || !part) continue;
         const colour = colourOf(hotspot.id) ?? "#e9c79a";
@@ -249,7 +277,7 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
       invalidate();
     }
     function tintedCopy(material: Material, colour: string, strength: number): Material {
-      const key = `${material.uuid}${colour}${strength}`;
+      const key = `${material.uuid}${colour}${strength.toFixed(2)}`;
       let copy = tinted.get(key);
       if (!copy) {
         copy = material.clone();
@@ -395,6 +423,20 @@ export default function ModelViewer({ model, tint, covered, pageScrolls, shade, 
         renderer.shadowMap.needsUpdate = true;
 
         frameParts(latest.current.model.focus, true);
+        if (!calm) {
+          const rest = new Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+          const start = FLYOVER_START.clone();
+          start.radius = rest.radius * FLYOVER_START.radius;
+          camera.position.setFromSpherical(start).add(controls.target);
+          travel = {
+            from: start,
+            to: rest,
+            start: controls.target.clone(),
+            end: controls.target.clone(),
+            began: performance.now(),
+            duration: CAMERA_MS.flyover,
+          };
+        }
         paint();
         latest.current.onReady();
       },

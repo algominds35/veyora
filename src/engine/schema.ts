@@ -19,6 +19,7 @@ export const availabilitySchema = z.enum([
 
 export const visualizationModeSchema = z.enum([
   "image_cinematic",
+  "cinematic_film",
   "panorama",
   "realtime_3d",
 ]);
@@ -46,6 +47,7 @@ export const assetKindSchema = z.enum([
   "amenity",
   "panorama",
   "model_3d",
+  "cinematic_video",
   "logo",
   "other",
 ]);
@@ -146,6 +148,9 @@ export const sceneSchema = z.object({
   /** A full equirectangular panorama of the same place, with places marked on that image. */
   panoramaAssetId: z.string().optional(),
   panoramaHotspots: z.array(hotspotSchema).optional(),
+  /** An approved cinematic film of this view. The still image remains the fallback and the place hotspots are marked on. */
+  cinematicVideoAssetId: z.string().optional(),
+  cinematicApproved: z.boolean().optional(),
   model: sceneModelSchema.optional(),
   floorPlanId: z.string().optional(),
   buildingId: z.string().optional(),

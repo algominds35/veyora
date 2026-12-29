@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { CAMERA_MS, cameraTransition, motionMs } from "../camera";
 import {
+  establishBox,
   fitImageBox,
   focusBox,
   keepCovered,
+  pushBox,
   regionBounds,
   zoomBox,
   type FittedImageBox,
@@ -13,8 +16,9 @@ import {
   type Size,
 } from "../geometry";
 import type { Point } from "../schema";
+import { useReducedMotion } from "../use-reduced-motion";
 
-export const CAMERA_TRANSITION = "transform 1200ms cubic-bezier(0.3, 0.05, 0.15, 1)";
+export const CAMERA_TRANSITION = cameraTransition(false);
 
 /** Movement, in pixels, before a press counts as a drag and not a click. */
 const DRAG_THRESHOLD = 6;
@@ -39,6 +43,10 @@ type SceneStageProps = {
   closeUp?: Point;
   /** Where the buyer comes back from. The camera starts there and pulls out. */
   arriveFrom?: Point;
+  /** Slow opening move on the first picture of the property. */
+  establish?: boolean;
+  /** Marked region the camera pushes into before the next picture. */
+  push?: Point[];
   /** Lets buyers drag to look around a picture that is larger than the frame. */
   pannable?: boolean;
   /** Lets a drawing on white sit directly on the page colour. */
@@ -47,6 +55,7 @@ type SceneStageProps = {
   /** Called once the picture can be shown. */
   onReady?: () => void;
   onFrame?: (frame: StageFrame) => void;
+  onSettled?: () => void;
   /** Drawn on the picture and moved by the camera with it. */
   overlay?: ReactNode;
   /** Drawn over the picture at a constant size. */
@@ -71,27 +80,38 @@ export function SceneStage({
   focusCoverage,
   closeUp,
   arriveFrom,
+  establish = false,
+  push,
   pannable = false,
   blend = false,
   className,
   onReady,
   onFrame,
+  onSettled,
   overlay,
   children,
 }: SceneStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+  const reduced = useReducedMotion();
   const [container, setContainer] = useState<Size>({ width: 0, height: 0 });
   const [image, setImage] = useState<Size>({ width: 0, height: 0 });
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [arriving, setArriving] = useState(arriveFrom !== undefined);
+  const [opening, setOpening] = useState(establish);
+  const [opened, setOpened] = useState(!establish);
   const press = useRef<{ x: number; y: number; from: FittedImageBox } | null>(null);
   const ready = useRef(onReady);
+  const settled = useRef(onSettled);
 
   useEffect(() => {
     ready.current = onReady;
   }, [onReady]);
+
+  useEffect(() => {
+    settled.current = onSettled;
+  }, [onSettled]);
 
   useEffect(() => {
     const node = containerRef.current;
@@ -119,17 +139,29 @@ export function SceneStage({
     ? zoomBox(container, fitted, 1.08, focalPoint ?? { x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 })
     : fitted;
   const measured = base.renderedWidth > 0;
-  const rest = focus
-    ? focusBox(container, base, regionBounds(focus), { anchor: focusAnchor, coverage: focusCoverage })
-    : closeUp
-      ? zoomBox(container, base, CLOSE_UP, closeUp, { x: 0.5, y: 0.42 })
-      : keepPanned(container, base, pan, pannable);
-  const target = arriving && arriveFrom ? zoomBox(container, base, ARRIVAL, arriveFrom, { x: 0.5, y: 0.5 }) : rest;
+  const rest = push
+    ? pushBox(container, base, regionBounds(push), focusAnchor)
+    : focus
+      ? focusBox(container, base, regionBounds(focus), { anchor: focusAnchor, coverage: focusCoverage })
+      : closeUp
+        ? zoomBox(container, base, CLOSE_UP, closeUp, { x: 0.5, y: 0.42 })
+        : keepPanned(container, base, pan, pannable);
+  const openingBox = establishBox(container, rest, focalPoint ?? { x: 0.5, y: 0.5 });
+  const arrivingNow = arriving && !reduced;
+  const openingNow = opening && !reduced;
+  const openedNow = opened || reduced;
+  const target =
+    openingNow
+      ? openingBox
+      : arrivingNow && arriveFrom
+        ? zoomBox(container, base, ARRIVAL, arriveFrom, { x: 0.5, y: 0.5 })
+        : rest;
   const zoom = measured ? target.renderedWidth / base.renderedWidth : 1;
-  const still = dragging || arriving;
+  const still = dragging || arrivingNow || openingNow;
+  const duration = establish && !openedNow ? CAMERA_MS.establish : CAMERA_MS.travel;
 
   useEffect(() => {
-    if (!measured || !arriving) {
+    if (!measured || !arrivingNow) {
       return;
     }
     // The close view has to be painted once before the camera can move away from it.
@@ -137,11 +169,37 @@ export function SceneStage({
       frame = requestAnimationFrame(() => setArriving(false));
     });
     return () => cancelAnimationFrame(frame);
-  }, [measured, arriving]);
+  }, [measured, arrivingNow]);
+
+  useEffect(() => {
+    if (!measured || !openingNow) {
+      return;
+    }
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setOpening(false));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [measured, openingNow]);
+
+  useEffect(() => {
+    if (!establish || openingNow || openedNow || reduced) {
+      return;
+    }
+    const timer = window.setTimeout(() => setOpened(true), CAMERA_MS.establish);
+    return () => window.clearTimeout(timer);
+  }, [establish, openingNow, openedNow, reduced]);
 
   useEffect(() => {
     onFrame?.({ box: target, container });
   });
+
+  useEffect(() => {
+    if (!measured || still) {
+      return;
+    }
+    const timer = window.setTimeout(() => settled.current?.(), motionMs(duration, reduced));
+    return () => window.clearTimeout(timer);
+  }, [measured, still, duration, reduced, target.offsetX, target.offsetY, target.renderedWidth]);
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     if (pannable && event.isPrimary && event.button === 0) {
@@ -190,7 +248,7 @@ export function SceneStage({
           width: measured ? base.renderedWidth : "100%",
           height: measured ? base.renderedHeight : "100%",
           transform: `translate(${target.offsetX}px, ${target.offsetY}px) scale(${zoom})`,
-          transition: still ? "none" : CAMERA_TRANSITION,
+          transition: still ? "none" : cameraTransition(reduced, duration),
         }}
       >
         {/* A native image reports its natural size, which hotspots are positioned against. */}

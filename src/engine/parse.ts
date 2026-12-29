@@ -108,6 +108,7 @@ function findReferenceIssues(config: ShowroomConfig): string[] {
     const owner = `scene ${scene.id}`;
     check(owner, "asset", scene.mediaAssetId);
     check(owner, "asset", scene.panoramaAssetId);
+    check(owner, "asset", scene.cinematicVideoAssetId);
     check(owner, "asset", scene.model?.assetId);
     scene.model?.nodes.forEach(({ node, target }) => checkTarget(`model part ${node}`, target));
     check(owner, "floor plan", scene.floorPlanId);

@@ -15,6 +15,7 @@ export function modesForMedia(media: SceneMedia | null, { webgl }: ViewerSupport
   const modes: VisualizationMode[] = [];
   if (media.panorama && webgl) modes.push("panorama");
   if (media.src) modes.push("image_cinematic");
+  if (media.cinematic) modes.push("cinematic_film");
   if (media.model && webgl) modes.push("realtime_3d");
   return modes;
 }

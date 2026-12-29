@@ -50,6 +50,10 @@ export async function POST(request: Request, context: Context) {
           blocker ? `Before publishing: ${blocker.title}.` : "Generate the showroom before publishing it.",
         );
       }
+      const unapproved = config.scenes.find((scene) => scene.cinematicVideoAssetId && !scene.cinematicApproved);
+      if (unapproved) {
+        throw new RequestError(409, "SHOWROOM_INCOMPLETE", "Before publishing: approve the cinematic film.");
+      }
     }
 
     await repository.publishProject({

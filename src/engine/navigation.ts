@@ -42,6 +42,8 @@ export type SceneMedia = {
   focus?: Point[];
   panorama?: { src: string; start?: Point; hotspots: Hotspot[] };
   model?: ModelMedia;
+  /** Present only after the customer has approved the film. */
+  cinematic?: { src: string };
 };
 
 /** Where a buyer is, from the whole site down to one room. */
@@ -331,6 +333,7 @@ export function mediaForView(
     if (!asset && !panorama && !extra.model) {
       return null;
     }
+    const cinematic = extra.scene?.cinematicApproved ? assetOf(extra.scene.cinematicVideoAssetId) : undefined;
     return {
       src: asset?.src ?? "",
       alt: asset?.alt ?? panorama?.alt ?? config.branding.displayName,
@@ -342,6 +345,7 @@ export function mediaForView(
         hotspots: extra.scene?.panoramaHotspots ?? [],
       },
       model: extra.model,
+      cinematic: cinematic?.kind === "cinematic_video" ? { src: cinematic.src } : undefined,
     };
   };
 

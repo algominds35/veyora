@@ -106,4 +106,28 @@ describe("showrooms built from incomplete brochures", () => {
     const pictures = mediaForView({ kind: "exterior" }, base, indexShowroom(base));
     assert.deepEqual(modesForMedia(pictures, { webgl: true }), ["image_cinematic"]);
   });
+
+  it("offers an approved film and keeps the still when the film is not approved", () => {
+    const pending = parseShowroomConfig({
+      ...sparse,
+      assets: [
+        ...sparse.assets,
+        { id: "film", kind: "cinematic_video", src: "/front.mp4", alt: "Film" },
+      ],
+      scenes: [{ ...sparse.scenes[0], cinematicVideoAssetId: "film", cinematicApproved: false }],
+    });
+    const approved = parseShowroomConfig({
+      ...pending,
+      scenes: [{ ...pending.scenes[0], cinematicApproved: true }],
+    });
+    assert.equal(mediaForView({ kind: "exterior" }, pending, indexShowroom(pending))?.cinematic, undefined);
+    assert.deepEqual(modesForMedia(mediaForView({ kind: "exterior" }, pending, indexShowroom(pending)), { webgl: false }), [
+      "image_cinematic",
+    ]);
+    assert.equal(mediaForView({ kind: "exterior" }, approved, indexShowroom(approved))?.cinematic?.src, "/front.mp4");
+    assert.deepEqual(modesForMedia(mediaForView({ kind: "exterior" }, approved, indexShowroom(approved)), { webgl: false }), [
+      "image_cinematic",
+      "cinematic_film",
+    ]);
+  });
 });
