@@ -1,8 +1,9 @@
-import { Box, Image as ImageIcon, Rotate3d } from "lucide-react";
+import { Box, Clapperboard, Image as ImageIcon, Rotate3d } from "lucide-react";
 import type { VisualizationMode } from "../schema";
 
 const LABELS = {
   image_cinematic: { label: "Picture", icon: ImageIcon },
+  cinematic_film: { label: "Film", icon: Clapperboard },
   panorama: { label: "360° view", icon: Rotate3d },
   realtime_3d: { label: "3D model", icon: Box },
 } satisfies Record<VisualizationMode, { label: string; icon: typeof Box }>;

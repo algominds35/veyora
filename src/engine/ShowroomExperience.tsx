@@ -11,6 +11,7 @@ import { ModeSwitch } from "./components/ModeSwitch";
 import { PlanPanel } from "./components/PlanPanel";
 import { RoomStrip } from "./components/RoomStrip";
 import { SceneStage, type StageFrame } from "./components/SceneStage";
+import { FilmViewer } from "./viewers/FilmViewer";
 import { SceneTransition, type Movement } from "./components/SceneTransition";
 import { ShowroomHeader } from "./components/ShowroomHeader";
 import { hasMap, MapDialog, MiniMap } from "./components/ShowroomMap";
@@ -385,6 +386,18 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
         />
       );
     }
+    if (mode === "cinematic_film" && media?.cinematic && media.src) {
+      return (
+        <FilmViewer
+          src={media.cinematic.src}
+          poster={media.src}
+          alt={media.alt}
+          reduced={reduced}
+          onReady={onReady}
+          onFail={() => drop(media.cinematic!.src)}
+        />
+      );
+    }
     if (!media?.src) {
       return <NoPicture onReady={onReady} plan={planView} />;
     }
@@ -516,7 +529,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
                   : "absolute inset-0 overflow-hidden"
             }
           >
-            {mode !== "image_cinematic" && media?.src ? (
+            {mode !== "image_cinematic" && mode !== "cinematic_film" && media?.src ? (
               // Stays in view while a panorama or model loads, so the screen is never empty.
               <div data-testid="while-loading" className="absolute inset-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -798,6 +811,7 @@ function withoutFailed(media: SceneMedia | null, failed: string[]): SceneMedia |
       ...media,
       panorama: media.panorama && failed.includes(media.panorama.src) ? undefined : media.panorama,
       model: media.model && failed.includes(media.model.src) ? undefined : media.model,
+      cinematic: media.cinematic && failed.includes(media.cinematic.src) ? undefined : media.cinematic,
     }
   );
 }
