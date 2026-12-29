@@ -147,22 +147,21 @@ export function SceneStage({
         ? zoomBox(container, base, CLOSE_UP, closeUp, { x: 0.5, y: 0.42 })
         : keepPanned(container, base, pan, pannable);
   const openingBox = establishBox(container, rest, focalPoint ?? { x: 0.5, y: 0.5 });
+  const arrivingNow = arriving && !reduced;
+  const openingNow = opening && !reduced;
+  const openedNow = opened || reduced;
   const target =
-    opening && !reduced
+    openingNow
       ? openingBox
-      : arriving && arriveFrom
+      : arrivingNow && arriveFrom
         ? zoomBox(container, base, ARRIVAL, arriveFrom, { x: 0.5, y: 0.5 })
         : rest;
   const zoom = measured ? target.renderedWidth / base.renderedWidth : 1;
-  const still = dragging || arriving || (opening && !reduced);
-  const duration = establish && !opened ? CAMERA_MS.establish : CAMERA_MS.travel;
+  const still = dragging || arrivingNow || openingNow;
+  const duration = establish && !openedNow ? CAMERA_MS.establish : CAMERA_MS.travel;
 
   useEffect(() => {
-    if (!measured || !arriving) {
-      return;
-    }
-    if (reduced) {
-      setArriving(false);
+    if (!measured || !arrivingNow) {
       return;
     }
     // The close view has to be painted once before the camera can move away from it.
@@ -170,30 +169,25 @@ export function SceneStage({
       frame = requestAnimationFrame(() => setArriving(false));
     });
     return () => cancelAnimationFrame(frame);
-  }, [measured, arriving, reduced]);
+  }, [measured, arrivingNow]);
 
   useEffect(() => {
-    if (!measured || !opening) {
-      return;
-    }
-    if (reduced) {
-      setOpening(false);
-      setOpened(true);
+    if (!measured || !openingNow) {
       return;
     }
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => setOpening(false));
     });
     return () => cancelAnimationFrame(frame);
-  }, [measured, opening, reduced]);
+  }, [measured, openingNow]);
 
   useEffect(() => {
-    if (!establish || opening || opened || reduced) {
+    if (!establish || openingNow || openedNow || reduced) {
       return;
     }
     const timer = window.setTimeout(() => setOpened(true), CAMERA_MS.establish);
     return () => window.clearTimeout(timer);
-  }, [establish, opening, opened, reduced]);
+  }, [establish, openingNow, openedNow, reduced]);
 
   useEffect(() => {
     onFrame?.({ box: target, container });

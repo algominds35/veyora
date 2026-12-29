@@ -82,6 +82,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
   const queued = useRef<{ next: View; toward?: Point } | null>(null);
   const showRef = useRef<(next: View, toward?: Point) => void>(() => {});
   const [moving, setMoving] = useState(false);
+  const [openingQuiet, setOpeningQuiet] = useState(true);
   const [push, setPush] = useState<Point[] | undefined>();
   const [texts, setTexts] = useState<Rect[]>([]);
   /** On a wide screen the overview is written over the picture, so its labels have to know where. */
@@ -194,16 +195,6 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
     return { x: order >= 0 ? 0.22 : -0.22, y: 0 };
   }
 
-  /** `toward` is a point on the current picture that the camera moves into. */
-  function show(next: View, toward?: Point) {
-    if (busy.current) {
-      queued.current = { next, toward };
-      return;
-    }
-    void runShow(next, toward);
-  }
-  showRef.current = show;
-
   async function runShow(next: View, toward?: Point) {
     busy.current = true;
     setMoving(true);
@@ -247,6 +238,18 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
       }
     }
   }
+
+  /** `toward` is a point on the current picture that the camera moves into. */
+  function show(next: View, toward?: Point) {
+    if (busy.current) {
+      queued.current = { next, toward };
+      return;
+    }
+    void runShow(next, toward);
+  }
+  useEffect(() => {
+    showRef.current = show;
+  });
 
   function selectHotspot(hotspot: Hotspot) {
     if (hotspot.kind === "feature") {
@@ -449,20 +452,27 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
         ? `model:${media?.model?.src}`
         : `picture:${media?.src ?? view.kind}`;
 
+  const openingToken = `${view.kind}:${sceneKey}:${mode}`;
+  const [quietToken, setQuietToken] = useState(openingToken);
+  if (openingToken !== quietToken) {
+    setQuietToken(openingToken);
+    setOpeningQuiet(view.kind === "exterior");
+  }
+
   useEffect(() => {
-    if (view.kind !== "exterior" || reduced) {
+    if (!openingQuiet || view.kind !== "exterior" || reduced) {
       return;
     }
-    setMoving(true);
     const timer = window.setTimeout(() => {
       if (!busy.current) {
-        setMoving(false);
+        setOpeningQuiet(false);
       }
     }, mode === "realtime_3d" ? CAMERA_MS.flyover : CAMERA_MS.establish);
     return () => window.clearTimeout(timer);
-  }, [view.kind, reduced, sceneKey, mode]);
+  }, [openingQuiet, view.kind, reduced, mode]);
 
-  const quiet = moving ? "opacity-20" : "opacity-100";
+  const cameraMoving = moving || (openingQuiet && view.kind === "exterior" && !reduced);
+  const quiet = cameraMoving ? "opacity-20" : "opacity-100";
   const hush = `transition-opacity duration-500 ${quiet}`;
 
   const contactButtons = (
@@ -517,7 +527,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
         <div
           data-visualization-mode={mode}
           data-view={view.kind}
-          data-camera-moving={moving ? "true" : "false"}
+          data-camera-moving={cameraMoving ? "true" : "false"}
           className="relative flex min-h-full flex-col @5xl:block"
         >
           <div
