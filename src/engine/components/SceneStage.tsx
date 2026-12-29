@@ -100,6 +100,7 @@ export function SceneStage({
   const [dragging, setDragging] = useState(false);
   const [arriving, setArriving] = useState(arriveFrom !== undefined);
   const [opening, setOpening] = useState(establish);
+  const [opened, setOpened] = useState(!establish);
   const press = useRef<{ x: number; y: number; from: FittedImageBox } | null>(null);
   const ready = useRef(onReady);
   const settled = useRef(onSettled);
@@ -154,7 +155,7 @@ export function SceneStage({
         : rest;
   const zoom = measured ? target.renderedWidth / base.renderedWidth : 1;
   const still = dragging || arriving || (opening && !reduced);
-  const duration = opening ? CAMERA_MS.establish : CAMERA_MS.travel;
+  const duration = establish && !opened ? CAMERA_MS.establish : CAMERA_MS.travel;
 
   useEffect(() => {
     if (!measured || !arriving) {
@@ -177,6 +178,7 @@ export function SceneStage({
     }
     if (reduced) {
       setOpening(false);
+      setOpened(true);
       return;
     }
     let frame = requestAnimationFrame(() => {
@@ -184,6 +186,14 @@ export function SceneStage({
     });
     return () => cancelAnimationFrame(frame);
   }, [measured, opening, reduced]);
+
+  useEffect(() => {
+    if (!establish || opening || opened || reduced) {
+      return;
+    }
+    const timer = window.setTimeout(() => setOpened(true), CAMERA_MS.establish);
+    return () => window.clearTimeout(timer);
+  }, [establish, opening, opened, reduced]);
 
   useEffect(() => {
     onFrame?.({ box: target, container });
