@@ -14,6 +14,7 @@ import { SceneStage, type StageFrame } from "./components/SceneStage";
 import { SceneTransition, type Movement } from "./components/SceneTransition";
 import { ShowroomHeader } from "./components/ShowroomHeader";
 import { hasMap, MapDialog, MiniMap } from "./components/ShowroomMap";
+import { CAMERA_MS, loadPicture, motionMs, travelDirection } from "./camera";
 import { floorAvailability, floorMarker, floorSummary, formatArea } from "./format";
 import { projectNormalizedPoint, type Rect } from "./geometry";
 import { indexShowroom } from "./index-config";
@@ -37,6 +38,7 @@ import {
   type View,
 } from "./navigation";
 import type { Hotspot, Point, Room, ShowroomConfig, VisualizationMode } from "./schema";
+import { useReducedMotion } from "./use-reduced-motion";
 import { useWebgl } from "./use-webgl";
 import { modeForMedia, modesForMedia } from "./visualization-mode";
 
@@ -57,6 +59,8 @@ type Step = { view: View; movement: Movement; arriveFrom?: Point };
 
 const isBuildingView = (view: View) => view.kind === "exterior" || view.kind === "floors" || view.kind === "residences";
 
+const wait = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
 export function ShowroomExperience({ config, embedded, fullscreen, onToggleFullscreen }: ShowroomExperienceProps) {
   const index = useMemo(() => indexShowroom(config), [config]);
   const [step, setStep] = useState<Step>({ view: { kind: "exterior" }, movement: { back: false } });
@@ -70,8 +74,14 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
   });
   const [failed, setFailed] = useState<string[]>([]);
   const webgl = useWebgl();
+  const reduced = useReducedMotion();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<StageFrame | null>(null);
+  const busy = useRef(false);
+  const queued = useRef<{ next: View; toward?: Point } | null>(null);
+  const showRef = useRef<(next: View, toward?: Point) => void>(() => {});
+  const [moving, setMoving] = useState(false);
+  const [push, setPush] = useState<Point[] | undefined>();
   const [texts, setTexts] = useState<Rect[]>([]);
   /** On a wide screen the overview is written over the picture, so its labels have to know where. */
   const measureTexts = useCallback(
@@ -159,21 +169,82 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
   const Heading = embedded ? "h4" : "h2";
   const Main = embedded ? "div" : "main";
 
+  function polygonFor(next: View): Point[] | undefined {
+    const match = (key: "roomId" | "residenceId" | "floorId" | "buildingId" | "amenityId", id: string | undefined) =>
+      id ? hotspots.find((hotspot) => hotspot.target[key] === id)?.polygon : undefined;
+    if (next.kind === "room") return match("roomId", next.roomId);
+    if (next.kind === "plan") return match("residenceId", next.residenceId);
+    if (next.kind === "residences") return match("floorId", next.floorId);
+    if (next.kind === "floors") return match("buildingId", next.buildingId);
+    if (next.kind === "amenities") return match("amenityId", next.amenityId);
+    return undefined;
+  }
+
+  function travelFor(from: View, to: View): Point | undefined {
+    if (from.kind !== "room" || to.kind !== "room") {
+      return undefined;
+    }
+    const start = planForRoom(index.rooms.get(from.roomId)!, index)?.hotspot?.position;
+    const end = planForRoom(index.rooms.get(to.roomId)!, index)?.hotspot?.position;
+    if (start && end) {
+      return travelDirection(start, end);
+    }
+    const order = pictured.findIndex((room) => room.id === to.roomId) - pictured.findIndex((room) => room.id === from.roomId);
+    return { x: order >= 0 ? 0.22 : -0.22, y: 0 };
+  }
+
   /** `toward` is a point on the current picture that the camera moves into. */
   function show(next: View, toward?: Point) {
-    const frame = frameRef.current;
-    let origin: Point | undefined;
-    if (toward && mode === "image_cinematic" && frame && frame.container.width > 0) {
-      const point = projectNormalizedPoint(toward, frame.box);
-      origin = { x: point.x / frame.container.width, y: point.y / frame.container.height };
-    } else if (toward) {
-      origin = CENTER;
+    if (busy.current) {
+      queued.current = { next, toward };
+      return;
     }
-    const back = isStepBack(view, next);
-    const left = back ? hotspotToward(mediaForView(next, config, index)?.hotspots ?? [], place) : undefined;
-    setActiveId(null);
-    setFeatureId(null);
-    setStep({ view: next, movement: { toward: origin, back }, arriveFrom: left?.position });
+    void runShow(next, toward);
+  }
+  showRef.current = show;
+
+  async function runShow(next: View, toward?: Point) {
+    busy.current = true;
+    setMoving(true);
+    try {
+      const back = isStepBack(view, next);
+      const nextMedia = withoutFailed(mediaForView(next, config, index), failed);
+      const samePicture = mode === "image_cinematic" && Boolean(nextMedia?.src) && nextMedia?.src === media?.src;
+      const polygon = !back ? polygonFor(next) : undefined;
+      if (polygon && !samePicture && mode === "image_cinematic" && !reduced) {
+        setPush(polygon);
+        await wait(motionMs(CAMERA_MS.push, reduced));
+        setPush(undefined);
+      }
+      if (nextMedia?.src) {
+        await loadPicture(nextMedia.src);
+      }
+      const frame = frameRef.current;
+      let origin: Point | undefined;
+      if (toward && mode === "image_cinematic" && frame && frame.container.width > 0) {
+        const point = projectNormalizedPoint(toward, frame.box);
+        origin = { x: point.x / frame.container.width, y: point.y / frame.container.height };
+      } else if (toward) {
+        origin = CENTER;
+      }
+      const left = back ? hotspotToward(mediaForView(next, config, index)?.hotspots ?? [], place) : undefined;
+      setActiveId(null);
+      setFeatureId(null);
+      setStep({
+        view: next,
+        movement: { toward: origin, back, travel: travelFor(view, next) },
+        arriveFrom: left?.position,
+      });
+      await wait(motionMs(samePicture ? CAMERA_MS.travel : CAMERA_MS.travel, reduced));
+    } finally {
+      busy.current = false;
+      setMoving(false);
+      const nextTask = queued.current;
+      queued.current = null;
+      if (nextTask) {
+        showRef.current(nextTask.next, nextTask.toward);
+      }
+    }
   }
 
   function selectHotspot(hotspot: Hotspot) {
@@ -329,6 +400,8 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
         focusCoverage={wide ? 0.94 : 1.25}
         closeUp={feature?.position}
         arriveFrom={step.arriveFrom}
+        establish={view.kind === "exterior"}
+        push={push}
         pannable={!planView && !buildingView && !feature}
         blend={planView}
         className={`h-full w-full ${planView ? "bg-paper" : "bg-ink"}`}
@@ -362,6 +435,22 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
       : mode === "realtime_3d"
         ? `model:${media?.model?.src}`
         : `picture:${media?.src ?? view.kind}`;
+
+  useEffect(() => {
+    if (view.kind !== "exterior" || reduced) {
+      return;
+    }
+    setMoving(true);
+    const timer = window.setTimeout(() => {
+      if (!busy.current) {
+        setMoving(false);
+      }
+    }, mode === "realtime_3d" ? CAMERA_MS.flyover : CAMERA_MS.establish);
+    return () => window.clearTimeout(timer);
+  }, [view.kind, reduced, sceneKey, mode]);
+
+  const quiet = moving ? "opacity-20" : "opacity-100";
+  const hush = `transition-opacity duration-500 ${quiet}`;
 
   const contactButtons = (
     <>
@@ -415,6 +504,7 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
         <div
           data-visualization-mode={mode}
           data-view={view.kind}
+          data-camera-moving={moving ? "true" : "false"}
           className="relative flex min-h-full flex-col @5xl:block"
         >
           <div
@@ -443,28 +533,30 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
               {(onReady) => <Suspense fallback={null}>{scene(onReady)}</Suspense>}
             </SceneTransition>
             <div
-              className={`absolute left-1/2 z-10 -translate-x-1/2 @5xl:left-8 @5xl:translate-x-0 ${buildingView ? "bottom-3 @5xl:top-20 @5xl:bottom-auto" : "top-20"}`}
+              className={`absolute left-1/2 z-10 -translate-x-1/2 @5xl:left-8 @5xl:translate-x-0 ${hush} ${buildingView ? "bottom-3 @5xl:top-20 @5xl:bottom-auto" : "top-20"}`}
             >
               <ModeSwitch modes={modes} current={mode} onSelect={(next) => setChosen({ ...chosen, [setting]: next })} />
             </div>
           </div>
 
-          <ShowroomHeader
-            wordmark={config.branding.wordmark}
-            notice={config.specs.fictionalNotice ?? (wide ? shortNote : undefined)}
-            items={navigation}
-            onHome={() => show({ kind: "exterior" })}
-            onMap={mapped ? () => setMapOpen(true) : undefined}
-            onPaper={planView || (buildingView && !wide)}
-            fullscreen={fullscreen}
-            onToggleFullscreen={onToggleFullscreen}
-          />
+          <div className={hush}>
+            <ShowroomHeader
+              wordmark={config.branding.wordmark}
+              notice={config.specs.fictionalNotice ?? (wide ? shortNote : undefined)}
+              items={navigation}
+              onHome={() => show({ kind: "exterior" })}
+              onMap={mapped ? () => setMapOpen(true) : undefined}
+              onPaper={planView || (buildingView && !wide)}
+              fullscreen={fullscreen}
+              onToggleFullscreen={onToggleFullscreen}
+            />
+          </div>
 
-          {wide && floorSwitcher ? <div className="absolute top-24 right-8 z-10">{floorSwitcher}</div> : null}
+          {wide && floorSwitcher ? <div className={`absolute top-24 right-8 z-10 ${hush}`}>{floorSwitcher}</div> : null}
 
           {miniMap || view.kind === "room" ? (
             <aside
-              className={`absolute right-8 bottom-8 z-20 hidden w-60 ${buildingView ? "@5xl:block" : "@3xl:block"}`}
+              className={`absolute right-8 bottom-8 z-20 hidden w-60 ${hush} ${buildingView ? "@5xl:block" : "@3xl:block"}`}
             >
               {miniMap}
               {view.kind === "room" ? (
@@ -478,13 +570,13 @@ export function ShowroomExperience({ config, embedded, fullscreen, onToggleFulls
 
           {/* Only the controls take clicks, so the building stays clickable between them. */}
           <Main
-            className={
+            className={`${hush} ${
               buildingView
                 ? "relative z-10 px-4 py-5 text-ink @3xl:px-8 @5xl:pointer-events-none @5xl:absolute @5xl:inset-x-0 @5xl:bottom-0 @5xl:py-8 @5xl:text-paper"
                 : planView
                   ? "relative z-10 @5xl:static"
                   : "pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 py-5 text-paper @3xl:py-8 @3xl:pr-[18.5rem] @3xl:pl-8 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"
-            }
+            }`}
           >
             {feature ? <FeatureCard feature={feature} onClose={() => setFeatureId(null)} /> : null}
 

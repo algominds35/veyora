@@ -6,6 +6,8 @@ import { hoverHandlers } from "../hover";
 import type { Hotspot, Point } from "../schema";
 import { AvailabilityDot } from "./AvailabilityDot";
 import { HotspotPill, type HotspotCaption } from "./HotspotPill";
+import { highlightTransition } from "../camera";
+import { useReducedMotion } from "../use-reduced-motion";
 import { CAMERA_TRANSITION, type StageFrame } from "./SceneStage";
 
 type HotspotHandlers = {
@@ -34,6 +36,8 @@ export function HotspotRegions({
   /** A colour that stays on the region, such as its availability. */
   tint?: (hotspot: Hotspot) => string | undefined;
 }) {
+  const reduced = useReducedMotion();
+  const ease = highlightTransition(reduced);
   return (
     <svg
       className="pointer-events-none absolute inset-0 h-full w-full"
@@ -62,12 +66,13 @@ export function HotspotRegions({
             key={hotspot.id}
             data-hotspot={hotspot.id}
             points={toPoints(hotspot.polygon)}
-            className="pointer-events-auto cursor-pointer transition-[fill-opacity,stroke-opacity] duration-300"
+            className="pointer-events-auto cursor-pointer"
             fill={highlight}
             fillOpacity={active ? (colour ? 0.42 : tone === "plan" ? 0.2 : 0.34) : idle.fill}
             stroke={highlight}
             strokeOpacity={active ? 0.95 : idle.stroke}
             strokeWidth={active ? 2.5 : colour ? 1.5 : 1}
+            style={{ transition: ease }}
             vectorEffect="non-scaling-stroke"
             {...hoverHandlers((over) => onActivate(over ? hotspot.id : null))}
             onClick={() => onSelect(hotspot)}
@@ -144,7 +149,7 @@ export function HotspotLabels({
           <button
             {...handlers}
             aria-label={[title, detail].filter(Boolean).join(", ")}
-            className={`pointer-events-none absolute top-0 left-0 flex items-baseline gap-2.5 rounded-sm bg-paper px-3.5 py-2 whitespace-nowrap text-ink shadow-lg ${active ? "" : "opacity-0"}`}
+            className={`pointer-events-none absolute top-0 left-0 flex items-baseline gap-2.5 rounded-sm bg-paper px-3.5 py-2 whitespace-nowrap text-ink shadow-lg transition-opacity duration-500 ${active ? "" : "opacity-0"}`}
             style={place(point.x, point.y, "translate(-50%, -50%)")}
           >
             <span className="font-serif text-lg leading-none">{title}</span>

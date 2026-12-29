@@ -119,6 +119,25 @@ export function zoomBox(container: Size, box: FittedImageBox, zoom: number, cent
   });
 }
 
+/** A closer crop the opening camera eases out of, kept inside the picture. */
+export function establishBox(
+  container: Size,
+  rest: FittedImageBox,
+  focal: Point = { x: 0.5, y: 0.5 },
+): FittedImageBox {
+  return zoomBox(container, rest, 1.14, focal, { x: 0.5, y: 0.48 });
+}
+
+/** Camera close enough that a marked region fills the frame. */
+export function pushBox(
+  container: Size,
+  box: FittedImageBox,
+  region: Region,
+  anchor: Point = { x: 0.5, y: 0.46 },
+): FittedImageBox {
+  return focusBox(container, box, region, { anchor, maxZoom: 2.2, coverage: 0.58 });
+}
+
 /** Moves the camera toward part of the picture, as close as it can go while showing all of it. */
 export function focusBox(
   container: Size,
